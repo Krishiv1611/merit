@@ -1,5 +1,5 @@
 import "server-only";
-import type { Reply } from "@/lib/reply";
+import { waitText, type Reply } from "@/lib/reply";
 import type { Ask } from "@/lib/types";
 import { noteFailure, paidPaused } from "./breaker";
 import { coolDown, coolingFor } from "./cooldown";
@@ -20,7 +20,7 @@ export async function askFor(request: Request, ask: Ask, input: string, key?: st
   if (ask.paid && process.env.SHARED_PAID !== "1") return { ok: false, why: "needs your own Produck key", again: false, paused: true, ms: 0 };
   if (ask.paid && (await paidPaused())) return { ok: false, why: "is paused, because several paid calls failed today", again: false, paused: true, ms: 0 };
   const wait = ask.paid ? 0 : await coolingFor(ask.service);
-  if (wait) return { ok: false, why: `asked us to wait ${wait} s`, again: true, wait, ms: 0 };
+  if (wait) return { ok: false, why: `asked us to wait ${waitText(wait)}`, again: true, wait, ms: 0 };
   const turn = await shareTurn(ask, input);
   if (turn.kept) return turn.kept;
   try {

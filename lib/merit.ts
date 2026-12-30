@@ -4,7 +4,7 @@
  * Pure logic: it runs the same in the browser, for an agent, and in tests.
  */
 import { askPlace, learnPlace, pageOf, samePlaceName, severalMeanings } from "./evidence";
-import { describeRule, examine, leaves, read, type Exam, type Lesson, type Rule } from "./learn";
+import { describeRule, examine, leaves, read, type Exam, type Lesson, type Mark, type Rule } from "./learn";
 import { fillTemplate, isPage } from "./plan";
 import { onTopic, type Reply } from "./reply";
 import { knownRows, KNOWN_NEEDED, type Table } from "./table";
@@ -13,7 +13,8 @@ import type { Ask, Cell, ColumnResult, Confirmer, LogLine, Passed, Ports, Servic
 import { canonical, isCountry, kindOf, matches, mentions, plain, tidy, type Kind } from "./value";
 
 /** Services that sit the exam for one column. */
-const SEATS = 4;
+const FREE_SEATS = 6;
+const PAID_SEATS = 3;
 /** How many should pass: one for the job, and one to step in or give a second opinion. */
 const WANTED = 2;
 const ONLY_PAID = "Only services that cost credits offer this. Use your own Produck key to try them.";
@@ -23,12 +24,12 @@ const EXAM_ROWS = 5;
 const RETRY_WAIT_MS = 1200;
 /** Produck can refuse its paid services for a while. */
 const BUSY_WAITS_MS = [1500, 4000, 8000];
-/** A free service may ask us to wait, this many times and this long at most. */
+/** A free service may ask us to wait this many times. One that asks for longer than this is left out. */
 const WAITS = 3;
-const LONGEST_WAIT_S = 25;
+const LONGEST_WAIT_S = 40;
 const REFUSED = "Produck is refusing its paid services right now. It is busy, or this account's credits are used up or on hold. Free services still work. Try again in a few minutes, or use your own key.";
 
-export const searchesFor = (column: string, from: string) => [`${column} of a ${from}`, "search the web"];
+export const searchesFor = (column: string, from: string) => [`${column} of a ${from}`, "look up an encyclopedia article", "search the web"];
 export const CONFIRM_SEARCHES = ["look up an encyclopedia article summary", "search the web"];
 
 const PAUSED = "Paid services are paused for now, because several calls failed and each one ties up credits for a day. Free services still work, or use your own key.";
@@ -121,9 +122,9 @@ export class Merit {
       const send = () => (this.#slowed.get(ask.service) ?? ((job: () => Promise<Reply>) => job()))(once);
       let reply = await send();
       let again = false;
-      for (let waits = 0; !reply.ok && reply.wait && !ask.paid && waits < WAITS; waits++) {
+      for (let waits = 0; !reply.ok && reply.wait && reply.wait <= LONGEST_WAIT_S && !ask.paid && waits < WAITS; waits++) {
         if (!this.#slowed.has(ask.service)) this.#slowed.set(ask.service, gate(1));
-        await this.#pause(Math.min(reply.wait, LONGEST_WAIT_S) * 1000);
+        await this.#pause(reply.wait * 1000);
         reply = await send();
       }
       for (let n = 0; !reply.ok && reply.again && !reply.wait; n++) {
@@ -177,7 +178,7 @@ export class Merit {
     if (typeof exam === "string") return none(exam);
     const inputs = inputsOf(table, column.from);
     const services = await this.#find({ purpose: "answer", column: column.name, from, inputs }, searches.join(" · "));
-    const seated = services.filter((s) => s.asks.length && !without.includes(s.id)).slice(0, SEATS);
+    const seated = services.filter((s) => s.asks.length && !without.includes(s.id));
     if (!seated.length) return none(without.length ? NOBODY_ELSE : services.some((s) => s.passedOver === COSTS) ? ONLY_PAID : "Produck has no service we can ask this without an account.", services);
 
     // Sources that may back answers up sit an exam of their own, alongside. Without one, answers have one source.
@@ -190,7 +191,7 @@ export class Merit {
     const sit = (group: Service[]) =>
       Promise.all(
         group.map(async (service) => {
-          const { trial, pass, busy, held } = await this.#examineService(service, exam, from, !passed.length);
+          const { trial, pass, busy, held } = await this.#examineService(service, exam, column.name, from, !passed.length);
           refused ||= busy;
           paused ||= held;
           trials.push(trial);
@@ -200,8 +201,8 @@ export class Merit {
       );
     // Services that cost nothing go first. Paid ones try only until enough have passed.
     const costs = (s: Service) => s.asks.every((a) => a.paid);
-    await sit(seated.filter((s) => !costs(s)));
-    const paid = seated.filter(costs);
+    await sit(seated.filter((s) => !costs(s)).slice(0, FREE_SEATS));
+    const paid = seated.filter(costs).slice(0, PAID_SEATS);
     const sitPaid = async () => { while (paid.length && passed.length < WANTED) await sit(paid.splice(0, WANTED - passed.length)); };
     // Somebody already has the job, so a backup is a bonus: running into a limit must not stop the list.
     const bonus = () => sitPaid().catch(() => this.#o.signal?.throwIfAborted());
@@ -211,11 +212,12 @@ export class Merit {
     passed.sort((a, b) => Number(a.ask.paid) - Number(b.ask.paid) || a.ms - b.ms);
     if (!passed.length) {
       const near = trials.find((t) => t.verdict === "unproven");
-      const why = near
+      const suspect = suspectRow(trials);
+      const why = suspect ?? (near
         ? `${near.name} is close. ${near.why} Fill in one more answer you know.`
         : trials.every((t) => t.verdict === "unavailable")
           ? paused ? PAUSED : refused ? REFUSED : "The services didn't answer. Try again in a minute."
-          : without.length ? NOBODY_ELSE : "No service got your rows right, so this column stays blank.";
+          : without.length ? NOBODY_ELSE : "No service got your rows right, so this column stays blank.");
       return none(why, services, trials);
     }
     const result: ColumnResult = { searches, services, trials, winner: passed[0]!, backup: passed[1] ?? null, why: "" };
@@ -225,7 +227,7 @@ export class Merit {
     return result;
   }
 
-  async #examineService(service: Service, rows: Row[], kind: string, patient: boolean): Promise<{ trial: Trial; pass: Passed | null; busy: boolean; held: boolean }> {
+  async #examineService(service: Service, rows: Row[], want: string, kind: string, patient: boolean): Promise<{ trial: Trial; pass: Passed | null; busy: boolean; held: boolean }> {
     let best: Trial | null = null;
     let busy = false;
     let held = false;
@@ -245,16 +247,16 @@ export class Merit {
         lessons.push({ ...row, body: reply.body });
         time += reply.ms;
         if (lessons.length < 2) continue;
-        // Stop as soon as the result is clear, so a poor service costs two calls, not five.
+        // Stop at the first wrong answer, so a poor service costs two calls. One that passes answers for every row.
         exam = examine(lessons);
         const hopeless = !exam.rules.length && !lessons.some((l) => [l.known, ...(l.also ?? [])].some((k) => says(l.body, k)));
-        if (exam.verdict === "passed" || (exam.verdict === "wrong" && (exam.rules.length || hopeless))) break;
+        if (exam.verdict === "wrong" && (exam.rules.length || hopeless)) break;
       }
       const ms = Math.round(time / Math.max(lessons.length, 1));
-      const trial: Trial = { service: service.id, name: service.name, route: ask.template.route_id, verdict: exam?.verdict ?? "unavailable", why: exam?.why ?? down, marks: exam?.marks ?? [], proven: exam?.proven ?? 0, ms };
+      const trial: Trial = { service: service.id, name: service.name, route: ask.template.route_id, verdict: exam?.verdict ?? "unavailable", why: exam?.why ?? down, marks: exam?.marks ?? [], checks: exam?.checks ?? [], proven: exam?.proven ?? 0, ms };
       // Going down half way is not a wrong answer.
       if (down && trial.verdict !== "passed") Object.assign(trial, { verdict: "unavailable", why: down });
-      if (exam?.verdict === "passed") return { trial, pass: { ask, rules: exam.rules, proven: exam.proven, ms }, busy, held };
+      if (exam?.verdict === "passed") return { trial, pass: { ask, rules: exam.rules, proven: exam.proven, ms, want, of: kind, gives: kindOf(rows[0]!.known) }, busy, held };
       const rank = { passed: 3, unproven: 2, wrong: 1, unavailable: 0 };
       if (!best || rank[trial.verdict] > rank[best.verdict]) best = trial;
     }
@@ -415,6 +417,18 @@ const inLine = (line: string, value: string) => line.split(",").some((part) => m
 const stateOf = (check: Cell["check"]): Cell["state"] => (check?.agrees ? "confirmed" : check && (check.answer || check.meanings) ? "doubted" : "single");
 const verdict = (check: Cell["check"], input: string) =>
   !check ? "No second source answers this." : check.agrees ? `${check.name} says the same.` : check.meanings ? `There are several things called ${input}, says ${check.name}.` : check.answer ? `${check.name} says ${check.answer}.` : `${check.name} says the same, but from the same page.`;
+
+/** When several services give the same other answer for a row, the row is more likely wrong than all of them. */
+function suspectRow(trials: Trial[]): string | null {
+  const votes = new Map<string, { mark: Mark; services: number }>();
+  for (const { marks } of trials) for (const mark of marks) {
+    if (mark.right || mark.answer === null) continue;
+    const id = JSON.stringify([mark.input, canonical(mark.answer)]);
+    votes.set(id, { mark, services: (votes.get(id)?.services ?? 0) + 1 });
+  }
+  const most = [...votes.values()].filter((v) => v.services > 1).sort((a, b) => b.services - a.services)[0];
+  return most ? `${["", "", "Two", "Three", "Four"][most.services] ?? most.services} services say ${most.mark.answer} for ${most.mark.input}. You said ${most.mark.known}. Check that row.` : null;
+}
 
 const inputsOf = (table: Table, from: number) => [...new Set(table.rows.map((r) => r[from]?.trim()).filter((v): v is string => !!v))];
 const knownFor = (table: Table, col: number): Row[] => {

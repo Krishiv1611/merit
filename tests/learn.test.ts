@@ -8,7 +8,7 @@ const row = (input: string, known: string, body: unknown) => ({ input, known, bo
 describe("examine", () => {
   it("learns a plain field and proves it on a row it did not learn from", () => {
     const exam = examine([row("Jaipur", "India", place("India", "India")), row("Osaka", "Japan", place("Japan", "Japan")), row("Lyon", "France", place("France", "United States"))]);
-    expect(exam).toMatchObject({ verdict: "passed", proven: 1, rules: [{ path: ["results", "0", "country"] }] });
+    expect(exam).toMatchObject({ verdict: "passed", proven: 3, rules: [{ path: ["results", "0", "country"] }] });
   });
   it("learns a labelled line, with or without the part after the comma", () => {
     const a = card("zerodha.com", "Bangalore");
@@ -42,7 +42,7 @@ describe("examine", () => {
     const none = { results: [{ content: "Nintendo is in Kyoto somewhere" }, { content: "Headquarters: Redmond, Washington" }] };
     const three = [row("Spotify", "Stockholm", card("a.com", "Stockholm")), row("Nintendo", "Kyoto", none), row("Canva", "Sydney", card("b.com", "Sydney"))];
     expect(examine(three)).toMatchObject({ verdict: "unproven", why: "Had no answer for Nintendo." });
-    expect(examine([...three, row("Postman", "San Francisco", card("c.com", "San Francisco"))])).toMatchObject({ verdict: "passed", proven: 1 });
+    expect(examine([...three, row("Postman", "San Francisco", card("c.com", "San Francisco"))])).toMatchObject({ verdict: "passed", proven: 3 });
     expect(examine([...three, row("Postman", "San Francisco", card("c.com", "Dover"))]).verdict).toBe("wrong");
     expect(examine([...three, row("Bolt", "Tallinn", none)]).verdict).toBe("wrong");
   });
@@ -69,5 +69,30 @@ describe("examine", () => {
     const both = (code: string, country: string) => ({ results: [{ country_code: code, country }] });
     const exam = examine([row("Jaipur", "India", both("IN", "India")), row("Osaka", "Japan", both("JP", "Japan")), row("Austin", "United States", both("US", "USA"))]);
     expect(exam).toMatchObject({ verdict: "passed", rules: [{ path: ["results", "0", "country"] }] });
+  });
+});
+
+describe("rules and checks", () => {
+  const fact = (input: string, known: string, said: string) => ({ input, known, body: { facts: { F: said } } });
+  it("reads the year out of a date", () => {
+    const exam = examine([fact("A", "2006", "23 April 2006; 20 years ago (2006-04-23)"), fact("B", "2013", "1 January 2013"), fact("C", "1997", "1997; 29 years ago")]);
+    expect(exam.verdict).toBe("passed");
+    expect(read(exam.rules, { facts: { F: "2 July 1981; 45 years ago in Pune" } }, "D")?.value).toBe("1981");
+  });
+  it("takes a street for no answer when the user's own answers have no digits", () => {
+    const exam = examine([fact("A", "Stockholm", "Stockholm, Sweden"), fact("B", "Sydney", "Sydney, Australia"), fact("C", "Ottawa", "Ottawa, Ontario, Canada")]);
+    expect(read(exam.rules, { facts: { F: "11–1 Kamitoba Hokodatecho, Kyoto, Japan" } }, "Nintendo")).toBeNull();
+  });
+  it("checks each known row with a rule that never saw it", () => {
+    expect(examine([fact("A", "Stockholm", "Stockholm, Sweden"), fact("B", "Sydney", "Sydney, Australia"), fact("C", "Ottawa", "Ottawa, Canada")]).checks.map((c) => c.right)).toEqual([true, true, true]);
+    // A and B have the same answer, so they can't teach a rule for C.
+    expect(examine([fact("A", "India", "India"), fact("B", "India", "India"), fact("C", "Japan", "Japan")]).checks.map((c) => c.input)).toEqual(["A", "B"]);
+    // The same thing twice can't teach itself.
+    expect(examine([fact("A", "Rome", "Rome"), fact("A", "Rome", "Rome"), fact("B", "Oslo", "Oslo")]).verdict).not.toBe("passed");
+    // The digits in C must not shape the rule that C is checked with.
+    expect(examine([fact("A", "Alpha", "Alpha"), fact("B", "Beta", "Beta"), fact("C", "Area 51", "Area 51")]).checks.find((c) => c.input === "C")).toMatchObject({ answer: null, right: false });
+  });
+  it("fails a service on any wrong check, even in a fourth row", () => {
+    expect(examine([fact("A", "Rome", "Rome"), fact("B", "Oslo", "Oslo"), fact("C", "Lima", "Lima"), fact("D", "Cairo", "Giza")])).toMatchObject({ verdict: "wrong", why: "Said Giza for D. You said Cairo." });
   });
 });

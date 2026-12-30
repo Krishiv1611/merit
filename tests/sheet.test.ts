@@ -150,6 +150,18 @@ describe("Sheet", () => {
       vi.useRealTimers();
     }
   });
+  it("tries the winner on something new without searching again or adding a row", async () => {
+    let finds = 0;
+    const asked: string[] = [];
+    const s = start({ find: async (job) => { finds++; return ports().find(job); }, ask: async (ask, input) => { asked.push(`${ask.service}:${input}`); return understand(world[ask.service]!(input), 1); } });
+    await s.run();
+    const before = [finds, s.state.table.rows.length];
+    asked.length = 0;
+    expect(await s.tryOne(1, "E")).toMatchObject({ value: "Quito", source: { name: "hq" } });
+    expect([finds, s.state.table.rows.length]).toEqual(before);
+    expect(asked.filter((a) => a.endsWith(":E")).length).toBeLessThanOrEqual(2);
+    expect((await s.tryOne(1, "Nowhere")).value).toBe("");
+  });
   it("drops an answer for a cell that changed meanwhile", async () => {
     let open = () => {};
     const gate = new Promise<void>((done) => (open = done));

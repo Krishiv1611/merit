@@ -25,7 +25,7 @@ describe("signed requests", () => {
   });
   it("signs everything a saved list may ask again", () => {
     const loose = { ...good(), sig: "" };
-    const pass = { ask: loose, rules: [], proven: 1, ms: 1 };
+    const pass = { ask: loose, rules: [], proven: 1, ms: 1, want: "x", of: "y", gives: "text" as const };
     const signed = signResult({ searches: [], services: [], trials: [], winner: pass, backup: null, why: "", confirm: [{ ask: loose, place: { path: ["d"] } }] });
     expect([signed.winner!.ask, ...signed.confirm!.map((c) => c.ask)].map(isOurs)).toEqual([true, true]);
     expect(signed.backup).toBeNull();
@@ -58,6 +58,18 @@ it("sees the answer-shape field on a route with many fields, but only when looki
   const job = { column: "Headquarters city", from: "Company", inputs: ["Linear"] };
   expect((await findServices({ ...job, purpose: "answer" }))[0]!.asks[0]!.template.body).toHaveProperty("outputSchema");
   expect((await findServices({ ...job, purpose: "confirm" }))[0]!.asks[0]!.template.body).not.toHaveProperty("outputSchema");
+});
+
+it("keeps the route that fits, even when it is offered third", async () => {
+  const query = (name: string, required = false) => ({ name, in: "query", required, schema: { type: "string" } });
+  const routes: Record<string, unknown[]> = { "/rates": [query("date")], "/rate/{base}/{quote}": [{ name: "base", in: "path", required: true, schema: { type: "string" } }, { name: "quote", in: "path", required: true, schema: { type: "string" } }], "/currency/{code}": [{ name: "code", in: "path", required: true, schema: { type: "string" } }] };
+  const produck = {
+    search: async (_: string, o: { provider?: string }) => (o.provider ? { candidates: Object.keys(routes).map((path) => ({ routeId: `m:get:${path}`, method: "GET", path, auth_status: "public" })) } : { providers: [{ id: "m", name: "Money" }] }),
+    getRoute: async (id: string) => ({ schema: { parameters: routes[id.slice("m:get:".length)] } }),
+  };
+  vi.stubGlobal("fetch", vi.fn(async (_: string, init: RequestInit) => Response.json({ result: { structuredContent: { result: await new Function("produck", `return (${JSON.parse(String(init.body)).params.arguments.code})()`)(produck) } } })));
+  const [found] = await findServices({ purpose: "answer", column: "Name", from: "Currency code", inputs: ["USD", "INR"] });
+  expect(found!.asks.map((a) => a.template)).toEqual([{ route_id: "m:get:/currency/{code}", path_params: { code: "{input}" } }]);
 });
 
 describe("free pages", () => {

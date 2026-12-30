@@ -171,6 +171,14 @@ export class Sheet {
     void this.run();
   }
 
+  /** Asks the winner about something it hasn't seen. Nothing is searched for again, and the list stays as it is. */
+  async tryOne(c: number, input: string): Promise<Cell> {
+    const { table, results } = this.state;
+    const result = results[c];
+    if (!result?.winner || !input.trim()) return { value: "", state: "blank", why: result?.why || "No service passed for this column.", source: null, check: null };
+    return this.#merit.fillCell(table, c, input.trim(), result);
+  }
+
   /** Empties what Merit filled in a column and in every column fed by it. The user's own answers stay. */
   #clearFrom(c: number, patch: Partial<SheetState>) {
     this.stop();

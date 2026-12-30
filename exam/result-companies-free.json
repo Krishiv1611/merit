@@ -1,0 +1,438 @@
+{
+ "list": "companies-free",
+ "note": "Free services only. Answers written down before the first run.",
+ "score": {
+  "right": 0,
+  "oneSourceRight": 27,
+  "oneSourceWrong": 1,
+  "doubtedRight": 0,
+  "doubtedWrong": 0,
+  "blank": 0,
+  "rightlyBlank": 4,
+  "wrong": 0
+ },
+ "alone": {
+  "right": 22,
+  "wrong": 0,
+  "blank": 10
+ },
+ "cells": [
+  {
+   "row": "Zerodha",
+   "column": "Official website",
+   "value": "zerodha.com",
+   "want": [
+    "zerodha.com"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "zerodha.com",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Zerodha",
+   "column": "Headquarters city",
+   "value": "Bengaluru",
+   "want": [
+    "Bengaluru",
+    "Bangalore"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "Bengaluru",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Zerodha",
+   "column": "Country",
+   "value": "India",
+   "want": [
+    "India"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "India",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "Wikipedia wrote “Bengaluru, Karnataka, India”, but that is the same source."
+  },
+  {
+   "row": "Zerodha",
+   "column": "Founded year",
+   "value": "2010",
+   "want": [
+    "2010"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "2010",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Safaricom",
+   "column": "Official website",
+   "value": "safaricom.co.ke",
+   "want": [
+    "safaricom.co.ke"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "safaricom.co.ke",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Safaricom",
+   "column": "Headquarters city",
+   "value": "Nairobi",
+   "want": [
+    "Nairobi"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "Nairobi",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Safaricom",
+   "column": "Country",
+   "value": "Kenya",
+   "want": [
+    "Kenya"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "Kenya",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "Wikipedia wrote “Nairobi, Kenya”, but that is the same source."
+  },
+  {
+   "row": "Safaricom",
+   "column": "Founded year",
+   "value": "1997",
+   "want": [
+    "1997"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "1997",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Freshworks",
+   "column": "Official website",
+   "value": "freshworks.com",
+   "want": [
+    "freshworks.com"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "freshworks.com",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Freshworks",
+   "column": "Headquarters city",
+   "value": "San Mateo",
+   "want": [
+    "San Mateo"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "San Mateo",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Freshworks",
+   "column": "Country",
+   "value": "United States",
+   "want": [
+    "United States"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": "Wikipedia",
+   "why": "Wikipedia had no answer. “San Mateo” alone gave Philippines. Asked again as “San Mateo, California”, because Wikipedia wrote “San Mateo, California, United States”. Only as sure as Headquarters city, which has one source."
+  },
+  {
+   "row": "Freshworks",
+   "column": "Founded year",
+   "value": "2010",
+   "want": [
+    "2010"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "2010",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Shopify",
+   "column": "Official website",
+   "value": "shopify.com",
+   "want": [
+    "shopify.com"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "shopify.com",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Shopify",
+   "column": "Headquarters city",
+   "value": "Ottawa",
+   "want": [
+    "Ottawa"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "Ottawa",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Shopify",
+   "column": "Country",
+   "value": "Canada",
+   "want": [
+    "Canada"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "Canada",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "Wikipedia wrote “Ottawa, Ontario, Canada”, but that is the same source."
+  },
+  {
+   "row": "Shopify",
+   "column": "Founded year",
+   "value": "2006",
+   "want": [
+    "2006"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "2006",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Duolingo",
+   "column": "Official website",
+   "value": "duolingo.com",
+   "want": [
+    "duolingo.com"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "duolingo.com",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Duolingo",
+   "column": "Headquarters city",
+   "value": "Pittsburgh",
+   "want": [
+    "Pittsburgh"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "Pittsburgh",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Duolingo",
+   "column": "Country",
+   "value": "United States",
+   "want": [
+    "United States"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "United States",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "Wikipedia wrote “Pittsburgh, Pennsylvania, U.S.”, but that is the same source."
+  },
+  {
+   "row": "Duolingo",
+   "column": "Founded year",
+   "value": "2011",
+   "want": [
+    "2011"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "2011",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Apple",
+   "column": "Official website",
+   "value": "apple.com",
+   "want": [
+    "apple.com"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Apple",
+   "column": "Headquarters city",
+   "value": "Apple Park",
+   "want": [
+    "Cupertino"
+   ],
+   "mark": "oneSourceWrong",
+   "alone": "",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Apple",
+   "column": "Country",
+   "value": "United States",
+   "want": [
+    "United States"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": "Wikipedia",
+   "why": "Wikipedia had no answer. Wikipedia wrote “Apple Park, Cupertino, California, U.S.”. Only as sure as Headquarters city, which has one source."
+  },
+  {
+   "row": "Apple",
+   "column": "Founded year",
+   "value": "1976",
+   "want": [
+    "1976"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Amul",
+   "column": "Official website",
+   "value": "amul.com",
+   "want": [
+    "amul.com"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "amul.com",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Amul",
+   "column": "Headquarters city",
+   "value": "Anand",
+   "want": [
+    "Anand"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "Anand",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Amul",
+   "column": "Country",
+   "value": "India",
+   "want": [
+    "India"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": "Wikipedia",
+   "why": "Wikipedia lists several things called “Anand”. Wikipedia wrote “Anand, Gujarat, India”. Only as sure as Headquarters city, which has one source."
+  },
+  {
+   "row": "Amul",
+   "column": "Founded year",
+   "value": "1946",
+   "want": [
+    "1946"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "1946",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Zyqvorn Labs",
+   "column": "Official website",
+   "value": "",
+   "want": [
+    ""
+   ],
+   "mark": "rightlyBlank",
+   "alone": "",
+   "by": null,
+   "checkedBy": null,
+   "why": "Wikipedia has no page for “Zyqvorn Labs”."
+  },
+  {
+   "row": "Zyqvorn Labs",
+   "column": "Headquarters city",
+   "value": "",
+   "want": [
+    ""
+   ],
+   "mark": "rightlyBlank",
+   "alone": "",
+   "by": null,
+   "checkedBy": null,
+   "why": "Wikipedia has no page for “Zyqvorn Labs”."
+  },
+  {
+   "row": "Zyqvorn Labs",
+   "column": "Country",
+   "value": "",
+   "want": [
+    ""
+   ],
+   "mark": "rightlyBlank",
+   "alone": "",
+   "by": null,
+   "checkedBy": null,
+   "why": "Needs Headquarters city first."
+  },
+  {
+   "row": "Zyqvorn Labs",
+   "column": "Founded year",
+   "value": "",
+   "want": [
+    ""
+   ],
+   "mark": "rightlyBlank",
+   "alone": "",
+   "by": null,
+   "checkedBy": null,
+   "why": "Wikipedia has no page for “Zyqvorn Labs”."
+  }
+ ]
+}

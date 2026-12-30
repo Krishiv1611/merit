@@ -8,12 +8,33 @@ import { existsSync, readFileSync } from "node:fs";
  *
  * `blind.json`, in the same shape, is written by someone else and run once.
  */
-export type List = { id: string; columns: { name: string; from: number }[]; known: string[][]; hidden: (string | string[])[][]; also?: Record<string, string[]>; note?: string };
+export type List = { id: string; columns: { name: string; from: number }[]; known: string[][]; hidden: (string | string[])[][]; also?: Record<string, string[]>; note?: string; /** What a run must reach: right cells, and right blanks. Nothing wrong may ever be confirmed, and nothing paid. */ gate?: { right: number; blank: number } };
 
 const BLIND = new URL("./blind.json", import.meta.url);
 
 export const LISTS: List[] = [
   ...(existsSync(BLIND) ? [{ ...JSON.parse(readFileSync(BLIND, "utf8")), id: "blind" } as List] : []),
+  {
+    id: "companies-free",
+    note: "Free services only. Answers written down before the first run.",
+    gate: { right: 24, blank: 4 },
+    columns: [{ name: "Company", from: 0 }, { name: "Official website", from: 0 }, { name: "Headquarters city", from: 0 }, { name: "Country", from: 2 }, { name: "Founded year", from: 0 }],
+    known: [
+      ["Spotify", "spotify.com", "Stockholm", "Sweden", "2006"],
+      ["Canva", "canva.com", "Sydney", "Australia", "2013"],
+      ["Infosys", "infosys.com", "Bengaluru", "India", "1981"],
+    ],
+    hidden: [
+      ["Zerodha", "zerodha.com", ["Bengaluru", "Bangalore"], "India", "2010"],
+      ["Safaricom", "safaricom.co.ke", "Nairobi", "Kenya", "1997"],
+      ["Freshworks", "freshworks.com", "San Mateo", "United States", "2010"],
+      ["Shopify", "shopify.com", "Ottawa", "Canada", "2006"],
+      ["Duolingo", "duolingo.com", "Pittsburgh", "United States", "2011"],
+      ["Apple", "apple.com", "Cupertino", "United States", "1976"],
+      ["Amul", "amul.com", "Anand", "India", "1946"],
+      ["Zyqvorn Labs", "", "", "", ""],
+    ],
+  },
   {
     id: "companies",
     columns: [{ name: "Company", from: 0 }, { name: "Official website", from: 0 }, { name: "Headquarters city", from: 0 }, { name: "Country", from: 2 }],

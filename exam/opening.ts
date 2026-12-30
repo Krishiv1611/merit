@@ -6,15 +6,15 @@ import type { Cell, ColumnResult } from "@/lib/types";
 import type { savedPorts } from "./ports";
 
 export const OPENING: Table = {
-  columns: [{ name: "City", from: 0 }, { name: "Country", from: 0 }, { name: "Time zone", from: 0 }],
+  columns: [{ name: "Company", from: 0 }, { name: "Official website", from: 0 }, { name: "Headquarters city", from: 0 }, { name: "Country", from: 2 }],
   rows: [
-    ["Jaipur", "India", "Asia/Kolkata"],
-    ["Osaka", "Japan", "Asia/Tokyo"],
-    ["Lyon", "France", "Europe/Paris"],
-    ["Nairobi", "", ""],
-    ["Quito", "", ""],
-    ["Perth", "", ""],
-    ["Kochi", "", ""],
+    ["Spotify", "spotify.com", "Stockholm", "Sweden"],
+    ["Canva", "canva.com", "Sydney", "Australia"],
+    ["Infosys", "infosys.com", "Bengaluru", "India"],
+    ["Zerodha", "", "", ""],
+    ["Shopify", "", "", ""],
+    ["Freshworks", "", "", ""],
+    ["Zyqvorn Labs", "", "", ""],
   ],
 };
 

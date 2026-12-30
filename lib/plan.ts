@@ -7,7 +7,9 @@ export type Template = { route_id: string; query?: Record<string, string>; path_
 export const SLOT = "{input}";
 /** The same, with underscores for spaces. A route that wants its names so is looking up a page by its title. */
 export const SLOT_JOINED = "{input_}";
-export const isPage = (template: Template): boolean => Object.values(template.path_params ?? {}).includes(SLOT_JOINED);
+/** The parameter that holds a page's title, or null when this route doesn't look up pages. */
+export const pageSlot = (template: Template): string | null => Object.entries(template.path_params ?? {}).find(([, v]) => v === SLOT_JOINED)?.[0] ?? null;
+export const isPage = (template: Template): boolean => pageSlot(template) !== null;
 
 /** "filter[entity.legalName]" -> ["filter", "entity", "legal", "name"] */
 const words = (name: string) => name.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z]+/).filter(Boolean);

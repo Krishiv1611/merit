@@ -21,6 +21,8 @@ export function onTopic(body: unknown, input: string): boolean {
   return parts.every((part) => texts.some((t) => mentions(t, part) || (UNSPACED.test(part) && plain(t).includes(plain(part)))));
 }
 
+export const waitText = (seconds: number) => (seconds < 120 ? `${seconds} s` : seconds < 7200 ? `${Math.round(seconds / 60)} min` : `${Math.round(seconds / 3600)} h`);
+
 /** `again` marks failures that a slower second try can fix. `busy` marks Produck turning down
  * a paid service. `stuck` marks a call that went out and failed: for a paid one, Produck may keep credits on hold for a
  * day, so it must not be repeated. `paused` marks our own server holding paid calls back. */
@@ -33,7 +35,7 @@ export function understand(raw: Raw | null | undefined, ms: number): Reply {
   if (raw.error === "out_of_credits") return { ...fail("was refused by Produck, because credits are used up or on hold", true), busy: true } as Reply;
   if (raw.error === "preflight_failed") return fail("did not accept what we sent", false);
   if (raw.error) return failed(String(raw.error).slice(0, 80), true);
-  if (raw.status === 429) return raw.wait ? { ok: false, why: `asked us to wait ${raw.wait} s`, again: true, stuck: true, wait: raw.wait, ms } : failed("asked us to slow down", true);
+  if (raw.status === 429) return raw.wait ? { ok: false, why: `asked us to wait ${waitText(raw.wait)}`, again: true, stuck: true, wait: raw.wait, ms } : failed("asked us to slow down", true);
   if (raw.status !== 200) return failed(`answered ${raw.status ?? "nothing"}`, (raw.status ?? 500) >= 500);
   if (raw.body_truncated || typeof raw.body === "string") return fail("sent a reply that was cut off", false);
   return { ok: true, body: raw.body, ...(raw.note && { note: raw.note }), ms };

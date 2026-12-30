@@ -11,6 +11,10 @@ export type Rule = {
   label?: string;
   /** Only the part before the first comma, as in "Bangalore, Karnataka, India". */
   first?: true;
+  /** The first year in the text, as in "23 April 2006". */
+  year?: true;
+  /** The user's answers have no digits, so a part with digits, such as a street, is no answer. */
+  words?: true;
 };
 export type Lesson = { input: string; known: string; also?: string[]; body: unknown };
 export type Found = { value: string; context: string };
@@ -20,6 +24,7 @@ const MAX_LEAVES = 4000;
 /** Some services repeat the question back. Finding the answer there would prove nothing. */
 const ECHO = /^(query|request|input|search_?queries)$/i;
 const LINE = /^[^\p{L}\n]*(\p{L}[\p{L} ]{1,28}):[ \t]*(\S.*)$/u;
+const YEAR = /\b(1[5-9]\d\d|20\d\d|2100)\b/;
 const beforeComma = (v: string) => v.split(",")[0]!.trim();
 
 export function* leaves(root: unknown): Generator<[string[], unknown]> {
@@ -40,13 +45,15 @@ const isKnown = (got: unknown, { known, also = [] }: Pick<Lesson, "known" | "als
 
 /** Every place the known answer appears, spelled the way the user spells it. Lists count only by their first entry: "third result" is luck, not a rule. */
 function findRules(lesson: Lesson): Rule[] {
-  const { input, body } = lesson;
+  const { input, body, known, also = [] } = lesson;
   const rules: Rule[] = [];
   for (const [keys, value] of leaves(body)) {
     if (keys.some((k) => /^\d+$/.test(k) && k !== "0")) continue;
     const path = keys.map((k) => (k.toLowerCase() === input.toLowerCase() ? INPUT : k));
     if (isKnown(value, lesson, true)) rules.push({ path });
     if (typeof value !== "string") continue;
+    const year = YEAR.exec(value)?.[0];
+    if (year && year !== value.trim() && value.length < 200 && [known, ...also].includes(year)) rules.push({ path, year: true });
     if (value.includes(",") && value.length < 120 && isKnown(beforeComma(value), lesson, true)) rules.push({ path, first: true });
     for (const line of value.split("\n")) {
       const m = LINE.exec(line);
@@ -70,10 +77,14 @@ export function readRule(rule: Rule, body: unknown, input: string): Found | null
   if (at === null || at === undefined || typeof at === "object" || typeof at === "boolean") return null;
   const text = String(at).trim();
   if (isShrug(text)) return null;
-  if (!rule.label) return text ? { value: rule.first ? beforeComma(text) : text, context: text } : null;
+  const pick = (v: string, context: string): Found | null => {
+    const value = rule.year ? (YEAR.exec(v)?.[0] ?? "") : (rule.first ? beforeComma(v) : v).trim();
+    return value && !(rule.words && /\d/.test(value)) ? { value, context } : null;
+  };
+  if (!rule.label) return pick(text, text);
   for (const line of text.split("\n")) {
     const m = LINE.exec(line);
-    if (m?.[1] === rule.label) return { value: (rule.first ? beforeComma(m[2]!) : m[2]!).trim(), context: line.trim() };
+    if (m?.[1] === rule.label) return pick(m[2]!, line.trim());
   }
   return null;
 }
@@ -90,15 +101,17 @@ export function read(rules: Rule[], body: unknown, input: string): (Found & { ru
   return null;
 }
 
-const weight = (r: Rule) => r.path.length * 2 + (r.label ? 1 : 0) + (r.first ? 1 : 0);
+const weight = (r: Rule) => r.path.length * 2 + (r.label ? 1 : 0) + (r.first ? 1 : 0) + (r.year ? 1 : 0);
 
 export type Mark = { input: string; known: string; answer: string | null; right: boolean };
+/** One known row, answered by a rule learned from the other rows only. */
+export type Check = { input: string; answer: string | null; right: boolean };
 /**
- * passed: at least one row right that it did not learn from, and nothing wrong.
+ * passed: at least one row right by a rule that never saw it, and nothing wrong.
  * wrong: it got a row wrong, or its replies never hold the answers.
  * unproven: nothing wrong yet, but more known rows are needed to be sure.
  */
-export type Exam = { verdict: "passed" | "wrong" | "unproven"; rules: Rule[]; marks: Mark[]; proven: number; why: string };
+export type Exam = { verdict: "passed" | "wrong" | "unproven"; rules: Rule[]; marks: Mark[]; checks: Check[]; proven: number; why: string };
 
 /** A service may have no answer for this many known rows. A wrong answer is never allowed. */
 const GAPS = 1;
@@ -121,38 +134,54 @@ function teach(a: Lesson, b: Lesson): Rule[] | null {
   return null;
 }
 
-/**
- * The exam. The first two rows that a rule can be learned from teach it, and
- * the other rows only score it. The rule is fixed before the others are looked at.
- */
-export function examine(lessons: Lesson[]): Exam {
-  const differ = (a: Lesson, b: Lesson) => plain(a.known) !== plain(b.known);
-  const short = lessons.every((l) => [l.known, ...(l.also ?? [])].every((k) => kindOf(k) === "text" && !k.includes(",")));
+/** The rules that the first two rows with different answers can teach, in the form these rows' answers have. */
+function learnFrom(lessons: Lesson[]): Rule[] | null {
+  const answers = lessons.flatMap((l) => [l.known, ...(l.also ?? [])]);
+  const text = answers.every((k) => kindOf(k) === "text");
+  // The user writes "Kyoto", never "Kyoto, Japan" or "11-1 Kamitoba", so an answer is cut to match, or is none.
+  const form = { ...(text && answers.every((k) => !k.includes(",")) && { first: true as const }), ...(text && answers.every((k) => !/\d/.test(k)) && { words: true as const }) };
   for (let j = 1; j < lessons.length; j++) {
     for (let i = 0; i < j; i++) {
-      const taught = differ(lessons[i]!, lessons[j]!) ? teach(lessons[i]!, lessons[j]!) : null;
-      if (!taught) continue;
-      // The user writes "Kyoto", never "Kyoto, Japan", so an answer with more after a comma is cut to match.
-      const rules = short ? taught.map((r): Rule => ({ ...r, first: true })) : taught;
-      const marks = lessons.map((l) => mark(rules, l));
-      const proven = marks.filter((m, n) => m.right && n !== i && n !== j).length;
-      const wrong = marks.find((m) => !m.right && m.answer !== null);
-      const gaps = marks.filter((m) => m.answer === null);
-      if (wrong) return { verdict: "wrong", rules, marks, proven, why: `Said ${wrong.answer} for ${wrong.input}. You said ${wrong.known}.` };
-      if (gaps.length > GAPS) return { verdict: "wrong", rules, marks, proven, why: `Had no answer for ${gaps.map((m) => m.input).join(" or ")}.` };
-      if (proven) return { verdict: "passed", rules, marks, proven, why: gaps[0] ? `Had no answer for ${gaps[0].input}.` : "" };
-      return { verdict: "unproven", rules, marks, proven, why: gaps[0] ? `Had no answer for ${gaps[0].input}.` : "Right so far." };
+      const taught = plain(lessons[i]!.known) !== plain(lessons[j]!.known) ? teach(lessons[i]!, lessons[j]!) : null;
+      if (taught) return taught.map((r): Rule => ({ ...r, ...form }));
     }
+  }
+  return null;
+}
+
+/**
+ * The exam. One rule has to fit every row. On top of that, each row is checked
+ * with a rule learned from the other rows alone, so no row vouches for itself.
+ */
+export function examine(all: Lesson[]): Exam {
+  const lessons = all.filter((l, n) => all.findIndex((x) => plain(x.input) === plain(l.input)) === n);
+  const rules = learnFrom(lessons);
+  if (rules) {
+    const marks = lessons.map((l) => mark(rules, l));
+    const checks = lessons.flatMap((lesson, n): Check[] => {
+      const others = learnFrom(lessons.filter((_, i) => i !== n));
+      if (!others) return [];
+      const { input, answer, right } = mark(others, lesson);
+      return [{ input, answer, right }];
+    });
+    const proven = checks.filter((c) => c.right).length;
+    const said = [...marks, ...checks].find((m) => !m.right && m.answer !== null);
+    const gaps = marks.filter((m) => m.answer === null);
+    const exam = { rules, marks, checks, proven };
+    if (said) return { ...exam, verdict: "wrong", why: `Said ${said.answer} for ${said.input}. You said ${lessons.find((l) => l.input === said.input)!.known}.` };
+    if (gaps.length > GAPS) return { ...exam, verdict: "wrong", why: `Had no answer for ${gaps.map((m) => m.input).join(" or ")}.` };
+    const gap = gaps[0] ? `Had no answer for ${gaps[0].input}.` : "";
+    return proven ? { ...exam, verdict: "passed", why: gap } : { ...exam, verdict: "unproven", why: gap || "Right so far." };
   }
   // Nothing fits two rows. Show what its likeliest place says for the row it gets wrong.
   const first = lessons.flatMap(findRules).sort((x, y) => weight(x) - weight(y)).find((r) => lessons.some((l) => mark([r], l).right));
   const marks = lessons.map((l) => mark(first ? [first] : [], l));
   const wrong = marks.find((m) => !m.right && m.answer !== null);
-  return { verdict: "wrong", rules: [], marks, proven: 0, why: wrong ? `Said ${wrong.answer} for ${wrong.input}. You said ${wrong.known}.` : "Its replies don't contain your answers." };
+  return { verdict: "wrong", rules: [], marks, checks: [], proven: 0, why: wrong ? `Said ${wrong.answer} for ${wrong.input}. You said ${wrong.known}.` : "Its replies don't contain your answers." };
 }
 
 /** "results.0.country", or 'the "Website" line in results.0.content' */
 export const describeRule = (rule: Rule) => {
   const path = rule.path.join(".") || "the reply";
-  return `${rule.label ? `the “${rule.label}” line in ${path}` : path}${rule.first ? ", up to the comma" : ""}`;
+  return `${rule.label ? `the “${rule.label}” line in ${path}` : path}${rule.first ? ", up to the comma" : ""}${rule.year ? ", the year" : ""}`;
 };

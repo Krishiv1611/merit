@@ -5,8 +5,8 @@ import { reason, strip } from "../lib/strip";
 import { checkTable, KNOWN_NEEDED, knownRows } from "../lib/table";
 import type { Cell, Passed, Trial } from "../lib/types";
 
-const trial = (name: string, right: number, verdict: Trial["verdict"]): Trial => ({ service: name.toLowerCase(), name, route: "r", verdict, why: "", proven: 1, ms: 1, marks: ["a", "b", "c"].map((input, n) => ({ input, known: "x", answer: n < right ? "x" : "y", right: n < right })) });
-const pass = (name: string): Passed => ({ ask: { service: name.toLowerCase(), name, paid: false, sig: "", template: { route_id: "r" } }, rules: [], proven: 1, ms: 1 });
+const trial = (name: string, right: number, verdict: Trial["verdict"]): Trial => ({ service: name.toLowerCase(), name, route: "r", verdict, why: "", proven: 1, ms: 1, checks: [], marks: ["a", "b", "c"].map((input, n) => ({ input, known: "x", answer: n < right ? "x" : "y", right: n < right })) });
+const pass = (name: string): Passed => ({ ask: { service: name.toLowerCase(), name, paid: false, sig: "", template: { route_id: "r" } }, rules: [], proven: 1, ms: 1, want: "x", of: "y", gives: "text" });
 const state = (trials: Trial[], winner: Passed | null, backup: Passed | null = null): SheetState => {
   const s = new Sheet({ find: async () => [], ask: async () => ({ ok: false, why: "", again: false, ms: 0 }) });
   s.load({ columns: [{ name: "Company", from: 0 }, { name: "City", from: 0 }], rows: [["a", "x"]] });

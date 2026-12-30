@@ -1,7 +1,8 @@
 import type { Reply } from "./reply";
 import type { Template } from "./plan";
-import type { Mark, Rule } from "./learn";
+import type { Check, Mark, Rule } from "./learn";
 import type { Place } from "./evidence";
+import type { Kind } from "./value";
 
 /** One way to ask one service. The server signs it, so only routes it planned itself can be called. */
 export type Ask = { service: string; name: string; paid: boolean; template: Template; sig: string };
@@ -21,11 +22,13 @@ export type Trial = {
   verdict: "passed" | "wrong" | "unproven" | "unavailable";
   why: string;
   marks: Mark[];
+  /** Each known row, answered by a rule learned from the others. */
+  checks: Check[];
   /** Rows it got right without having learned from them. */
   proven: number;
   ms: number;
 };
-export type Passed = { ask: Ask; rules: Rule[]; proven: number; ms: number };
+export type Passed = { ask: Ask; rules: Rule[]; proven: number; ms: number; /** The question it passed for: the `want` of an `of`, answered as this kind of value. */ want: string; of: string; gives: Kind };
 export type Confirmer = { ask: Ask; place: Place };
 export type ColumnResult = { searches: string[]; services: Service[]; trials: Trial[]; winner: Passed | null; backup: Passed | null; why: string;
   /** Sources that may back an answer up: each gave the known answer for every exam row, in this place of its reply. */

@@ -34,7 +34,7 @@ describe("examineColumn", () => {
     const { merit, calls } = setup({ geo: good, atlas: good, liar: (c) => ok({ country: c === "Lyon" ? "Monaco" : COUNTRY[c] }), chat: () => ok({ text: "hello" }) });
     const result = await merit.examineColumn(table, 1);
     expect([result.winner?.ask.service, result.backup?.ask.service].sort()).toEqual(["atlas", "geo"]);
-    expect(result.winner?.proven).toBe(1);
+    expect(result.winner?.proven).toBe(3);
     expect(result.trials.find((t) => t.service === "liar")).toMatchObject({ verdict: "wrong", why: "Said Monaco for Lyon. You said France." });
     expect(calls.filter((c) => c.startsWith("chat"))).toHaveLength(2);
   });
@@ -96,6 +96,16 @@ describe("examineColumn", () => {
     await expect(job).rejects.toThrow();
     expect(asked).toHaveLength(1);
   }, 1000);
+  it("asks about every exam row before letting a service pass", async () => {
+    const four: Table = { columns: table.columns, rows: [...table.rows.slice(0, 3), ["Nairobi", "Kenya"], ["Bangalore", ""]] };
+    const { merit } = setup({ geo: (c) => (c === "Nairobi" ? ok({ results: [{ country: "Uganda" }] }) : good(c)) });
+    expect((await merit.examineColumn(four, 1)).trials[0]).toMatchObject({ verdict: "wrong", why: "Said Uganda for Nairobi. You said Kenya." });
+  });
+  it("lets every free service sit", async () => {
+    const ids = ["a", "b", "c", "d", "e", "f"];
+    const { merit } = setup(Object.fromEntries(ids.map((id) => [id, good])));
+    expect((await merit.examineColumn(table, 1)).trials.map((t) => t.service).sort()).toEqual(ids);
+  });
   it("leaves out services that were taken out", async () => {
     const { merit } = setup({ geo: good, atlas: good });
     const result = await merit.examineColumn(table, 1, { without: ["geo"] });
@@ -240,6 +250,12 @@ describe("a service that reads pages", () => {
       vi.useRealTimers();
     }
   });
+  it("doesn't wait for a service that asks for hours", async () => {
+    let asked = 0;
+    const merit = on(async () => { asked++; return understand({ status: 429, wait: 28_477 }, 1); });
+    expect(await merit.examineColumn(firms, 1)).toMatchObject({ winner: null, trials: [{ verdict: "unavailable", why: "Pages asked us to wait 8 h." }] });
+    expect(asked).toBe(1);
+  }, 1000);
   it("asks one thing at a time after the service asked us to slow down", async () => {
     let now = 0, most = 0, first = true;
     const merit = on(async (_, input) => {

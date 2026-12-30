@@ -11,7 +11,7 @@ const world = (offers: unknown[], { failures = 0, limit = "ok" } = {}) => {
     const body = JSON.parse(String(init.body));
     if (url.startsWith("https://counter.test")) return Response.json({ result: body[0] === "ZCOUNT" ? failures : body[0] === "GET" ? null : limit });
     const { name, arguments: { code } } = body.params;
-    if (name === "search") return Response.json({ result: { structuredContent: { result: code.includes("encyclopedia") ? [] : offers } } });
+    if (name === "search") return Response.json({ result: { structuredContent: { result: code.includes("encyclopedia article summary") ? [] : offers } } });
     const asked = JSON.parse(/const request = (\{.*?\}), slot/.exec(code)![1]!);
     sent.push(asked.route_id);
     return Response.json({ result: { structuredContent: { result: { raw: { status: 200, body: { country: COUNTRY[asked.query.name] } }, ms: 1 } } } });
@@ -49,4 +49,13 @@ it("refuses a column name it doesn't know instead of guessing", async () => {
 it("passes on a limit as an error an agent can read", async () => {
   world([offer("geo", "public")], { limit: "visitor" });
   expect(await fill()).toMatchObject({ isError: true, content: [{ text: expect.stringContaining("today's limit") }] });
+});
+const rpc = async (method: string, params: unknown = {}) => (await (await POST(new Request("https://merit.test/mcp", { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }))).json()).result;
+it("offers the audition first, and answers it with a call and a file", async () => {
+  world([offer("geo", "public"), offer("rich", "instant")]);
+  expect((await rpc("tools/list")).tools.map((t: { name: string }) => t.name)).toEqual(["audition", "fill_list"]);
+  const { content } = await rpc("tools/call", { name: "audition", arguments: { want: "Country", kind: "City", known: [["Jaipur", "India"], ["Osaka", "Japan"], ["Lyon", "France"]] } });
+  expect(JSON.parse(content[0].text)).toMatchObject({ winner: { name: "geo", call: expect.stringContaining("produck"), file: expect.stringContaining("lookup") } });
+  expect(content[0].text).not.toContain('"sig"');
+  expect(await rpc("tools/call", { name: "audition", arguments: { want: "Country", known: "India" } })).toMatchObject({ isError: true, content: [{ text: expect.stringContaining("known") }] });
 });

@@ -7,7 +7,7 @@ export type Table = {
   also?: Record<string, string[]>;
 };
 
-export const LIMITS = { columns: 4, rows: 20, cell: 80, name: 40 };
+export const LIMITS = { columns: 5, rows: 20, cell: 80, name: 40 };
 /** Two known rows teach Merit where a service keeps its answer. A third proves it. */
 export const KNOWN_NEEDED = 3;
 

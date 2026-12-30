@@ -1,9 +1,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { it } from "vitest";
+import { expect, it } from "vitest";
 import { describeRule, read } from "@/lib/learn";
 import { Merit, settleRow } from "@/lib/merit";
-import type { Table } from "@/lib/table";
+import { checkTable, type Table } from "@/lib/table";
 import type { Cell } from "@/lib/types";
 import { kindOf, matches, tidy } from "@/lib/value";
 import { LISTS } from "./lists";
@@ -20,6 +20,8 @@ else for (const list of LISTS.filter((l) => !only || l.id === only)) {
     const { ports, counts } = savedPorts(here(`./replies-${list.id}.json`));
     const merit = new Merit({ ports, freeOnly: process.env.FREE === "1", log: (l) => { if (!l.ok) console.log("   log:", l.service ?? "", l.what.slice(0, 80), "-", l.note); } });
     const table: Table = { columns: list.columns, also: list.also, rows: [...list.known, ...list.hidden.map((r) => [String(r[0]), ...list.columns.slice(1).map(() => "")])] };
+    // The product takes no bigger list than this, so neither does the exam.
+    expect(checkTable({ columns: table.columns, rows: table.rows })).toBeTypeOf("object");
     const known: Table = structuredClone(table);
     const cells: (Cell | null)[][] = list.hidden.map(() => list.columns.map(() => null));
     /** What the same service would have put there on its own: no check that its pages name the thing, and no second source. */
@@ -60,5 +62,12 @@ else for (const list of LISTS.filter((l) => !only || l.id === only)) {
     console.log("\nSCORE", list.id, JSON.stringify(score), "calls", JSON.stringify(counts));
     console.log("ALONE", list.id, JSON.stringify(byItself));
     writeFileSync(here(`./result-${list.id}.json`), `${JSON.stringify({ list: list.id, note: list.note, score, alone: byItself, cells: report }, null, 1)}\n`);
+    if (list.gate) {
+      const cells = report as { mark: string }[];
+      expect(cells.filter((c) => c.mark === "wrong"), "confirmed but wrong").toEqual([]);
+      expect(score.right + score.oneSourceRight + score.doubtedRight, "right cells").toBeGreaterThanOrEqual(list.gate.right);
+      expect(score.rightlyBlank, "right blanks").toBe(list.gate.blank);
+      expect(counts.paid, "paid calls").toBe(0);
+    }
   });
 }

@@ -1,53 +1,64 @@
 {
- "recordedAt": "2026-12-30T20:52:49.421Z",
+ "recordedAt": "2026-12-30T21:02:14.008Z",
  "table": {
   "columns": [
    {
-    "name": "City",
+    "name": "Company",
+    "from": 0
+   },
+   {
+    "name": "Official website",
+    "from": 0
+   },
+   {
+    "name": "Headquarters city",
     "from": 0
    },
    {
     "name": "Country",
-    "from": 0
-   },
-   {
-    "name": "Time zone",
-    "from": 0
+    "from": 2
    }
   ],
   "rows": [
    [
-    "Jaipur",
-    "India",
-    "Asia/Kolkata"
+    "Spotify",
+    "spotify.com",
+    "Stockholm",
+    "Sweden"
    ],
    [
-    "Osaka",
-    "Japan",
-    "Asia/Tokyo"
+    "Canva",
+    "canva.com",
+    "Sydney",
+    "Australia"
    ],
    [
-    "Lyon",
-    "France",
-    "Europe/Paris"
+    "Infosys",
+    "infosys.com",
+    "Bengaluru",
+    "India"
    ],
    [
-    "Nairobi",
+    "Zerodha",
+    "",
     "",
     ""
    ],
    [
-    "Quito",
+    "Shopify",
+    "",
     "",
     ""
    ],
    [
-    "Perth",
+    "Freshworks",
+    "",
     "",
     ""
    ],
    [
-    "Kochi",
+    "Zyqvorn Labs",
+    "",
     "",
     ""
    ]
@@ -57,7 +68,506 @@
   null,
   {
    "searches": [
-    "Country of a City",
+    "Official website of a Company",
+    "look up an encyclopedia article",
+    "search the web"
+   ],
+   "services": [
+    {
+     "id": "firecrawl",
+     "name": "Firecrawl",
+     "asks": [],
+     "passedOver": "needs an account for this"
+    },
+    {
+     "id": "wikipedia",
+     "name": "Wikipedia",
+     "asks": [
+      {
+       "service": "wikipedia",
+       "name": "Wikipedia",
+       "paid": false,
+       "template": {
+        "route_id": "wikipedia:get:/page/summary/{title}",
+        "path_params": {
+         "title": "{input_}"
+        }
+       },
+       "sig": ""
+      },
+      {
+       "service": "wikipedia",
+       "name": "Wikipedia",
+       "paid": false,
+       "template": {
+        "route_id": "wikipedia:get:/page/html/{title}",
+        "path_params": {
+         "title": "{input_}"
+        }
+       },
+       "sig": ""
+      }
+     ]
+    },
+    {
+     "id": "tavily",
+     "name": "Tavily",
+     "asks": [],
+     "passedOver": "costs credits"
+    },
+    {
+     "id": "companyenrich",
+     "name": "CompanyEnrich",
+     "asks": [],
+     "passedOver": "costs credits"
+    },
+    {
+     "id": "openalex",
+     "name": "OpenAlex",
+     "asks": [
+      {
+       "service": "openalex",
+       "name": "OpenAlex",
+       "paid": false,
+       "template": {
+        "route_id": "openalex:get:/works",
+        "query": {
+         "search": "{input}"
+        }
+       },
+       "sig": ""
+      }
+     ]
+    },
+    {
+     "id": "spotify",
+     "name": "Spotify Web API",
+     "asks": [],
+     "passedOver": "needs an account for this"
+    },
+    {
+     "id": "apollo",
+     "name": "Apollo",
+     "asks": [],
+     "passedOver": "needs an account for this"
+    },
+    {
+     "id": "finnhub",
+     "name": "Finnhub",
+     "asks": [],
+     "passedOver": "needs an account for this"
+    },
+    {
+     "id": "coingecko",
+     "name": "CoinGecko",
+     "asks": [],
+     "passedOver": "its form asks for something else"
+    },
+    {
+     "id": "exa",
+     "name": "Exa",
+     "asks": [],
+     "passedOver": "costs credits"
+    },
+    {
+     "id": "gleif",
+     "name": "GLEIF",
+     "asks": [
+      {
+       "service": "gleif",
+       "name": "GLEIF",
+       "paid": false,
+       "template": {
+        "route_id": "gleif:get:/lei-records",
+        "query": {
+         "filter[entity.legalName]": "{input}"
+        }
+       },
+       "sig": ""
+      }
+     ]
+    },
+    {
+     "id": "perplexity",
+     "name": "Perplexity",
+     "asks": [],
+     "passedOver": "needs an account for this"
+    }
+   ],
+   "trials": [
+    {
+     "service": "gleif",
+     "name": "GLEIF",
+     "route": "gleif:get:/lei-records",
+     "verdict": "wrong",
+     "why": "Its replies don't contain your answers.",
+     "marks": [
+      {
+       "input": "Spotify",
+       "known": "spotify.com",
+       "answer": null,
+       "right": false
+      },
+      {
+       "input": "Canva",
+       "known": "canva.com",
+       "answer": null,
+       "right": false
+      }
+     ],
+     "checks": [],
+     "proven": 0,
+     "ms": 845
+    },
+    {
+     "service": "wikipedia",
+     "name": "Wikipedia",
+     "route": "wikipedia:get:/page/html/{title}",
+     "verdict": "passed",
+     "why": "",
+     "marks": [
+      {
+       "input": "Spotify",
+       "known": "spotify.com",
+       "answer": "spotify.com",
+       "right": true
+      },
+      {
+       "input": "Canva",
+       "known": "canva.com",
+       "answer": "canva.com",
+       "right": true
+      },
+      {
+       "input": "Infosys",
+       "known": "infosys.com",
+       "answer": "infosys.com",
+       "right": true
+      }
+     ],
+     "checks": [
+      {
+       "input": "Spotify",
+       "answer": "spotify.com",
+       "right": true
+      },
+      {
+       "input": "Canva",
+       "answer": "canva.com",
+       "right": true
+      },
+      {
+       "input": "Infosys",
+       "answer": "infosys.com",
+       "right": true
+      }
+     ],
+     "proven": 3,
+     "ms": 244
+    },
+    {
+     "service": "openalex",
+     "name": "OpenAlex",
+     "route": "openalex:get:/works",
+     "verdict": "unavailable",
+     "why": "OpenAlex asked us to wait 8 h.",
+     "marks": [],
+     "checks": [],
+     "proven": 0,
+     "ms": 0
+    }
+   ],
+   "winner": {
+    "ask": {
+     "service": "wikipedia",
+     "name": "Wikipedia",
+     "paid": false,
+     "template": {
+      "route_id": "wikipedia:get:/page/html/{title}",
+      "path_params": {
+       "title": "{input_}"
+      }
+     },
+     "sig": ""
+    },
+    "rules": [
+     {
+      "path": [
+       "facts",
+       "Website"
+      ]
+     }
+    ],
+    "proven": 3,
+    "ms": 244,
+    "want": "Official website",
+    "of": "Company",
+    "gives": "website"
+   },
+   "backup": null,
+   "why": "",
+   "confirm": []
+  },
+  {
+   "searches": [
+    "Headquarters city of a Company",
+    "look up an encyclopedia article",
+    "search the web"
+   ],
+   "services": [
+    {
+     "id": "companyenrich",
+     "name": "CompanyEnrich",
+     "asks": [],
+     "passedOver": "costs credits"
+    },
+    {
+     "id": "wikipedia",
+     "name": "Wikipedia",
+     "asks": [
+      {
+       "service": "wikipedia",
+       "name": "Wikipedia",
+       "paid": false,
+       "template": {
+        "route_id": "wikipedia:get:/page/summary/{title}",
+        "path_params": {
+         "title": "{input_}"
+        }
+       },
+       "sig": ""
+      },
+      {
+       "service": "wikipedia",
+       "name": "Wikipedia",
+       "paid": false,
+       "template": {
+        "route_id": "wikipedia:get:/page/html/{title}",
+        "path_params": {
+         "title": "{input_}"
+        }
+       },
+       "sig": ""
+      }
+     ]
+    },
+    {
+     "id": "tavily",
+     "name": "Tavily",
+     "asks": [],
+     "passedOver": "costs credits"
+    },
+    {
+     "id": "apollo",
+     "name": "Apollo",
+     "asks": [],
+     "passedOver": "needs an account for this"
+    },
+    {
+     "id": "openalex",
+     "name": "OpenAlex",
+     "asks": [
+      {
+       "service": "openalex",
+       "name": "OpenAlex",
+       "paid": false,
+       "template": {
+        "route_id": "openalex:get:/works",
+        "query": {
+         "search": "{input}"
+        }
+       },
+       "sig": ""
+      }
+     ]
+    },
+    {
+     "id": "spotify",
+     "name": "Spotify Web API",
+     "asks": [],
+     "passedOver": "needs an account for this"
+    },
+    {
+     "id": "finnhub",
+     "name": "Finnhub",
+     "asks": [],
+     "passedOver": "needs an account for this"
+    },
+    {
+     "id": "firecrawl",
+     "name": "Firecrawl",
+     "asks": [],
+     "passedOver": "needs an account for this"
+    },
+    {
+     "id": "gleif",
+     "name": "GLEIF",
+     "asks": [
+      {
+       "service": "gleif",
+       "name": "GLEIF",
+       "paid": false,
+       "template": {
+        "route_id": "gleif:get:/lei-records",
+        "query": {
+         "filter[entity.legalName]": "{input}"
+        }
+       },
+       "sig": ""
+      }
+     ]
+    },
+    {
+     "id": "coingecko",
+     "name": "CoinGecko",
+     "asks": [],
+     "passedOver": "its form asks for something else"
+    },
+    {
+     "id": "exa",
+     "name": "Exa",
+     "asks": [],
+     "passedOver": "costs credits"
+    },
+    {
+     "id": "hubspot",
+     "name": "HubSpot CRM Contacts",
+     "asks": [],
+     "passedOver": "needs an account for this"
+    },
+    {
+     "id": "perplexity",
+     "name": "Perplexity",
+     "asks": [],
+     "passedOver": "needs an account for this"
+    }
+   ],
+   "trials": [
+    {
+     "service": "gleif",
+     "name": "GLEIF",
+     "route": "gleif:get:/lei-records",
+     "verdict": "wrong",
+     "why": "Said Hannut for Canva. You said Sydney.",
+     "marks": [
+      {
+       "input": "Spotify",
+       "known": "Stockholm",
+       "answer": "Stockholm",
+       "right": true
+      },
+      {
+       "input": "Canva",
+       "known": "Sydney",
+       "answer": "Hannut",
+       "right": false
+      },
+      {
+       "input": "Infosys",
+       "known": "Bengaluru",
+       "answer": "SAMANA",
+       "right": false
+      }
+     ],
+     "checks": [],
+     "proven": 0,
+     "ms": 881
+    },
+    {
+     "service": "wikipedia",
+     "name": "Wikipedia",
+     "route": "wikipedia:get:/page/html/{title}",
+     "verdict": "passed",
+     "why": "",
+     "marks": [
+      {
+       "input": "Spotify",
+       "known": "Stockholm",
+       "answer": "Stockholm",
+       "right": true
+      },
+      {
+       "input": "Canva",
+       "known": "Sydney",
+       "answer": "Sydney",
+       "right": true
+      },
+      {
+       "input": "Infosys",
+       "known": "Bengaluru",
+       "answer": "Bengaluru",
+       "right": true
+      }
+     ],
+     "checks": [
+      {
+       "input": "Spotify",
+       "answer": "Stockholm",
+       "right": true
+      },
+      {
+       "input": "Canva",
+       "answer": "Sydney",
+       "right": true
+      },
+      {
+       "input": "Infosys",
+       "answer": "Bengaluru",
+       "right": true
+      }
+     ],
+     "proven": 3,
+     "ms": 244
+    },
+    {
+     "service": "openalex",
+     "name": "OpenAlex",
+     "route": "openalex:get:/works",
+     "verdict": "unavailable",
+     "why": "OpenAlex asked us to wait 8 h.",
+     "marks": [],
+     "checks": [],
+     "proven": 0,
+     "ms": 0
+    }
+   ],
+   "winner": {
+    "ask": {
+     "service": "wikipedia",
+     "name": "Wikipedia",
+     "paid": false,
+     "template": {
+      "route_id": "wikipedia:get:/page/html/{title}",
+      "path_params": {
+       "title": "{input_}"
+      }
+     },
+     "sig": ""
+    },
+    "rules": [
+     {
+      "path": [
+       "facts",
+       "Headquarters"
+      ],
+      "first": true,
+      "words": true
+     }
+    ],
+    "proven": 3,
+    "ms": 244,
+    "want": "Headquarters city",
+    "of": "Company",
+    "gives": "text"
+   },
+   "backup": null,
+   "why": "",
+   "confirm": []
+  },
+  {
+   "searches": [
+    "Country of a Headquarters city",
+    "look up an encyclopedia article",
     "search the web"
    ],
    "services": [
@@ -80,16 +590,58 @@
      ]
     },
     {
+     "id": "wikipedia",
+     "name": "Wikipedia",
+     "asks": [
+      {
+       "service": "wikipedia",
+       "name": "Wikipedia",
+       "paid": false,
+       "template": {
+        "route_id": "wikipedia:get:/page/summary/{title}",
+        "path_params": {
+         "title": "{input_}"
+        }
+       },
+       "sig": ""
+      },
+      {
+       "service": "wikipedia",
+       "name": "Wikipedia",
+       "paid": false,
+       "template": {
+        "route_id": "wikipedia:get:/page/html/{title}",
+        "path_params": {
+         "title": "{input_}"
+        }
+       },
+       "sig": ""
+      }
+     ]
+    },
+    {
      "id": "spotify",
      "name": "Spotify Web API",
      "asks": [],
      "passedOver": "needs an account for this"
     },
     {
-     "id": "qdrant",
-     "name": "Qdrant",
-     "asks": [],
-     "passedOver": "needs an account for this"
+     "id": "openalex",
+     "name": "OpenAlex",
+     "asks": [
+      {
+       "service": "openalex",
+       "name": "OpenAlex",
+       "paid": false,
+       "template": {
+        "route_id": "openalex:get:/works",
+        "query": {
+         "search": "{input}"
+        }
+       },
+       "sig": ""
+      }
+     ]
     },
     {
      "id": "tavily",
@@ -98,16 +650,22 @@
      "passedOver": "costs credits"
     },
     {
+     "id": "apollo",
+     "name": "Apollo",
+     "asks": [],
+     "passedOver": "needs an account for this"
+    },
+    {
      "id": "exa",
      "name": "Exa",
      "asks": [],
      "passedOver": "costs credits"
     },
     {
-     "id": "openrouter",
-     "name": "OpenRouter",
+     "id": "coingecko",
+     "name": "CoinGecko",
      "asks": [],
-     "passedOver": "needs an account for this"
+     "passedOver": "its form asks for something else"
     },
     {
      "id": "parallel",
@@ -116,8 +674,8 @@
      "passedOver": "its form asks for something else"
     },
     {
-     "id": "jina",
-     "name": "Jina AI Reader",
+     "id": "finnhub",
+     "name": "Finnhub",
      "asks": [],
      "passedOver": "needs an account for this"
     },
@@ -137,29 +695,132 @@
      "why": "",
      "marks": [
       {
-       "input": "Jaipur",
+       "input": "Stockholm",
+       "known": "Sweden",
+       "answer": "Sweden",
+       "right": true
+      },
+      {
+       "input": "Sydney",
+       "known": "Australia",
+       "answer": "Australia",
+       "right": true
+      },
+      {
+       "input": "Bengaluru",
        "known": "India",
        "answer": "India",
        "right": true
-      },
+      }
+     ],
+     "checks": [
       {
-       "input": "Osaka",
-       "known": "Japan",
-       "answer": "Japan",
+       "input": "Stockholm",
+       "answer": "Sweden",
        "right": true
       },
       {
-       "input": "Lyon",
-       "known": "France",
-       "answer": "France",
+       "input": "Sydney",
+       "answer": "Australia",
+       "right": true
+      },
+      {
+       "input": "Bengaluru",
+       "answer": "India",
        "right": true
       }
      ],
-     "proven": 1,
-     "ms": 683
+     "proven": 3,
+     "ms": 686
+    },
+    {
+     "service": "wikipedia",
+     "name": "Wikipedia",
+     "route": "wikipedia:get:/page/html/{title}",
+     "verdict": "passed",
+     "why": "",
+     "marks": [
+      {
+       "input": "Stockholm",
+       "known": "Sweden",
+       "answer": "Sweden",
+       "right": true
+      },
+      {
+       "input": "Sydney",
+       "known": "Australia",
+       "answer": "Australia",
+       "right": true
+      },
+      {
+       "input": "Bengaluru",
+       "known": "India",
+       "answer": "India",
+       "right": true
+      }
+     ],
+     "checks": [
+      {
+       "input": "Stockholm",
+       "answer": "Sweden",
+       "right": true
+      },
+      {
+       "input": "Sydney",
+       "answer": "Australia",
+       "right": true
+      },
+      {
+       "input": "Bengaluru",
+       "answer": "India",
+       "right": true
+      }
+     ],
+     "proven": 3,
+     "ms": 547
+    },
+    {
+     "service": "openalex",
+     "name": "OpenAlex",
+     "route": "openalex:get:/works",
+     "verdict": "unavailable",
+     "why": "OpenAlex asked us to wait 8 h.",
+     "marks": [],
+     "checks": [],
+     "proven": 0,
+     "ms": 0
     }
    ],
    "winner": {
+    "ask": {
+     "service": "wikipedia",
+     "name": "Wikipedia",
+     "paid": false,
+     "template": {
+      "route_id": "wikipedia:get:/page/html/{title}",
+      "path_params": {
+       "title": "{input_}"
+      }
+     },
+     "sig": ""
+    },
+    "rules": [
+     {
+      "path": [
+       "facts",
+       "Country"
+      ],
+      "first": true,
+      "words": true
+     }
+    ],
+    "proven": 3,
+    "ms": 547,
+    "want": "Country",
+    "of": "Headquarters city",
+    "gives": "text"
+   },
+   "backup": {
     "ask": {
      "service": "open-meteo-geocoding",
      "name": "Open-Meteo Geocoding",
@@ -179,13 +840,16 @@
        "0",
        "country"
       ],
-      "first": true
+      "first": true,
+      "words": true
      }
     ],
-    "proven": 1,
-    "ms": 683
+    "proven": 3,
+    "ms": 686,
+    "want": "Country",
+    "of": "Headquarters city",
+    "gives": "text"
    },
-   "backup": null,
    "why": "",
    "confirm": [
     {
@@ -196,7 +860,7 @@
       "template": {
        "route_id": "wikipedia:get:/page/summary/{title}",
        "path_params": {
-        "title": "{input}"
+        "title": "{input_}"
        }
       },
       "sig": ""
@@ -208,142 +872,23 @@
      }
     }
    ]
-  },
-  {
-   "searches": [
-    "Time zone of a City",
-    "search the web"
-   ],
-   "services": [
-    {
-     "id": "open-meteo-geocoding",
-     "name": "Open-Meteo Geocoding",
-     "asks": [
-      {
-       "service": "open-meteo-geocoding",
-       "name": "Open-Meteo Geocoding",
-       "paid": false,
-       "template": {
-        "route_id": "open-meteo-geocoding:get:/v1/search",
-        "query": {
-         "name": "{input}"
-        }
-       },
-       "sig": ""
-      }
-     ]
-    },
-    {
-     "id": "spotify",
-     "name": "Spotify Web API",
-     "asks": [],
-     "passedOver": "needs an account for this"
-    },
-    {
-     "id": "graphhopper",
-     "name": "GraphHopper",
-     "asks": [],
-     "passedOver": "its form asks for something else"
-    },
-    {
-     "id": "tavily",
-     "name": "Tavily",
-     "asks": [],
-     "passedOver": "costs credits"
-    },
-    {
-     "id": "exa",
-     "name": "Exa",
-     "asks": [],
-     "passedOver": "costs credits"
-    },
-    {
-     "id": "parallel",
-     "name": "Parallel",
-     "asks": [],
-     "passedOver": "its form asks for something else"
-    },
-    {
-     "id": "perplexity",
-     "name": "Perplexity",
-     "asks": [],
-     "passedOver": "needs an account for this"
-    }
-   ],
-   "trials": [
-    {
-     "service": "open-meteo-geocoding",
-     "name": "Open-Meteo Geocoding",
-     "route": "open-meteo-geocoding:get:/v1/search",
-     "verdict": "passed",
-     "why": "",
-     "marks": [
-      {
-       "input": "Jaipur",
-       "known": "Asia/Kolkata",
-       "answer": "Asia/Kolkata",
-       "right": true
-      },
-      {
-       "input": "Osaka",
-       "known": "Asia/Tokyo",
-       "answer": "Asia/Tokyo",
-       "right": true
-      },
-      {
-       "input": "Lyon",
-       "known": "Europe/Paris",
-       "answer": "Europe/Paris",
-       "right": true
-      }
-     ],
-     "proven": 1,
-     "ms": 683
-    }
-   ],
-   "winner": {
-    "ask": {
-     "service": "open-meteo-geocoding",
-     "name": "Open-Meteo Geocoding",
-     "paid": false,
-     "template": {
-      "route_id": "open-meteo-geocoding:get:/v1/search",
-      "query": {
-       "name": "{input}"
-      }
-     },
-     "sig": ""
-    },
-    "rules": [
-     {
-      "path": [
-       "results",
-       "0",
-       "timezone"
-      ],
-      "first": true
-     }
-    ],
-    "proven": 1,
-    "ms": 683
-   },
-   "backup": null,
-   "why": "",
-   "confirm": []
   }
  ],
  "cells": [
   [
    null,
    null,
+   null,
    null
   ],
   [
    null,
    null,
+   null,
    null
   ],
   [
+   null,
    null,
    null,
    null
@@ -351,53 +896,59 @@
   [
    null,
    {
-    "value": "Kenya",
-    "state": "confirmed",
-    "why": "Wikipedia says the same.",
-    "source": {
-     "service": "open-meteo-geocoding",
-     "name": "Open-Meteo Geocoding",
-     "sent": {
-      "route_id": "open-meteo-geocoding:get:/v1/search",
-      "query": {
-       "name": "Nairobi"
-      }
-     },
-     "words": "Kenya",
-     "where": "results.0.country",
-     "ms": 678
-    },
-    "check": {
-     "service": "wikipedia",
-     "name": "Wikipedia",
-     "sent": {
-      "route_id": "wikipedia:get:/page/summary/{title}",
-      "path_params": {
-       "title": "Nairobi"
-      }
-     },
-     "ms": 60,
-     "words": "Capital and largest city of Kenya",
-     "agrees": true,
-     "answer": "Kenya"
-    }
-   },
-   {
-    "value": "Africa/Nairobi",
+    "value": "zerodha.com",
     "state": "single",
     "why": "No second source answers this.",
     "source": {
-     "service": "open-meteo-geocoding",
-     "name": "Open-Meteo Geocoding",
+     "service": "wikipedia",
+     "name": "Wikipedia",
      "sent": {
-      "route_id": "open-meteo-geocoding:get:/v1/search",
-      "query": {
-       "name": "Nairobi"
+      "route_id": "wikipedia:get:/page/html/{title}",
+      "path_params": {
+       "title": "Zerodha"
       }
      },
-     "words": "Africa/Nairobi",
-     "where": "results.0.timezone",
-     "ms": 678
+     "words": "zerodha.com",
+     "where": "facts.Website",
+     "ms": 167
+    },
+    "check": null
+   },
+   {
+    "value": "Bengaluru",
+    "state": "single",
+    "why": "No second source answers this.",
+    "source": {
+     "service": "wikipedia",
+     "name": "Wikipedia",
+     "sent": {
+      "route_id": "wikipedia:get:/page/html/{title}",
+      "path_params": {
+       "title": "Zerodha"
+      }
+     },
+     "words": "Bengaluru, Karnataka, India",
+     "where": "facts.Headquarters, up to the comma",
+     "ms": 167
+    },
+    "check": null
+   },
+   {
+    "value": "India",
+    "state": "single",
+    "why": "Wikipedia wrote “Bengaluru, Karnataka, India”, but that is the same source.",
+    "source": {
+     "service": "wikipedia",
+     "name": "Wikipedia",
+     "sent": {
+      "route_id": "wikipedia:get:/page/html/{title}",
+      "path_params": {
+       "title": "Bengaluru"
+      }
+     },
+     "words": "India",
+     "where": "facts.Country",
+     "ms": 546
     },
     "check": null
    }
@@ -405,53 +956,59 @@
   [
    null,
    {
-    "value": "Ecuador",
-    "state": "confirmed",
-    "why": "Wikipedia says the same.",
-    "source": {
-     "service": "open-meteo-geocoding",
-     "name": "Open-Meteo Geocoding",
-     "sent": {
-      "route_id": "open-meteo-geocoding:get:/v1/search",
-      "query": {
-       "name": "Quito"
-      }
-     },
-     "words": "Ecuador",
-     "where": "results.0.country",
-     "ms": 702
-    },
-    "check": {
-     "service": "wikipedia",
-     "name": "Wikipedia",
-     "sent": {
-      "route_id": "wikipedia:get:/page/summary/{title}",
-      "path_params": {
-       "title": "Quito"
-      }
-     },
-     "ms": 45,
-     "words": "Capital city of Ecuador",
-     "agrees": true,
-     "answer": "Ecuador"
-    }
-   },
-   {
-    "value": "America/Guayaquil",
+    "value": "shopify.com",
     "state": "single",
     "why": "No second source answers this.",
     "source": {
-     "service": "open-meteo-geocoding",
-     "name": "Open-Meteo Geocoding",
+     "service": "wikipedia",
+     "name": "Wikipedia",
      "sent": {
-      "route_id": "open-meteo-geocoding:get:/v1/search",
-      "query": {
-       "name": "Quito"
+      "route_id": "wikipedia:get:/page/html/{title}",
+      "path_params": {
+       "title": "Shopify"
       }
      },
-     "words": "America/Guayaquil",
-     "where": "results.0.timezone",
-     "ms": 702
+     "words": "shopify.com shop.com",
+     "where": "facts.Website",
+     "ms": 338
+    },
+    "check": null
+   },
+   {
+    "value": "Ottawa",
+    "state": "single",
+    "why": "No second source answers this.",
+    "source": {
+     "service": "wikipedia",
+     "name": "Wikipedia",
+     "sent": {
+      "route_id": "wikipedia:get:/page/html/{title}",
+      "path_params": {
+       "title": "Shopify"
+      }
+     },
+     "words": "Ottawa, Ontario, Canada",
+     "where": "facts.Headquarters, up to the comma",
+     "ms": 338
+    },
+    "check": null
+   },
+   {
+    "value": "Canada",
+    "state": "single",
+    "why": "Wikipedia wrote “Ottawa, Ontario, Canada”, but that is the same source.",
+    "source": {
+     "service": "wikipedia",
+     "name": "Wikipedia",
+     "sent": {
+      "route_id": "wikipedia:get:/page/html/{title}",
+      "path_params": {
+       "title": "Ottawa"
+      }
+     },
+     "words": "Canada",
+     "where": "facts.Country",
+     "ms": 554
     },
     "check": null
    }
@@ -459,108 +1016,97 @@
   [
    null,
    {
-    "value": "Australia",
-    "state": "confirmed",
-    "why": "Wikipedia says the same.",
+    "value": "freshworks.com",
+    "state": "single",
+    "why": "No second source answers this.",
+    "source": {
+     "service": "wikipedia",
+     "name": "Wikipedia",
+     "sent": {
+      "route_id": "wikipedia:get:/page/html/{title}",
+      "path_params": {
+       "title": "Freshworks"
+      }
+     },
+     "words": "freshworks.com",
+     "where": "facts.Website",
+     "ms": 146
+    },
+    "check": null
+   },
+   {
+    "value": "San Mateo",
+    "state": "single",
+    "why": "No second source answers this.",
+    "source": {
+     "service": "wikipedia",
+     "name": "Wikipedia",
+     "sent": {
+      "route_id": "wikipedia:get:/page/html/{title}",
+      "path_params": {
+       "title": "Freshworks"
+      }
+     },
+     "words": "San Mateo, California, United States",
+     "where": "facts.Headquarters, up to the comma",
+     "ms": 146
+    },
+    "check": null
+   },
+   {
+    "value": "United States",
+    "state": "single",
+    "why": "Wikipedia had no answer. “San Mateo” alone gave Philippines. Asked again as “San Mateo, California”, because Wikipedia wrote “San Mateo, California, United States”. Only as sure as Headquarters city, which has one source.",
     "source": {
      "service": "open-meteo-geocoding",
      "name": "Open-Meteo Geocoding",
      "sent": {
       "route_id": "open-meteo-geocoding:get:/v1/search",
       "query": {
-       "name": "Perth"
+       "name": "San Mateo, California"
       }
      },
-     "words": "Australia",
+     "words": "United States",
      "where": "results.0.country",
-     "ms": 675
+     "ms": 686
     },
     "check": {
      "service": "wikipedia",
      "name": "Wikipedia",
      "sent": {
-      "route_id": "wikipedia:get:/page/summary/{title}",
+      "route_id": "wikipedia:get:/page/html/{title}",
       "path_params": {
-       "title": "Perth"
+       "title": "Freshworks"
       }
      },
-     "ms": 58,
-     "words": "Capital city of Western Australia",
+     "words": "San Mateo, California, United States",
+     "ms": 0,
      "agrees": true,
-     "answer": "Australia"
+     "answer": "United States"
     }
-   },
-   {
-    "value": "Australia/Perth",
-    "state": "single",
-    "why": "No second source answers this.",
-    "source": {
-     "service": "open-meteo-geocoding",
-     "name": "Open-Meteo Geocoding",
-     "sent": {
-      "route_id": "open-meteo-geocoding:get:/v1/search",
-      "query": {
-       "name": "Perth"
-      }
-     },
-     "words": "Australia/Perth",
-     "where": "results.0.timezone",
-     "ms": 675
-    },
-    "check": null
    }
   ],
   [
    null,
    {
-    "value": "Japan",
-    "state": "doubted",
-    "why": "Wikipedia says India.",
-    "source": {
-     "service": "open-meteo-geocoding",
-     "name": "Open-Meteo Geocoding",
-     "sent": {
-      "route_id": "open-meteo-geocoding:get:/v1/search",
-      "query": {
-       "name": "Kochi"
-      }
-     },
-     "words": "Japan",
-     "where": "results.0.country",
-     "ms": 678
-    },
-    "check": {
-     "service": "wikipedia",
-     "name": "Wikipedia",
-     "sent": {
-      "route_id": "wikipedia:get:/page/summary/{title}",
-      "path_params": {
-       "title": "Kochi"
-      }
-     },
-     "ms": 46,
-     "words": "Metropolis in Kerala, India",
-     "agrees": false,
-     "answer": "India"
-    }
+    "value": "",
+    "state": "blank",
+    "why": "Wikipedia has no page for “Zyqvorn Labs”.",
+    "source": null,
+    "check": null
    },
    {
-    "value": "Asia/Tokyo",
-    "state": "doubted",
-    "why": "Comes from the same reply as Country, which is in doubt.",
-    "source": {
-     "service": "open-meteo-geocoding",
-     "name": "Open-Meteo Geocoding",
-     "sent": {
-      "route_id": "open-meteo-geocoding:get:/v1/search",
-      "query": {
-       "name": "Kochi"
-      }
-     },
-     "words": "Asia/Tokyo",
-     "where": "results.0.timezone",
-     "ms": 678
-    },
+    "value": "",
+    "state": "blank",
+    "why": "Wikipedia has no page for “Zyqvorn Labs”.",
+    "source": null,
+    "check": null
+   },
+   {
+    "value": "",
+    "state": "blank",
+    "why": "Needs Headquarters city first.",
+    "source": null,
     "check": null
    }
   ]
