@@ -71,4 +71,9 @@ describe("examine", () => {
     const exam = examine([lesson("Spotify", "Stockholm"), lesson("Canva", "Sydney"), lesson("Postman", "San Francisco"), lesson("Nintendo", "Kyoto", "Unknown")]);
     expect(exam).toMatchObject({ verdict: "passed", why: "Had no answer for Nintendo." });
   });
+  it("learns from the place that spells the answer the user's way, not from a country code", () => {
+    const both = (code: string, country: string) => ({ results: [{ country_code: code, country }] });
+    const exam = examine([row("Jaipur", "India", both("IN", "India")), row("Osaka", "Japan", both("JP", "Japan")), row("Austin", "United States", both("US", "USA"))]);
+    expect(exam).toMatchObject({ verdict: "passed", rules: [{ path: ["results", "0", "country"] }] });
+  });
 });

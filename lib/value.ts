@@ -25,9 +25,22 @@ export function kindOf(v: string): Kind {
   return hostOf(v) && !v.trim().includes(" ") ? "website" : "text";
 }
 
+const COUNTRIES = new Intl.DisplayNames(["en"], { type: "region" });
+/** Short names people write for a country that aren't its two-letter code. */
+const SHORT: Record<string, string[]> = { "united states": ["US", "USA", "U.S.", "U.S.A."], "united kingdom": ["UK", "U.K."], "united arab emirates": ["UAE"] };
+
+/** Like `plain`, but "US", "USA" and "United States of America" all become "united states". */
+function canonical(v: string): string {
+  const text = v.trim();
+  for (const [name, shorts] of Object.entries(SHORT)) if (shorts.includes(text)) return name;
+  if (/^[A-Z]{2}$/.test(text)) return plain(COUNTRIES.of(text) ?? text);
+  return plain(text).replace(/^united states of america$/, "united states");
+}
+
 const isYear = (n: number) => Number.isInteger(n) && n >= 1500 && n <= 2100;
 
-export function matches(got: unknown, known: string): boolean {
+/** With `exact`, "US" is not "United States". */
+export function matches(got: unknown, known: string, exact = false): boolean {
   if (got === null || got === undefined || typeof got === "object" || typeof got === "boolean") return false;
   const kind = kindOf(known);
   if (kind === "number") {
@@ -37,8 +50,9 @@ export function matches(got: unknown, known: string): boolean {
     return a !== null && (isYear(b) ? a === b : Math.abs(a - b) <= Math.abs(b) * 0.01);
   }
   if (kind === "website") return hostOf(got) === hostOf(known);
-  const text = plain(String(got));
-  return text !== "" && text === plain(known);
+  const tidied = exact ? plain : canonical;
+  const text = tidied(String(got));
+  return text !== "" && text === tidied(known);
 }
 
 /** What services write when they don't know. None of it is an answer. */
@@ -62,5 +76,7 @@ export function mentions(text: string, value: string): boolean {
     return new RegExp(`(^|[^a-z0-9-])(www\\.)?${host}($|[^a-z0-9.-]|\\.(\\s|$))`, "i").test(text);
   }
   if (kind === "number") return (text.match(/-?\d[\d,]*(?:\.\d+)?/g) ?? []).some((n) => matches(n, value));
-  return ` ${plain(text)} `.includes(` ${plain(value)} `);
+  if (` ${plain(text)} `.includes(` ${plain(value)} `)) return true;
+  // Capitals only: "Tell us more" is not about a country.
+  return (SHORT[canonical(value)] ?? []).some((short) => new RegExp(`(^|[^\\p{L}.])${short.replaceAll(".", "\\.")}(?![\\p{L}])`, "u").test(text));
 }

@@ -30,6 +30,19 @@ describe("mentions", () => {
   });
 });
 
+it("knows a country by its short names", () => {
+  expect(matches("US", "United States")).toBe(true);
+  expect(matches("USA", "United States")).toBe(true);
+  expect(matches("UK", "United Kingdom")).toBe(true);
+  expect(matches("IN", "India")).toBe(true);
+  expect(matches("United States of America", "US")).toBe(true);
+  expect(matches("CO", "Colorado")).toBe(false);
+  expect(mentions("San Mateo, California, USA", "United States")).toBe(true);
+  expect(mentions("Based in the U.S. since 2010", "United States")).toBe(true);
+  expect(mentions("HEADQUARTERS IN KYOTO", "India")).toBe(false);
+  expect(mentions("Tell us more", "United States")).toBe(false);
+});
+
 describe("kindOf and tidy", () => {
   it("keeps answers to the same kind of thing", () => {
     expect([kindOf("linear.app"), kindOf("₹93.5"), kindOf("Kyoto")]).toEqual(["website", "number", "text"]);

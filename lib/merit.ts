@@ -3,7 +3,7 @@
  * user knows, let the winner fill the blanks, and check each answer elsewhere.
  * Pure logic: it runs the same in the browser, for an agent, and in tests.
  */
-import { describeRule, examine, leaves, read, readFurther, type Exam, type Lesson } from "./learn";
+import { describeRule, examine, leaves, read, readFurther, type Exam, type Lesson, type Rule } from "./learn";
 import { fillTemplate } from "./plan";
 import { onTopic, type Reply } from "./reply";
 import { knownRows, KNOWN_NEEDED, type Table } from "./table";
@@ -231,14 +231,14 @@ export class Merit {
         const reply = await this.#answer(answered.by.ask, fuller);
         const found = reply.ok ? read(answered.by.rules, reply.body, fuller) : null;
         const value = found && tidy(found.value, kind);
-        if (!reply.ok || !found || !value || !says(hint.full, value)) continue;
-        return {
-          value,
-          state: "confirmed",
-          why: `“${input}” alone gave ${answered.value}. Asked again as “${fuller}”, because ${checkedBy.name} wrote “${hint.full}”.`,
-          source: { ...answered.source, sent: fillTemplate(answered.by.ask.template, fuller), words: found.context.slice(0, 300), where: describeRule(found.rule), ms: reply.ms },
-          check: { ...checkedBy, agrees: true, answer: value },
-        };
+        if (!reply.ok || !found || !value) continue;
+        const why = [...notes, `“${input}” alone gave ${answered.value}. Asked again as “${fuller}”, because ${checkedBy.name} wrote “${hint.full}”.`].join(" ");
+        const source = { ...answered.source, sent: fillTemplate(answered.by.ask.template, fuller), words: found.context.slice(0, 300), where: describeRule(found.rule), ms: reply.ms };
+        if (says(hint.full, value)) return { value, state: "confirmed", why, source, check: { ...checkedBy, agrees: true, answer: value } };
+        // The fuller words don't hold the answer, but the reply is about that very place. Then anyone else may back it up.
+        if (!isAbout(reply.body, found.rule, hint.full)) continue;
+        const check = await this.#confirm(column.name, table.columns[column.from]!.name, hint.full, value, answered.by, result);
+        return { value, state: check?.agrees ? "confirmed" : "unconfirmed", why: `${why} ${verdict(check)}`, source, check };
       }
       // The row's own source points somewhere else, and asking again didn't settle it. Say so instead of hunting for support.
       const why = [...notes, `${checkedBy.name} wrote “${hint.full}”, which doesn't say ${answered.value}.`].join(" ");
@@ -246,7 +246,7 @@ export class Merit {
     }
 
     const check = await this.#confirm(column.name, table.columns[column.from]!.name, input, answered.value, answered.by, result, row.subject);
-    const why = [...notes, check?.agrees ? `${check.name} says the same.` : check?.answer ? `${check.name} says ${check.answer}.` : "No second source backs this up."].join(" ");
+    const why = [...notes, verdict(check)].join(" ");
     return { value: answered.value, state: check?.agrees ? "confirmed" : "unconfirmed", why, source: answered.source, check };
   }
 
@@ -330,10 +330,22 @@ export function says(body: unknown, value: string): string | null {
   return null;
 }
 
+const verdict = (check: Cell["check"]) => (check?.agrees ? `${check.name} says the same.` : check?.answer ? `${check.name} says ${check.answer}.` : "No second source backs this up.");
+
+/** "San Mateo, California" is named by a text with both parts in it, wherever they stand. */
+const namesAll = (text: string, about: string) => about.split(",").map((p) => p.trim()).filter(Boolean).every((part) => mentions(text, part));
+
+/** Whether the record a rule read from is about this very place: every part of its fuller name is in there. */
+function isAbout(body: unknown, rule: Rule, full: string): boolean {
+  let record: unknown = body;
+  for (const key of rule.path.slice(0, -1)) record = (record as Record<string, unknown> | undefined)?.[key];
+  return namesAll([...leaves(record)].filter(([, v]) => typeof v === "string").map(([, v]) => v).join(" | "), full);
+}
+
 /** Like `says`, but only in a piece of text that is also about the thing asked for. */
 function saysOf(body: unknown, about: string, value: string): string | null {
   for (const [, leaf] of leaves(body)) {
-    if (typeof leaf === "string" && mentions(leaf, about) && mentions(leaf, value)) return says(leaf, value);
+    if (typeof leaf === "string" && namesAll(leaf, about) && mentions(leaf, value)) return says(leaf, value);
   }
   return null;
 }

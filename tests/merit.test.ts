@@ -163,6 +163,19 @@ describe("a column fed by another column", () => {
     expect(cell).toMatchObject({ value: "United States", state: "confirmed" });
     expect(cell.why).toBe("“San Mateo” alone gave Philippines. Asked again as “San Mateo, United States”, because Cards wrote “San Mateo, California, United States”.");
   });
+  const twoTowns = (state: string) => (c: string) => (c === "San Mateo" ? ok({ results: [{ country: "Philippines" }] }) : c === "San Mateo, California" ? ok({ results: [{ name: "San Mateo", admin1: state, country: "United States" }] }) : good(c));
+  const article = () => ok({ extract: "San Mateo is a city in San Mateo County, California, United States." });
+  const fromHq = { subject: "Freshworks", origin: origin("San Mateo, California") };
+  it("trusts the fuller name when the reply is about that very place and someone else agrees", async () => {
+    const { merit } = setup({ geo: twoTowns("California"), article }, { answer: ["geo"], confirm: ["article"] });
+    const cell = await merit.fillCell(table, 1, "San Mateo", await merit.examineColumn(table, 1), fromHq);
+    expect(cell).toMatchObject({ value: "United States", state: "confirmed", check: { name: "article" } });
+    expect(cell.why).toMatch(/^“San Mateo” alone gave Philippines\. Asked again as “San Mateo, California”/);
+  });
+  it("stays in doubt when the reply to the fuller name isn't about that place", async () => {
+    const { merit } = setup({ geo: twoTowns("Oregon"), article }, { answer: ["geo"], confirm: ["article"] });
+    expect((await merit.fillCell(table, 1, "San Mateo", await merit.examineColumn(table, 1), fromHq)).state).toBe("unconfirmed");
+  });
   it("flags an answer that the row's own source contradicts", async () => {
     const { merit } = setup({ geo: good, wiki: () => ok({ x: "Bangalore Town is in Pakistan." }) }, { answer: ["geo"], confirm: ["wiki"] });
     const result = await merit.examineColumn(table, 1);

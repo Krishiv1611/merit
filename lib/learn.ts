@@ -36,23 +36,23 @@ export function* leaves(root: unknown): Generator<[string[], unknown]> {
   }
 }
 
-const isKnown = (got: unknown, { known, also = [] }: Pick<Lesson, "known" | "also">) => [known, ...also].some((k) => matches(got, k));
+const isKnown = (got: unknown, { known, also = [] }: Pick<Lesson, "known" | "also">, exact = false) => [known, ...also].some((k) => matches(got, k, exact));
 
-/** Every place the known answer appears. Lists count only by their first entry: "third result" is luck, not a rule. */
+/** Every place the known answer appears, spelled the way the user spells it. Lists count only by their first entry: "third result" is luck, not a rule. */
 function findRules(lesson: Lesson): Rule[] {
   const { input, body } = lesson;
   const rules: Rule[] = [];
   for (const [keys, value] of leaves(body)) {
     if (keys.some((k) => /^\d+$/.test(k) && k !== "0")) continue;
     const path = keys.map((k) => (k.toLowerCase() === input.toLowerCase() ? INPUT : k));
-    if (isKnown(value, lesson)) rules.push({ path });
+    if (isKnown(value, lesson, true)) rules.push({ path });
     if (typeof value !== "string") continue;
-    if (value.includes(",") && value.length < 120 && isKnown(beforeComma(value), lesson)) rules.push({ path, first: true });
+    if (value.includes(",") && value.length < 120 && isKnown(beforeComma(value), lesson, true)) rules.push({ path, first: true });
     for (const line of value.split("\n")) {
       const m = LINE.exec(line);
       if (!m) continue;
-      if (isKnown(m[2], lesson)) rules.push({ path, label: m[1]! });
-      else if (m[2]!.includes(",") && isKnown(beforeComma(m[2]!), lesson)) rules.push({ path, label: m[1]!, first: true });
+      if (isKnown(m[2], lesson, true)) rules.push({ path, label: m[1]! });
+      else if (m[2]!.includes(",") && isKnown(beforeComma(m[2]!), lesson, true)) rules.push({ path, label: m[1]!, first: true });
     }
   }
   return rules;
