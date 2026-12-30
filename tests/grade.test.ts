@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { failureOf, gradeWebsite, hostOf, sameSite } from "../lib/grade";
-import { WEBSITE_ADAPTERS } from "../lib/registry";
+import { fill, readAnswer, WEBSITE_ADAPTERS } from "../lib/registry";
 
-const exa = WEBSITE_ADAPTERS.exa!.extract;
+const reader = (id: string) => (body: unknown) => readAnswer(WEBSITE_ADAPTERS[id]!.read, body);
+const exa = reader("exa");
 const ok = (body: unknown) => ({ status: 200, body, body_truncated: false });
 
 describe("failureOf", () => {
@@ -56,12 +57,18 @@ describe("gradeWebsite", () => {
 });
 
 describe("tavily", () => {
-  const extract = WEBSITE_ADAPTERS.tavily!.extract;
+  const extract = reader("tavily");
   it("reads the website from Tavily's own company card", () => {
     const card = { results: [{ url: "https://tavily.com/knowledge/company/MEsTt2oWa6DL", content: "# Zerodha\nWebsite: www.zerodha.com\nLegal name: Zerodha Broking Ltd." }] };
     expect(gradeWebsite(ok(card), extract, "zerodha.com").verdict).toBe("right");
   });
   it("uses the link for ordinary results", () => {
     expect(extract({ results: [{ url: "https://linear.app/", content: "Website: elsewhere.com" }] })).toBe("https://linear.app/");
+  });
+});
+
+describe("fill", () => {
+  it("puts the company name in without treating it as a pattern", () => {
+    expect(fill(WEBSITE_ADAPTERS.exa!.request, "A$& B")).toEqual({ body: { query: "A$& B company official website", numResults: 1 } });
   });
 });

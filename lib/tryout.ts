@@ -1,7 +1,7 @@
 import "server-only";
 import { gradeWebsite, type CallResult } from "./grade";
 import { runOnProduck } from "./produck";
-import { WEBSITE_ADAPTERS } from "./registry";
+import { fill, readAnswer, WEBSITE_ADAPTERS } from "./registry";
 import type { Attempt, Candidate, RunEvent } from "./types";
 
 const SEARCHES = ["find a company's official website", "look up a company's website by name", "search the web"];
@@ -42,7 +42,7 @@ async function openCall(takenOut?: string): Promise<Candidate[]> {
 }
 
 async function callServices(services: Candidate[], company: string): Promise<Timed[]> {
-  const calls = services.map(({ id }) => ({ route_id: WEBSITE_ADAPTERS[id]!.routeId, ...WEBSITE_ADAPTERS[id]!.args(company) }));
+  const calls = services.map(({ id }) => ({ route_id: WEBSITE_ADAPTERS[id]!.routeId, ...fill(WEBSITE_ADAPTERS[id]!.request, company) }));
   return runOnProduck<Timed[]>(
     "execute",
     `async () => Promise.all(${JSON.stringify(calls)}.map(async (call) => {
@@ -59,11 +59,11 @@ function toAttempt(service: Candidate, timed: Timed, tries: number, job: Job): A
     service: service.id,
     name: service.name,
     routeId: adapter.routeId,
-    request: adapter.args(job.company),
+    request: fill(adapter.request, job.company),
     status: timed.result.error ?? timed.result.status ?? "none",
     ms: timed.ms,
     tries,
-    ...gradeWebsite(timed.result, adapter.extract, job.expected),
+    ...gradeWebsite(timed.result, (body) => readAnswer(adapter.read, body), job.expected),
   };
 }
 

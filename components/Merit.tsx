@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from "react";
 import type { Verdict } from "@/lib/grade";
 import type { Attempt, Candidate, Outcome } from "@/lib/types";
+import { TakeIt } from "./TakeIt";
 import { tryingOut, useRun, type Run } from "./useRun";
 
 const SAMPLES = [
@@ -93,6 +94,8 @@ export function Merit() {
           {takeout.run.result && <Recovery run={takeout.run} removed={winner} company={asked.company} />}
         </section>
       )}
+
+      {winner && asked && <TakeIt key={`${asked.company} ${winner.service} ${winner.ms}`} company={asked.company} website={asked.website} winner={winner} backup={backup} />}
 
       {result && <Receipt tryout={tryout.run} takeout={takeout.run} />}
     </main>
