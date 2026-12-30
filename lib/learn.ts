@@ -90,23 +90,6 @@ export function read(rules: Rule[], body: unknown, input: string): (Found & { ru
   return null;
 }
 
-/**
- * Looks for the same labelled line further down a list of results. The exam never
- * proved this place, so whoever uses it must have the answer backed up elsewhere.
- */
-export function readFurther(rules: Rule[], body: unknown, input: string): (Found & { rule: Rule }) | null {
-  for (const rule of rules) {
-    const spot = rule.label ? rule.path.indexOf("0") : -1;
-    if (spot < 0) continue;
-    for (let n = 1; n < 10; n++) {
-      const further = { ...rule, path: rule.path.with(spot, String(n)) };
-      const found = readRule(further, body, input);
-      if (found) return { ...found, rule: further };
-    }
-  }
-  return null;
-}
-
 const weight = (r: Rule) => r.path.length * 2 + (r.label ? 1 : 0) + (r.first ? 1 : 0);
 
 export type Mark = { input: string; known: string; answer: string | null; right: boolean };

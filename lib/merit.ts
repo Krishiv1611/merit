@@ -3,12 +3,14 @@
  * user knows, let the winner fill the blanks, and check each answer elsewhere.
  * Pure logic: it runs the same in the browser, for an agent, and in tests.
  */
-import { describeRule, examine, leaves, read, readFurther, type Exam, type Lesson, type Rule } from "./learn";
+import { askPlace, learnPlace, pageOf, samePlaceName, severalMeanings } from "./evidence";
+import { describeRule, examine, leaves, read, type Exam, type Lesson, type Rule } from "./learn";
 import { fillTemplate } from "./plan";
 import { onTopic, type Reply } from "./reply";
 import { knownRows, KNOWN_NEEDED, type Table } from "./table";
-import type { Ask, Cell, ColumnResult, LogLine, Passed, Ports, Service, Source, Trial } from "./types";
-import { kindOf, matches, mentions, plain, tidy } from "./value";
+import { Stopped } from "./stopped";
+import type { Ask, Cell, ColumnResult, Confirmer, LogLine, Passed, Ports, Service, Source, Trial } from "./types";
+import { canonical, isCountry, kindOf, matches, mentions, plain, tidy, type Kind } from "./value";
 
 /** Services that sit the exam for one column. */
 const SEATS = 4;
@@ -61,7 +63,7 @@ export class Merit {
   /** Paid services that failed. Each failure can tie up credits for a day, so they aren't asked again. */
   #dropped = new Set<string>();
   #replies = new Map<string, Promise<Reply>>();
-  #confirmers = new Map<string, Promise<Service[]>>();
+  #confirmers = new Map<string, Promise<Confirmer[]>>();
 
   constructor(options: Options) {
     this.#o = options;
@@ -100,7 +102,12 @@ export class Merit {
     if (known) return known;
     const once = async (): Promise<Reply> => {
       const at = Date.now();
-      const reply = await this.#o.ports.ask(ask, input, this.#o.signal);
+      const reply = await this.#o.ports.ask(ask, input, this.#o.signal).catch((error): Reply => {
+        // One lost call is one service's problem. A limit, a bad key or the user's stop is not.
+        this.#o.signal?.throwIfAborted();
+        if (error instanceof Stopped) throw error;
+        return { ok: false, why: "took too long", again: true, stuck: true, ms: Date.now() - at };
+      });
       this.#o.log?.({ at, kind: "call", what: `${ask.template.route_id} for “${input}”`, service: ask.name, ok: reply.ok, note: reply.ok ? "answered" : reply.why, ms: reply.ms, paid: ask.paid });
       return reply;
     };
@@ -140,19 +147,19 @@ export class Merit {
   async examineColumn(table: Table, col: number, { without = [], onTrial, later }: { without?: string[]; onTrial?: (t: Trial) => void; later?: (job: Promise<void>) => void } = {}): Promise<ColumnResult> {
     const column = table.columns[col]!;
     const from = table.columns[column.from]!.name;
-    const rows = knownRows(table, col).map((r) => ({ input: table.rows[r]![column.from]!, known: table.rows[r]![col]!, also: table.also?.[`${r}:${col}`] ?? [] }));
     const searches = searchesFor(column.name, from);
     const none = (why: string, services: Service[] = [], trials: Trial[] = []): ColumnResult => ({ searches, services, trials, winner: null, backup: null, why });
 
-    const exam = pickRows(rows);
+    const exam = pickRows(knownFor(table, col));
     if (typeof exam === "string") return none(exam);
-    const inputs = [...new Set(table.rows.map((r) => r[column.from]?.trim()).filter((v): v is string => !!v))];
+    const inputs = inputsOf(table, column.from);
     const services = await this.#find({ purpose: "answer", column: column.name, from, inputs }, searches.join(" · "));
     const seated = services.filter((s) => s.asks.length && !without.includes(s.id)).slice(0, SEATS);
     if (!seated.length) return none(without.length ? NOBODY_ELSE : services.some((s) => s.passedOver === COSTS) ? ONLY_PAID : "Produck has no service we can ask this without an account.", services);
 
-    // Looked for alongside the exam, so that nobody waits for it. Without one, answers are only marked unconfirmed.
-    const confirmers = this.#confirmersFor(column.name, from, inputs).catch(() => [] as Service[]);
+    // Sources that may back answers up sit an exam of their own, alongside. Without one, answers have one source.
+    const confirmers = this.#confirmersFor(table, col).catch((error): Confirmer[] => { if (error instanceof Stopped) throw error; return []; });
+    confirmers.catch(() => {});
     const trials: Trial[] = [];
     const passed: Passed[] = [];
     let refused = false;
@@ -188,7 +195,9 @@ export class Merit {
           : without.length ? NOBODY_ELSE : "No service got your rows right, so this column stays blank.";
       return none(why, services, trials);
     }
-    const result: ColumnResult = { searches, services, trials, winner: passed[0]!, backup: passed[1] ?? null, why: "", confirm: oneEach(await confirmers) };
+    const result: ColumnResult = { searches, services, trials, winner: passed[0]!, backup: passed[1] ?? null, why: "" };
+    if (later) later(confirmers.then((found) => void (result.confirm = found)));
+    else result.confirm = await confirmers;
     if (behind) later(bonus().then(() => void (result.backup = passed[1] ?? null)));
     return result;
   }
@@ -229,118 +238,134 @@ export class Merit {
     return { trial: best!, pass: null, busy, held };
   }
 
-  /** Fills one blank from the winner, or the backup if the winner can't, then looks for a second source. */
-  async fillCell(table: Table, col: number, input: string, result: ColumnResult, row: { subject?: string; origin?: Source | null } = {}): Promise<Cell> {
+  /** Fills one blank from the winner, or the backup if the winner can't, then lets a second source answer too. */
+  async fillCell(table: Table, col: number, input: string, result: ColumnResult, row: { origin?: Source | null; parent?: Parent } = {}): Promise<Cell> {
+    const cell = await this.#fill(table, col, input, result, row);
+    // A country looked up from a city is only as sure as the city.
+    const { parent } = row;
+    if (!parent || !cell.value || parent.state === "confirmed" || cell.state === "doubted") return cell;
+    if (parent.state === "doubted") return { ...cell, state: "doubted", why: `${cell.why} It was looked up from ${parent.name}, which is in doubt.` };
+    return cell.state === "confirmed" ? { ...cell, state: "single", why: `${cell.why} Only as sure as ${parent.name}, which has one source.` } : cell;
+  }
+
+  async #fill(table: Table, col: number, input: string, result: ColumnResult, row: { origin?: Source | null }): Promise<Cell> {
     const column = table.columns[col]!;
     const kind = kindOf(table.rows[knownRows(table, col)[0]!]![col]!);
     const blank = (why: string): Cell => ({ value: "", state: "blank", why, source: null, check: null });
     if (!input.trim()) return blank(`Needs ${table.columns[column.from]!.name} first.`);
 
     const notes: string[] = [];
-    let answered: { by: Passed; value: string; source: Source } | null = null;
+    let by: Passed | null = null;
+    let got: Got | null = null;
     for (const service of [result.winner, result.backup]) {
-      if (!service) continue;
+      if (!service || got) continue;
       const reply = await this.#answer(service.ask, input);
-      const found = reply.ok ? read(service.rules, reply.body, input) : null;
-      const value = found && tidy(found.value, kind);
-      if (reply.ok && found && value) {
-        answered = { by: service, value, source: { service: service.ask.service, name: service.ask.name, sent: fillTemplate(service.ask.template, input), words: found.context.slice(0, 300), where: describeRule(found.rule), ms: reply.ms, ...(reply.from && { from: reply.from }) } };
-        break;
-      }
-      notes.push(reply.ok ? `${service.ask.name} ${reply.note ?? "had no answer"}.` : `${service.ask.name} ${reply.why}.`);
+      got = reply.ok ? readFrom(service, reply, input, kind) : null;
+      if (got) by = service;
+      else notes.push(reply.ok ? `${service.ask.name} ${reply.note ?? "had no answer"}.` : `${service.ask.name} ${reply.why}.`);
     }
-    if (!answered) {
-      const further = await this.#further(column.name, table.columns[column.from]!.name, input, kind, result, row.subject);
-      return further ?? blank(notes.join(" ") || "No service passed for this column.");
-    }
+    if (!got || !by) return blank(notes.join(" ") || "No service passed for this column.");
 
     // When this came from another cell, that cell's own source often says more than the value kept from it:
-    // "San Mateo, California, United States". It is about this very row, so it is the best check there is.
+    // "San Mateo, California, United States". It is about this very row.
     const hint = wider(row.origin, input);
-    if (hint) {
-      const checkedBy = { service: row.origin!.service, name: row.origin!.name, sent: row.origin!.sent, words: row.origin!.words, ms: 0 };
-      if (says(hint.full, answered.value)) {
-        return { value: answered.value, state: "confirmed", why: [...notes, `${checkedBy.name} wrote “${hint.full}”.`].join(" "), source: answered.source, check: { ...checkedBy, agrees: true, answer: answered.value } };
-      }
-      for (const fuller of hint.asks) {
-        const reply = await this.#answer(answered.by.ask, fuller);
-        const found = reply.ok ? read(answered.by.rules, reply.body, fuller) : null;
-        const value = found && tidy(found.value, kind);
-        if (!reply.ok || !found || !value) continue;
-        const why = [...notes, `“${input}” alone gave ${answered.value}. Asked again as “${fuller}”, because ${checkedBy.name} wrote “${hint.full}”.`].join(" ");
-        const source = { service: answered.source.service, name: answered.source.name, sent: fillTemplate(answered.by.ask.template, fuller), words: found.context.slice(0, 300), where: describeRule(found.rule), ms: reply.ms, ...(reply.from && { from: reply.from }) };
-        if (says(hint.full, value)) return { value, state: "confirmed", why, source, check: { ...checkedBy, agrees: true, answer: value } };
-        // The fuller words don't hold the answer, but the reply is about that very place. Then anyone else may back it up.
-        if (!isAbout(reply.body, found.rule, hint.full)) continue;
-        const check = await this.#confirm(column.name, table.columns[column.from]!.name, hint.full, value, answered.by, result);
-        return { value, state: check?.agrees ? "confirmed" : "unconfirmed", why: `${why} ${verdict(check)}`, source, check };
-      }
-      // The row's own source points somewhere else, and asking again didn't settle it. Say so instead of hunting for support.
-      const why = [...notes, `${checkedBy.name} wrote “${hint.full}”, which doesn't say ${answered.value}.`].join(" ");
-      return { value: answered.value, state: "unconfirmed", why, source: answered.source, check: { ...checkedBy, agrees: false, answer: null } };
+    if (!hint) {
+      const check = await this.#confirm(table, col, input, got, by, result);
+      return { value: got.value, state: stateOf(check), why: [...notes, verdict(check, input)].join(" "), source: got.source, check };
     }
-
-    const check = await this.#confirm(column.name, table.columns[column.from]!.name, input, answered.value, answered.by, result, row.subject);
-    const why = [...notes, verdict(check)].join(" ");
-    return { value: answered.value, state: check?.agrees ? "confirmed" : "unconfirmed", why, source: answered.source, check };
+    const origin = row.origin!;
+    const writer = { service: origin.service, name: origin.name, sent: origin.sent, words: origin.words, ms: 0 };
+    const wrote = `${origin.name} wrote “${hint.full}”`;
+    const apart = (g: Got) => origin.service !== g.source.service && !samePage(origin, g.source);
+    if (inLine(hint.full, got.value)) {
+      const agrees = apart(got);
+      return { value: got.value, state: agrees ? "confirmed" : "single", why: [...notes, agrees ? `${wrote}.` : `${wrote}, but that is the same source.`].join(" "), source: got.source, check: agrees ? { ...writer, agrees, answer: got.value } : null };
+    }
+    for (const fuller of hint.asks) {
+      const reply = await this.#answer(by.ask, fuller);
+      const again = reply.ok ? readFrom(by, reply, fuller, kind) : null;
+      if (!again || !reply.ok) continue;
+      const why = [...notes, `“${input}” alone gave ${got.value}. Asked again as “${fuller}”, because ${wrote}.`].join(" ");
+      if (inLine(hint.full, again.value)) {
+        // An answer that was already in the question proves nothing.
+        const agrees = apart(again) && !inLine(fuller, again.value);
+        return { value: again.value, state: agrees ? "confirmed" : "single", why, source: again.source, check: agrees ? { ...writer, agrees, answer: again.value } : null };
+      }
+      // The fuller words don't hold the answer, but the reply is about that very place. Then anyone else may back it up.
+      if (!isAbout(reply.body, again.rule, hint.full)) continue;
+      const check = await this.#confirm(table, col, hint.full, again, by, result);
+      return { value: again.value, state: stateOf(check), why: `${why} ${verdict(check, fuller)}`, source: again.source, check };
+    }
+    const last = hint.full.split(",").at(-1)!.trim();
+    if (isCountry(canonical(last)) && isCountry(canonical(got.value))) {
+      return { ...blank([...notes, `${got.source.name} said ${got.value}, but ${wrote}.`].join(" ")), rejected: got.value, source: got.source, check: { ...writer, agrees: false, answer: last } };
+    }
+    return { value: got.value, state: "single", why: [...notes, `${wrote}, which doesn't settle it.`].join(" "), source: got.source, check: null };
   }
 
-  /** Last resort: an answer lower in the winner's reply, kept only if somebody else says the same. */
-  async #further(column: string, from: string, input: string, kind: ReturnType<typeof kindOf>, result: ColumnResult, subject?: string): Promise<Cell | null> {
-    const { winner } = result;
-    const reply = winner && (await this.#answer(winner.ask, input));
-    const found = reply?.ok ? readFurther(winner!.rules, reply.body, input) : null;
-    const value = found && tidy(found.value, kind);
-    if (!winner || !reply?.ok || !found || !value) return null;
-    const check = await this.#confirm(column, from, input, value, winner, result, subject);
-    if (!check?.agrees) return null;
-    const source = { service: winner.ask.service, name: winner.ask.name, sent: fillTemplate(winner.ask.template, input), words: found.context.slice(0, 300), where: describeRule(found.rule), ms: reply.ms, ...(reply.from && { from: reply.from }) };
-    return { value, state: "confirmed", why: `This was further down ${winner.ask.name}'s reply than usual, so it only counts because ${check.name} says the same.`, source, check };
-  }
-
-  /** A second opinion is a bonus too: a limit leaves the answer unconfirmed, and doesn't stop the list. */
-  async #ifPossible(job: Promise<Reply>): Promise<Reply> {
-    return job.catch((error): Reply => {
+  /** A second opinion on a paid service is a bonus: a limit there leaves one source, and doesn't stop the list. */
+  async #ifPossible(ask: Ask, input: string): Promise<Reply> {
+    return this.#answer(ask, input).catch((error): Reply => {
       this.#o.signal?.throwIfAborted();
+      if (!ask.paid) throw error;
       return { ok: false, why: error instanceof Error ? error.message : "failed", again: false, ms: 0 };
     });
   }
 
-  async #confirm(column: string, from: string, input: string, value: string, by: Passed, result: ColumnResult, subject?: string): Promise<Cell["check"]> {
-    let doubt: Cell["check"] = null;
+  /** What somebody else answers. Null when nobody else can: then there is one source. */
+  async #confirm(table: Table, col: number, input: string, got: Got, by: Passed, result: ColumnResult): Promise<Cell["check"]> {
+    let quoted: Cell["check"] = null;
     // Another service that passed the same exam is the best second opinion.
     const other = [result.winner, result.backup].find((p) => p && p.ask.service !== by.ask.service);
     if (other) {
-      const reply = await this.#ifPossible(this.#answer(other.ask, input));
-      const found = reply.ok ? read(other.rules, reply.body, input) : null;
-      if (reply.ok && found) {
-        const answer = tidy(found.value, kindOf(value));
-        const check = { service: other.ask.service, name: other.ask.name, sent: fillTemplate(other.ask.template, input), words: found.context.slice(0, 300), ms: reply.ms, agrees: matches(found.value, value), answer };
-        if (check.agrees) return check;
-        doubt = check;
+      const reply = await this.#ifPossible(other.ask, input);
+      const second = reply.ok ? readFrom(other, reply, input, kindOf(got.value)) : null;
+      if (second) {
+        const agrees = matches(second.value, got.value) || samePlaceName(second.value, got.value);
+        const check = { service: other.ask.service, name: other.ask.name, sent: second.source.sent, words: second.source.words, ms: second.source.ms, agrees, answer: second.value };
+        if (!agrees || !samePage(second.source, got.source)) return check;
+        quoted = { ...check, agrees: false, answer: null };
       }
     }
-    // Otherwise look for the answer, word for word, in what someone else says about the same thing.
-    const sources = result.confirm?.length ? result.confirm : oneEach(await this.#confirmersFor(column, from, [input]).catch(() => []));
-    const used = new Set([by.ask.service, other?.ask.service]);
-    const asks = sources.filter((a) => !used.has(a.service));
-    for (const ask of [asks.find((a) => !a.paid), asks.find((a) => a.paid)]) {
-      if (!ask) continue;
-      // A search can take the whole row's subject, so that "San Mateo" means the one this company is in.
-      const about = subject && ask.template.body ? `${subject} ${input}` : input;
-      const reply = await this.#ifPossible(this.#ask(ask, about));
+    for (const { ask, place } of result.confirm ?? (await this.#confirmersFor(table, col))) {
+      if (ask.service === by.ask.service || ask.service === other?.ask.service) continue;
+      const reply = await this.#ifPossible(ask, input);
       if (!reply.ok) continue;
-      const words = saysOf(reply.body, input, value);
-      if (words) return { service: ask.service, name: ask.name, sent: fillTemplate(ask.template, about), words, ms: reply.ms, agrees: true, answer: value };
+      const base = { service: ask.service, name: ask.name, sent: fillTemplate(ask.template, input), ms: reply.ms };
+      if (severalMeanings(reply.body)) return { ...base, words: "", agrees: false, answer: null, meanings: true };
+      const said = askPlace(place, reply.body, got.value);
+      if (!said || samePage({ page: pageOf(reply.body, place.path) }, got.source)) continue;
+      return { ...base, words: said.words.slice(0, 300), agrees: said.says === "same", answer: said.answer };
     }
-    return doubt;
+    return quoted;
   }
 
-  #confirmersFor(column: string, from: string, inputs: string[]): Promise<Service[]> {
-    const id = `${column}|${from}`;
+  /** Who may back answers up for this column: only sources that gave the known answer for every exam row, in one same place. */
+  #confirmersFor(table: Table, col: number): Promise<Confirmer[]> {
+    const { name, from } = table.columns[col]!;
+    const kind = table.columns[from]!.name;
+    const id = `${name}|${kind}`;
     let job = this.#confirmers.get(id);
     if (!job) {
-      job = this.#find({ purpose: "confirm", column, from, inputs }, CONFIRM_SEARCHES.join(" · "));
+      job = (async () => {
+        const exam = pickRows(knownFor(table, col));
+        if (typeof exam === "string") return [];
+        const services = await this.#find({ purpose: "confirm", column: name, from: kind, inputs: inputsOf(table, from) }, CONFIRM_SEARCHES.join(" · "));
+        const asks = oneEach(services);
+        const free = asks.filter((a) => !a.paid).slice(0, 2);
+        const tried = [...free, ...asks.filter((a) => a.paid).slice(0, 1)];
+        const proven = await Promise.all(tried.map(async (ask): Promise<Confirmer[]> => {
+          const lessons: Lesson[] = [];
+          for (const row of exam) {
+            const reply = await this.#ifPossible(ask, row.input);
+            if (!reply.ok) return [];
+            lessons.push({ ...row, body: reply.body });
+          }
+          const place = learnPlace(lessons, name);
+          return place ? [{ ask, place }] : [];
+        }));
+        return proven.flat();
+      })();
       this.#confirmers.set(id, job);
       job.catch(() => this.#confirmers.delete(id));
     }
@@ -348,17 +373,42 @@ export class Merit {
   }
 }
 
+/** The cell a value was looked up from. */
+export type Parent = { state: Cell["state"]; name: string };
+type Got = { value: string; source: Source; rule: Rule };
+
+/** Reads a service's answer the way it proved in the exam. */
+function readFrom(by: Passed, reply: Extract<Reply, { ok: true }>, input: string, kind: Kind): Got | null {
+  const found = read(by.rules, reply.body, input);
+  const value = found && tidy(found.value, kind);
+  if (!found || !value) return null;
+  const page = pageOf(reply.body, found.rule.path);
+  return { value, rule: found.rule, source: { service: by.ask.service, name: by.ask.name, sent: fillTemplate(by.ask.template, input), words: found.context.slice(0, 300), where: describeRule(found.rule), ms: reply.ms, ...(reply.from && { from: reply.from }), ...(page && { page }) } };
+}
+
+const samePage = (a: { page?: string }, b: { page?: string }) => !!a.page && a.page === b.page;
+/** Whether one comma part of "San Mateo, California, United States" is this value. */
+const inLine = (line: string, value: string) => line.split(",").some((part) => matches(part.trim(), value) || samePlaceName(part.trim(), value));
+const stateOf = (check: Cell["check"]): Cell["state"] => (check?.agrees ? "confirmed" : check && (check.answer || check.meanings) ? "doubted" : "single");
+const verdict = (check: Cell["check"], input: string) =>
+  !check ? "No second source answers this." : check.agrees ? `${check.name} says the same.` : check.meanings ? `There are several things called ${input}, says ${check.name}.` : check.answer ? `${check.name} says ${check.answer}.` : `${check.name} says the same, but from the same page.`;
+
+const inputsOf = (table: Table, from: number) => [...new Set(table.rows.map((r) => r[from]?.trim()).filter((v): v is string => !!v))];
+const knownFor = (table: Table, col: number): Row[] => {
+  const { from } = table.columns[col]!;
+  return knownRows(table, col).map((r) => ({ input: table.rows[r]![from]!, known: table.rows[r]![col]!, also: table.also?.[`${r}:${col}`] ?? [] }));
+};
+
 /**
  * Looks across one row. Two answers read from the same reply are about the same
- * thing, so if one is in doubt the other is too, unless a lookup confirmed it.
- * A web search doesn't count here: it finds support for anything with that name.
+ * thing, so if one is in doubt the other is too, unless somebody else confirmed it.
  */
 export function settleRow(cells: (Cell | null | undefined)[], names: string[]): (Cell | null | undefined)[] {
   const reply = (c: Cell) => JSON.stringify(c.source?.sent);
   return cells.map((cell) => {
-    if (cell?.state !== "confirmed" || !cell.check?.sent.body || cell.check.ms === 0) return cell;
-    const n = cells.findIndex((c) => c && c !== cell && c.state === "unconfirmed" && c.source && reply(c) === reply(cell));
-    return n < 0 ? cell : { ...cell, state: "unconfirmed" as const, why: `Comes from the same reply as ${names[n]}, which is in doubt.` };
+    if (cell?.state !== "single") return cell;
+    const n = cells.findIndex((c) => c && c !== cell && c.state === "doubted" && c.source && reply(c) === reply(cell));
+    return n < 0 ? cell : { ...cell, state: "doubted" as const, why: `Comes from the same reply as ${names[n]}, which is in doubt.` };
   });
 }
 
@@ -375,8 +425,6 @@ export function says(body: unknown, value: string): string | null {
 
 const oneEach = (services: Service[]): Ask[] => services.flatMap((s) => s.asks.slice(0, 1)).sort((a, b) => Number(a.paid) - Number(b.paid));
 
-const verdict = (check: Cell["check"]) => (check?.agrees ? `${check.name} says the same.` : check?.answer ? `${check.name} says ${check.answer}.` : "No second source backs this up.");
-
 /** "San Mateo, California" is named by a text with both parts in it, wherever they stand. */
 const namesAll = (text: string, about: string) => about.split(",").map((p) => p.trim()).filter(Boolean).every((part) => mentions(text, part));
 
@@ -387,14 +435,6 @@ function isAbout(body: unknown, rule: Rule, full: string): boolean {
   return namesAll([...leaves(record)].filter(([, v]) => typeof v === "string").map(([, v]) => v).join(" | "), full);
 }
 
-/** Like `says`, but only in a piece of text that is also about the thing asked for. */
-function saysOf(body: unknown, about: string, value: string): string | null {
-  for (const [, leaf] of leaves(body)) {
-    if (typeof leaf === "string" && namesAll(leaf, about) && mentions(leaf, value)) return says(leaf, value);
-  }
-  return null;
-}
-
 /** What a source wrote around a value: "Headquarters: Pune, Maharashtra, India" for "Pune". Null when it adds nothing. */
 export function wider(origin: Source | null | undefined, value: string): { full: string; asks: string[] } | null {
   const line = origin?.words.split("\n").find((l) => mentions(l, value));
@@ -402,7 +442,7 @@ export function wider(origin: Source | null | undefined, value: string): { full:
   if (!full || full.length > 120) return null;
   const parts = full.split(",").map((p) => p.trim()).filter(Boolean);
   if (parts.length < 2 || plain(parts[0]!) !== plain(value)) return null;
-  return { full, asks: [...new Set([`${parts[0]}, ${parts.at(-1)}`, `${parts[0]}, ${parts[1]}`])] };
+  return { full, asks: [...new Set([`${parts[0]}, ${parts[1]}`, `${parts[0]}, ${parts.at(-1)}`])] };
 }
 
 type Row = { input: string; known: string; also: string[] };

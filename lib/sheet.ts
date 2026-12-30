@@ -4,6 +4,7 @@
  */
 import { Merit, settleRow } from "./merit";
 import { knownRows, LIMITS, type Table } from "./table";
+import { Stopped } from "./stopped";
 import type { Cell, ColumnResult, LogLine, Ports, Trial } from "./types";
 
 export type Opening = { recordedAt: string; table: Table; results: (ColumnResult | null)[]; cells: (Cell | null)[][] };
@@ -25,8 +26,7 @@ export type SheetState = {
 };
 export const at = (r: number, c: number) => `${r}:${c}`;
 
-/** A refusal that makes going on pointless, such as a used-up limit or a rejected key. */
-export class Stopped extends Error {}
+export { Stopped };
 
 const empty = (table: Table): SheetState => ({
   table,
@@ -232,6 +232,10 @@ export class Sheet {
       if (signal.aborted) return;
       const waiting = new Set(this.state.waiting);
       waiting.delete(at(r, c));
+      // The user may have changed the row meanwhile. Then this answers a question nobody asks any more.
+      const now = this.state.table.rows[r];
+      const { from } = table.columns[c]!;
+      if (!now || now[from] !== table.rows[r]![from] || now[0] !== table.rows[r]![0] || now[c]) return this.#set({ waiting });
       const names = table.columns.map((x) => x.name);
       this.#set({ waiting, cells: this.state.cells.map((row, i) => (i === r ? (settleRow(row.map((old, j) => (j === c ? cell : old)), names) as (Cell | null)[]) : row)) });
     };
@@ -248,8 +252,8 @@ export class Sheet {
               const upstream = from ? await jobs.get(from) : undefined;
               const result = await results.get(c)!;
               const input = table.rows[r]![from]!.trim() || upstream?.value || this.state.cells[r]![from]?.value || "";
-              const origin = from ? (upstream ?? this.state.cells[r]![from])?.source : null;
-              const cell = result.winner ? await this.#merit.fillCell(table, c, input, result, from ? { subject: table.rows[r]![0], origin } : {}) : { value: "", state: "blank" as const, why: result.why, source: null, check: null };
+              const source = from && !table.rows[r]![from]!.trim() ? (upstream ?? this.state.cells[r]![from]) : null;
+              const cell = result.winner ? await this.#merit.fillCell(table, c, input, result, source ? { origin: source.source, parent: { state: source.state, name: table.columns[from]!.name } } : {}) : { value: "", state: "blank" as const, why: result.why, source: null, check: null };
               place(r, c, cell);
               return cell;
             })();

@@ -88,7 +88,8 @@ function Slot({ sheet, state, r, c, typed, chosen, onOpen }: SlotProps) {
       <button className="cell" data-state={cell.state} aria-pressed={chosen} onClick={() => onOpen({ kind: "cell", r, c })}>
         <span className="value">{cell.value || "Not found"}</span>
         {cell.state === "blank" && cell.why && <span className="because">{reason(cell)}</span>}
-        {cell.state === "unconfirmed" && <span className="flag">Unconfirmed</span>}
+        {cell.state === "doubted" && <span className="flag">In doubt</span>}
+        {(cell.state === "confirmed" || cell.state === "single") && <span className="because">{cell.state === "confirmed" ? "Two sources" : "One source"}</span>}
       </button>
     );
   }

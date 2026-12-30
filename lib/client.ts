@@ -1,4 +1,4 @@
-import { Stopped } from "./sheet";
+import { Stopped } from "./stopped";
 import type { Reply } from "./reply";
 import type { Ports, Service } from "./types";
 

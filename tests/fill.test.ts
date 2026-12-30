@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { fillTable } from "../lib/fill";
 import { understand } from "../lib/reply";
+import { Stopped } from "../lib/stopped";
 import type { Table } from "../lib/table";
 import type { Ports } from "../lib/types";
 
@@ -23,6 +24,13 @@ it("returns what it has when time runs out", async () => {
   expect([cells[3]![1]?.value, cells[4]![1]?.value]).toEqual(["Kenya", "Ecuador"]);
   expect(unfinished).toEqual([{ row: "Nairobi", column: "Slow" }, { row: "Quito", column: "Slow" }]);
 });
+it("never makes a country surer than the city it came from", async () => {
+  const table = list([{ name: "Company", from: 0 }, { name: "City", from: 0 }, { name: "Country", from: 1 }], ["A", "B", "C"].map((c) => [c, HOME[c]!, COUNTRY[HOME[c]!]!]), ["D"]);
+  const base = ports((column, input) => (column === "City" ? HOME : COUNTRY)[input]);
+  const find: Ports["find"] = async (job) => (job.purpose === "confirm" && job.column === "Country" ? [{ id: "wiki", name: "wiki", asks: [{ service: "wiki", name: "wiki", paid: false, sig: "", template: { route_id: "wiki", query: { q: "{input}" } } }] }] : base.find(job));
+  const { cells } = await fillTable(table, { find, ask: async (ask, input) => (ask.service === "wiki" ? understand({ status: 200, body: { description: `City in ${COUNTRY[input]}` } }, 1) : base.ask(ask, input)) });
+  expect(cells[3]!.slice(1)).toMatchObject([{ state: "single" }, { value: "Kenya", state: "single", check: { agrees: true }, why: expect.stringContaining("Only as sure as City") }]);
+});
 it("fills a column from another column", async () => {
   const table = list([{ name: "Company", from: 0 }, { name: "City", from: 0 }, { name: "Country", from: 1 }], ["A", "B", "C"].map((c) => [c, HOME[c]!, COUNTRY[HOME[c]!]!]), ["D"]);
   const { cells, results, unfinished } = await fillTable(table, ports((column, input) => (column === "City" ? HOME : COUNTRY)[input]));
@@ -36,7 +44,7 @@ it("examines columns together", async () => {
   expect(await time(["One", "Two"])).toBeLessThan(one * 1.6);
 });
 it("keeps what was filled when a limit stops the rest, and says why", async () => {
-  const limited = ports((column, city) => { if (column === "Paid") throw new Error("Limit reached."); return COUNTRY[city]; });
+  const limited = ports((column, city) => { if (column === "Paid") throw new Stopped("Limit reached."); return COUNTRY[city]; });
   const filled = await fillTable(places(["Free", "Paid"]), limited);
   expect(filled.cells[3]![1]?.value).toBe("Kenya");
   expect(filled.unfinished).toHaveLength(2);
@@ -44,5 +52,5 @@ it("keeps what was filled when a limit stops the rest, and says why", async () =
 });
 it("doubts answers that share a reply with a doubted one", async () => {
   const { cells } = await fillTable(places(["Country"]), ports((_, city) => COUNTRY[city]));
-  expect(cells[3]![1]).toMatchObject({ value: "Kenya", state: "unconfirmed" });
+  expect(cells[3]![1]).toMatchObject({ value: "Kenya", state: "single" });
 });

@@ -9,7 +9,7 @@ const HOME: Record<string, string> = { A: "Jaipur", B: "Osaka", C: "Lyon", D: "N
 const ok = (body: unknown): Raw => ({ status: 200, body });
 const world: Record<string, (i: string) => Raw> = {
   geo: (i) => ok({ country: COUNTRY[i] }), atlas: (i) => ok({ land: COUNTRY[i] }), hq: (i) => ok({ city: HOME[i] }),
-  wiki: (i) => ok({ text: `${i} is in ${COUNTRY[i] ?? HOME[i]}` }),
+  wiki: (i) => ok({ description: `Place in ${COUNTRY[i] ?? HOME[i]}` }),
 };
 const ports = (over: Partial<Ports> = {}): Ports => ({
   find: async (job) => (job.purpose === "confirm" ? ["wiki"] : job.column === "City" ? ["hq"] : ["geo", "atlas"]).map((id) => ({ id, name: id, asks: [{ service: id, name: id, paid: false, sig: "", template: { route_id: id, query: { q: "{input}" } } }] })),
@@ -114,7 +114,7 @@ describe("Sheet", () => {
     });
     s.load({ columns: [{ name: "City", from: 0 }, { name: "Country", from: 0 }], rows: [["Jaipur", "India"], ["Osaka", "Japan"], ["Lyon", "France"], ["Nairobi", ""], ["Quito", ""]] });
     await s.run();
-    expect([s.state.cells[3]![1], s.state.cells[4]![1]]).toMatchObject([{ value: "Kenya", state: "unconfirmed" }, { value: "Ecuador", state: "unconfirmed" }]);
+    expect([s.state.cells[3]![1], s.state.cells[4]![1]]).toMatchObject([{ value: "Kenya", state: "single" }, { value: "Ecuador", state: "single" }]);
     expect(s.state).toMatchObject({ running: false, error: null });
   });
   it("clears what was looked up from a cell when that cell changes, and keeps typed answers", async () => {
@@ -149,6 +149,19 @@ describe("Sheet", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+  it("drops an answer for a cell that changed meanwhile", async () => {
+    let open = () => {};
+    const gate = new Promise<void>((done) => (open = done));
+    const s = start({ ask: async (ask, input) => { if (["geo", "atlas"].includes(ask.service) && input === "Nairobi") await gate; return understand(world[ask.service]!(input), 1); } });
+    const done = s.run();
+    await expect.poll(() => s.value(3, 1)).toBe("Nairobi");
+    s.type(3, 1, "Quito");
+    open();
+    await done;
+    expect(s.value(3, 1)).toBe("Quito");
+    expect(s.value(3, 2)).not.toBe("Kenya");
+    expect(s.state.waiting.size).toBe(0);
   });
   it("says what is missing instead of guessing when there are too few answers", async () => {
     const s = start();

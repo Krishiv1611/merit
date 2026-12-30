@@ -1,6 +1,7 @@
 import type { Reply } from "./reply";
 import type { Template } from "./plan";
 import type { Mark, Rule } from "./learn";
+import type { Place } from "./evidence";
 
 /** One way to ask one service. The server signs it, so only routes it planned itself can be called. */
 export type Ask = { service: string; name: string; paid: boolean; template: Template; sig: string };
@@ -25,18 +26,22 @@ export type Trial = {
   ms: number;
 };
 export type Passed = { ask: Ask; rules: Rule[]; proven: number; ms: number };
+export type Confirmer = { ask: Ask; place: Place };
 export type ColumnResult = { searches: string[]; services: Service[]; trials: Trial[]; winner: Passed | null; backup: Passed | null; why: string;
-  /** One way to ask each service that may back an answer up, free ones first. */
-  confirm?: Ask[];
+  /** Sources that may back an answer up: each gave the known answer for every exam row, in this place of its reply. */
+  confirm?: Confirmer[];
 };
 
-export type Source = { service: string; name: string; sent: Template; words: string; where: string; ms: number; from?: string };
+export type Source = { service: string; name: string; sent: Template; words: string; where: string; ms: number; from?: string; /** The page it was read from, when the reply names one. */ page?: string };
 export type Cell = {
   value: string;
-  state: "confirmed" | "unconfirmed" | "blank";
+  /** confirmed: two sources. single: one. doubted: another source, or the name itself, speaks against it. */
+  state: "confirmed" | "single" | "doubted" | "blank";
   why: string;
   source: Source | null;
-  check: (Omit<Source, "where"> & { agrees: boolean; answer: string | null }) | null;
+  check: (Omit<Source, "where"> & { agrees: boolean; answer: string | null; meanings?: true }) | null;
+  /** What a service said that this row's own source contradicts. Never shown as the answer. */
+  rejected?: string;
 };
 
 export type LogLine = { at: number; kind: "search" | "call"; what: string; service?: string; ok: boolean; note: string; ms: number; paid?: boolean };

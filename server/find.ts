@@ -78,7 +78,7 @@ export const signAsk = (ask: Omit<Ask, "sig">): Ask => ({ ...ask, sig: signature
 /** Signs everything in a saved column that the page may ask again. */
 export function signResult(result: ColumnResult): ColumnResult {
   const sign = (p: Passed | null) => p && { ...p, ask: signAsk(p.ask) };
-  return { ...result, winner: sign(result.winner), backup: sign(result.backup), ...(result.confirm && { confirm: result.confirm.map(signAsk) }) };
+  return { ...result, winner: sign(result.winner), backup: sign(result.backup), ...(result.confirm && { confirm: result.confirm.map((c) => ({ ...c, ask: signAsk(c.ask) })) }) };
 }
 
 export function isOurs(ask: Ask): boolean {

@@ -25,8 +25,8 @@ describe("signed requests", () => {
   it("signs everything a saved list may ask again", () => {
     const loose = { ...good(), sig: "" };
     const pass = { ask: loose, rules: [], proven: 1, ms: 1 };
-    const signed = signResult({ searches: [], services: [], trials: [], winner: pass, backup: null, why: "", confirm: [loose] });
-    expect([signed.winner!.ask, ...signed.confirm!].map(isOurs)).toEqual([true, true]);
+    const signed = signResult({ searches: [], services: [], trials: [], winner: pass, backup: null, why: "", confirm: [{ ask: loose, place: { path: ["d"] } }] });
+    expect([signed.winner!.ask, ...signed.confirm!.map((c) => c.ask)].map(isOurs)).toEqual([true, true]);
     expect(signed.backup).toBeNull();
   });
   it("refuses an unsigned route before calling anything", async () => {

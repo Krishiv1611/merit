@@ -40,6 +40,12 @@ it("says why nothing came back when only paid services could answer", async () =
   expect(services[0].problem).toBe("Only services that cost credits offer this. Use your own Produck key to try them.");
   expect(sent).toEqual([]);
 });
+it("refuses a column name it doesn't know instead of guessing", async () => {
+  world([offer("geo", "public")]);
+  const args = { columns: [{ name: "Company" }, { name: "City" }, { name: "Country", from: "Headquarter city" }], rows: [["A", "x", "y"]] };
+  const response = await POST(new Request("https://merit.test/mcp", { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "fill_list", arguments: args } }) }));
+  expect((await response.json()).result).toMatchObject({ isError: true, content: [{ text: "There is no earlier column called “Headquarter city”." }] });
+});
 it("passes on a limit as an error an agent can read", async () => {
   world([offer("geo", "public")], { limit: "visitor" });
   expect(await fill()).toMatchObject({ isError: true, content: [{ text: expect.stringContaining("today's limit") }] });

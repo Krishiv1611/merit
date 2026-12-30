@@ -35,7 +35,7 @@ export async function fillTable(table: Table, ports: Ports, { deadlineMs = 50_00
           if (upstream === null) return null;
           const input = row[from]?.trim() || upstream?.value || "";
           const cell: Cell = result.winner
-            ? await merit.fillCell(table, c, input, result, from ? { subject: row[0]!, origin: upstream?.source } : {})
+            ? await merit.fillCell(table, c, input, result, upstream ? { origin: upstream.source, parent: { state: upstream.state, name: table.columns[from]!.name } } : {})
             : { value: "", state: "blank", why: result.why, source: null, check: null };
           if (stop.signal.aborted) return null;
           return (cells[r]![c] = cell);

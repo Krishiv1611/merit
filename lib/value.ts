@@ -29,11 +29,21 @@ const COUNTRIES = new Intl.DisplayNames(["en"], { type: "region" });
 /** Short names people write for a country that aren't its two-letter code. */
 const SHORT: Record<string, string[]> = { "united states": ["US", "USA", "U.S.", "U.S.A."], "united kingdom": ["UK", "U.K."], "united arab emirates": ["UAE"] };
 
+let countries: Set<string> | undefined;
+/** Whether a name, in `canonical` form, is a country or territory of its own. */
+export function isCountry(name: string): boolean {
+  if (!countries) {
+    countries = new Set();
+    const letters = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
+    for (const a of letters) for (const b of letters) { const v = COUNTRIES.of(a + b); if (v && v !== a + b) countries.add(plain(v)); }
+  }
+  return countries.has(name);
+}
+
 /** Like `plain`, but "US", "USA" and "United States of America" all become "united states". */
-function canonical(v: string): string {
+export function canonical(v: string): string {
   const text = v.trim();
   for (const [name, shorts] of Object.entries(SHORT)) if (shorts.includes(text)) return name;
-  if (/^[A-Z]{2}$/.test(text)) return plain(COUNTRIES.of(text) ?? text);
   return plain(text).replace(/^united states of america$/, "united states");
 }
 

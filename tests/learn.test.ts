@@ -1,15 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { examine, read, readFurther } from "../lib/learn";
+import { examine, read } from "../lib/learn";
 
 const card = (site: string, city: string) => ({ query: "x", results: [{ url: "https://tavily.com/knowledge/1", content: `# Co\nWebsite: www.${site}\nHeadquarters: ${city}, State, Country\nFounded: 2019` }, { url: `https://${site}` }] });
 const place = (country: string, second: string) => ({ results: [{ name: "x", country }, { name: "y", country: second }] });
 const row = (input: string, known: string, body: unknown) => ({ input, known, body });
-
-it("looks further down only for labelled lines", () => {
-  const body = { results: [{ content: "About Nintendo" }, { content: "Headquarters: Redmond, Washington", url: "x.com" }] };
-  expect(readFurther([{ path: ["results", "0", "content"], label: "Headquarters", first: true }], body, "Nintendo")).toMatchObject({ value: "Redmond", rule: { path: ["results", "1", "content"] } });
-  expect(readFurther([{ path: ["results", "0", "url"] }], body, "Nintendo")).toBeNull();
-});
 
 describe("examine", () => {
   it("learns a plain field and proves it on a row it did not learn from", () => {

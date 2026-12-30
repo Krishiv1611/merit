@@ -34,7 +34,9 @@ it("knows a country by its short names", () => {
   expect(matches("US", "United States")).toBe(true);
   expect(matches("USA", "United States")).toBe(true);
   expect(matches("UK", "United Kingdom")).toBe(true);
-  expect(matches("IN", "India")).toBe(true);
+  expect(matches("UAE", "United Arab Emirates")).toBe(true);
+  // Two letters can be a state: California, Delaware, Indiana.
+  for (const [code, country] of [["CA", "Canada"], ["DE", "Germany"], ["IN", "India"]]) expect(matches(code, country!)).toBe(false);
   expect(matches("United States of America", "US")).toBe(true);
   expect(matches("CO", "Colorado")).toBe(false);
   expect(mentions("San Mateo, California, USA", "United States")).toBe(true);

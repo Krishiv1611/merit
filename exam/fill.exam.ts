@@ -32,7 +32,7 @@ else for (const list of LISTS.filter((l) => !only || l.id === only)) {
       for (const t of result.trials) console.log(`   ${t.verdict.padEnd(11)} ${t.name}: ${t.why}`);
       for (const [n, row] of cells.entries()) {
         const r = list.known.length + n;
-        row[col] = await merit.fillCell(known, col, table.rows[r]![from]!, result, from ? { subject: table.rows[r]![0], origin: row[from]?.source } : {});
+        row[col] = await merit.fillCell(known, col, table.rows[r]![from]!, result, from && row[from] ? { origin: row[from]!.source, parent: { state: row[from]!.state, name: list.columns[from]!.name } } : {});
         const input = table.rows[r]![from]!;
         const reply = result.winner && input ? await ports.ask(result.winner.ask, input).catch(() => null) : null;
         const found = reply?.ok ? read(result.winner!.rules, reply.body, input) : null;
@@ -40,7 +40,7 @@ else for (const list of LISTS.filter((l) => !only || l.id === only)) {
         table.rows[r]![col] = row[col]!.value;
       }
     }
-    const score = { right: 0, flaggedRight: 0, flaggedWrong: 0, blank: 0, rightlyBlank: 0, wrong: 0 };
+    const score = { right: 0, oneSourceRight: 0, oneSourceWrong: 0, doubtedRight: 0, doubtedWrong: 0, blank: 0, rightlyBlank: 0, wrong: 0 };
     const byItself = { right: 0, wrong: 0, blank: 0 };
     const report: unknown[] = [];
     console.log("");
@@ -51,7 +51,7 @@ else for (const list of LISTS.filter((l) => !only || l.id === only)) {
         const right = want.some((w) => w !== "" && matches(cell.value, w));
         const lone = alone[n]![col]!;
         byItself[!lone ? "blank" : want.some((w) => w !== "" && matches(lone, w)) ? "right" : "wrong"]++;
-        const mark = !cell.value ? (want.includes("") ? "rightlyBlank" : "blank") : cell.state === "confirmed" ? (right ? "right" : "wrong") : right ? "flaggedRight" : "flaggedWrong";
+        const mark = !cell.value ? (want.includes("") ? "rightlyBlank" : "blank") : cell.state === "confirmed" ? (right ? "right" : "wrong") : cell.state === "single" ? (right ? "oneSourceRight" : "oneSourceWrong") : right ? "doubtedRight" : "doubtedWrong";
         score[mark]++;
         report.push({ row: list.hidden[n]![0], column: list.columns[col]!.name, value: cell.value, want, mark, alone: lone, by: cell.source?.name ?? null, checkedBy: cell.check?.name ?? null, why: cell.why });
         console.log(`   ${mark.padEnd(13)} ${list.hidden[n]![0]}, ${list.columns[col]!.name}: ${cell.value || "-"} | ${cell.why}`);

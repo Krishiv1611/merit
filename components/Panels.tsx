@@ -1,6 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { pasteMessage, skillFile, skillName } from "@/lib/export";
+import { useEffect, useRef, useState } from "react";
 import type { Sheet, SheetState } from "@/lib/sheet";
 import { LIMITS } from "@/lib/table";
 import type { LogLine, Trial } from "@/lib/types";
@@ -46,7 +45,7 @@ function Words({ text, value }: { text: string; value: string | null }) {
 }
 
 type CellProps = { sheet: Sheet; state: SheetState; r: number; c: number; onColumn: () => void; onClose: () => void };
-const SAID = { confirmed: "Confirmed", unconfirmed: "Unconfirmed", blank: "Not found" } as const;
+const SAID = { confirmed: "Two sources", single: "One source", doubted: "In doubt", blank: "Not found" } as const;
 
 export function CellPanel({ sheet, state, r, c, onColumn, onClose }: CellProps) {
   const cell = state.cells[r]?.[c];
@@ -74,7 +73,7 @@ export function CellPanel({ sheet, state, r, c, onColumn, onClose }: CellProps) 
       )}
       {cell.check && (
         <section>
-          <h3>{cell.check.agrees ? "Backed up by" : "Doubted by"} {cell.check.name}</h3>
+          <h3>{cell.check.agrees ? "Also said by" : "Not so, says"} {cell.check.name}</h3>
           <Words text={cell.check.words} value={cell.check.agrees ? cell.value : cell.check.answer} />
         </section>
       )}
@@ -189,10 +188,7 @@ export function KeyPanel({ has, onKey }: { has: boolean; onKey: (key: string) =>
   );
 }
 
-export function TakePanel({ state, onNote }: { state: SheetState; onNote: (note: string) => void }) {
-  const { table, results, recordedAt } = state;
-  const day = (recordedAt && !state.log.length ? new Date(recordedAt) : new Date()).toLocaleDateString("en-CA");
-  const skill = useMemo(() => skillFile(table, results, day), [table, results, day]);
+export function TakePanel({ onNote }: { onNote: (note: string) => void }) {
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(location.origin), []);
   const install = `claude mcp add --transport http merit ${origin}/mcp`;
@@ -203,18 +199,6 @@ export function TakePanel({ state, onNote }: { state: SheetState; onNote: (note:
     <>
       <p className="over">Use in Claude</p>
       <h2>Take it with you</h2>
-      <section>
-        <h3>This list, for new rows</h3>
-        {skill ? (
-          <>
-            <p>A Claude Code skill with the services that passed, their backups and the same checks. It runs on your own Produck key.</p>
-            <button className="primary" onClick={() => void copy(pasteMessage(skillName(table), skill), "Copied. Paste it into Claude Code.")}>Copy the skill</button>
-            <details><summary>See what you get</summary><pre tabIndex={0}>{skill}</pre></details>
-          </>
-        ) : (
-          <p>Fill in a column first. The skill carries the services that passed your test.</p>
-        )}
-      </section>
       <section>
         <h3>Any list, from any agent</h3>
         <p>Give Claude the whole of Merit. It sends rows you know, and gets the rest back with sources.</p>

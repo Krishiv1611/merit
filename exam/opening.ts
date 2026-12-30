@@ -32,7 +32,7 @@ export async function recordOpening({ ports, counts }: ReturnType<typeof savedPo
     for (const [r, row] of table.rows.entries()) {
       if (row[col]) continue;
       const input = row[from] || cells[r]![from]?.value || "";
-      cells[r]![col] = await merit.fillCell(table, col, input, result, from ? { subject: row[0], origin: cells[r]![from]?.source } : {});
+      cells[r]![col] = await merit.fillCell(table, col, input, result, from && cells[r]![from] ? { origin: cells[r]![from]!.source, parent: { state: cells[r]![from]!.state, name: table.columns[from]!.name } } : {});
     }
   }
   const settled = cells.map((row) => settleRow(row, table.columns.map((c) => c.name)));

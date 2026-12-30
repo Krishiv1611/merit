@@ -3,9 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-// @ts-expect-error plain script
 import { grade } from "../workflows/lift/grade.mjs";
-// @ts-expect-error plain script
 import { plant } from "../workflows/lift/plant.mjs";
 
 const alpha = `NOT READY for alpha

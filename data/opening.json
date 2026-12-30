@@ -1,5 +1,5 @@
 {
- "recordedAt": "2026-12-30T20:46:50.851Z",
+ "recordedAt": "2026-12-30T20:52:49.421Z",
  "table": {
   "columns": [
    {
@@ -189,40 +189,23 @@
    "why": "",
    "confirm": [
     {
-     "service": "wikipedia",
-     "name": "Wikipedia",
-     "paid": false,
-     "template": {
-      "route_id": "wikipedia:get:/page/summary/{title}",
-      "path_params": {
-       "title": "{input}"
-      }
+     "ask": {
+      "service": "wikipedia",
+      "name": "Wikipedia",
+      "paid": false,
+      "template": {
+       "route_id": "wikipedia:get:/page/summary/{title}",
+       "path_params": {
+        "title": "{input}"
+       }
+      },
+      "sig": ""
      },
-     "sig": ""
-    },
-    {
-     "service": "openalex",
-     "name": "OpenAlex",
-     "paid": false,
-     "template": {
-      "route_id": "openalex:get:/works",
-      "query": {
-       "search": "{input}"
-      }
-     },
-     "sig": ""
-    },
-    {
-     "service": "gleif",
-     "name": "GLEIF",
-     "paid": false,
-     "template": {
-      "route_id": "gleif:get:/lei-records",
-      "query": {
-       "filter[entity.legalName]": "{input}"
-      }
-     },
-     "sig": ""
+     "place": {
+      "path": [
+       "description"
+      ]
+     }
     }
    ]
   },
@@ -346,44 +329,7 @@
    },
    "backup": null,
    "why": "",
-   "confirm": [
-    {
-     "service": "wikipedia",
-     "name": "Wikipedia",
-     "paid": false,
-     "template": {
-      "route_id": "wikipedia:get:/page/summary/{title}",
-      "path_params": {
-       "title": "{input}"
-      }
-     },
-     "sig": ""
-    },
-    {
-     "service": "openalex",
-     "name": "OpenAlex",
-     "paid": false,
-     "template": {
-      "route_id": "openalex:get:/works",
-      "query": {
-       "search": "{input}"
-      }
-     },
-     "sig": ""
-    },
-    {
-     "service": "gleif",
-     "name": "GLEIF",
-     "paid": false,
-     "template": {
-      "route_id": "gleif:get:/lei-records",
-      "query": {
-       "filter[entity.legalName]": "{input}"
-      }
-     },
-     "sig": ""
-    }
-   ]
+   "confirm": []
   }
  ],
  "cells": [
@@ -430,16 +376,16 @@
        "title": "Nairobi"
       }
      },
-     "words": "Nairobi is the capital and largest city of Kenya, located in the south-central part of the country.",
      "ms": 60,
+     "words": "Capital and largest city of Kenya",
      "agrees": true,
      "answer": "Kenya"
     }
    },
    {
     "value": "Africa/Nairobi",
-    "state": "unconfirmed",
-    "why": "No second source backs this up.",
+    "state": "single",
+    "why": "No second source answers this.",
     "source": {
      "service": "open-meteo-geocoding",
      "name": "Open-Meteo Geocoding",
@@ -484,16 +430,16 @@
        "title": "Quito"
       }
      },
-     "words": "Quito, officially San Francisco de Quito, is the capital of Ecuador, and the province of Pichincha.",
      "ms": 45,
+     "words": "Capital city of Ecuador",
      "agrees": true,
      "answer": "Ecuador"
     }
    },
    {
     "value": "America/Guayaquil",
-    "state": "unconfirmed",
-    "why": "No second source backs this up.",
+    "state": "single",
+    "why": "No second source answers this.",
     "source": {
      "service": "open-meteo-geocoding",
      "name": "Open-Meteo Geocoding",
@@ -538,16 +484,16 @@
        "title": "Perth"
       }
      },
-     "words": "Perth is the capital and largest city of the state of Western Australia.",
      "ms": 58,
+     "words": "Capital city of Western Australia",
      "agrees": true,
      "answer": "Australia"
     }
    },
    {
     "value": "Australia/Perth",
-    "state": "unconfirmed",
-    "why": "No second source backs this up.",
+    "state": "single",
+    "why": "No second source answers this.",
     "source": {
      "service": "open-meteo-geocoding",
      "name": "Open-Meteo Geocoding",
@@ -568,8 +514,8 @@
    null,
    {
     "value": "Japan",
-    "state": "unconfirmed",
-    "why": "No second source backs this up.",
+    "state": "doubted",
+    "why": "Wikipedia says India.",
     "source": {
      "service": "open-meteo-geocoding",
      "name": "Open-Meteo Geocoding",
@@ -583,12 +529,25 @@
      "where": "results.0.country",
      "ms": 678
     },
-    "check": null
+    "check": {
+     "service": "wikipedia",
+     "name": "Wikipedia",
+     "sent": {
+      "route_id": "wikipedia:get:/page/summary/{title}",
+      "path_params": {
+       "title": "Kochi"
+      }
+     },
+     "ms": 46,
+     "words": "Metropolis in Kerala, India",
+     "agrees": false,
+     "answer": "India"
+    }
    },
    {
     "value": "Asia/Tokyo",
-    "state": "unconfirmed",
-    "why": "No second source backs this up.",
+    "state": "doubted",
+    "why": "Comes from the same reply as Country, which is in doubt.",
     "source": {
      "service": "open-meteo-geocoding",
      "name": "Open-Meteo Geocoding",
