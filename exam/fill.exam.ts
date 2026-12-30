@@ -1,11 +1,11 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { it } from "vitest";
-import { describeRule } from "@/lib/learn";
+import { describeRule, read } from "@/lib/learn";
 import { Merit, settleRow } from "@/lib/merit";
 import type { Table } from "@/lib/table";
 import type { Cell } from "@/lib/types";
-import { matches } from "@/lib/value";
+import { kindOf, matches, tidy } from "@/lib/value";
 import { LISTS } from "./lists";
 import { recordOpening } from "./opening";
 import { savedPorts } from "./ports";
@@ -22,6 +22,8 @@ else for (const list of LISTS.filter((l) => !only || l.id === only)) {
     const table: Table = { columns: list.columns, also: list.also, rows: [...list.known, ...list.hidden.map((r) => [String(r[0]), ...list.columns.slice(1).map(() => "")])] };
     const known: Table = structuredClone(table);
     const cells: (Cell | null)[][] = list.hidden.map(() => list.columns.map(() => null));
+    /** What the same service would have put there on its own: no check that its pages name the thing, and no second source. */
+    const alone: string[][] = list.hidden.map(() => []);
     for (let col = 1; col < list.columns.length; col++) {
       const { name, from } = list.columns[col]!;
       const result = await merit.examineColumn(known, col);
@@ -31,24 +33,32 @@ else for (const list of LISTS.filter((l) => !only || l.id === only)) {
       for (const [n, row] of cells.entries()) {
         const r = list.known.length + n;
         row[col] = await merit.fillCell(known, col, table.rows[r]![from]!, result, from ? { subject: table.rows[r]![0], origin: row[from]?.source } : {});
+        const input = table.rows[r]![from]!;
+        const reply = result.winner && input ? await ports.ask(result.winner.ask, input).catch(() => null) : null;
+        const found = reply?.ok ? read(result.winner!.rules, reply.body, input) : null;
+        alone[n]![col] = (found && tidy(found.value, kindOf(list.known[0]![col]!))) ?? "";
         table.rows[r]![col] = row[col]!.value;
       }
     }
-    const score = { right: 0, flaggedRight: 0, flaggedWrong: 0, blank: 0, wrong: 0 };
+    const score = { right: 0, flaggedRight: 0, flaggedWrong: 0, blank: 0, rightlyBlank: 0, wrong: 0 };
+    const byItself = { right: 0, wrong: 0, blank: 0 };
     const report: unknown[] = [];
     console.log("");
     for (const [n, row] of cells.entries()) {
       for (const [col, cell] of settleRow(row, list.columns.map((c) => c.name)).entries()) {
         if (!cell) continue;
         const want = [list.hidden[n]![col]!].flat();
-        const right = want.some((w) => matches(cell.value, w));
-        const mark = !cell.value ? "blank" : cell.state === "confirmed" ? (right ? "right" : "wrong") : right ? "flaggedRight" : "flaggedWrong";
+        const right = want.some((w) => w !== "" && matches(cell.value, w));
+        const lone = alone[n]![col]!;
+        byItself[!lone ? "blank" : want.some((w) => w !== "" && matches(lone, w)) ? "right" : "wrong"]++;
+        const mark = !cell.value ? (want.includes("") ? "rightlyBlank" : "blank") : cell.state === "confirmed" ? (right ? "right" : "wrong") : right ? "flaggedRight" : "flaggedWrong";
         score[mark]++;
-        report.push({ row: list.hidden[n]![0], column: list.columns[col]!.name, value: cell.value, want, mark, by: cell.source?.name ?? null, checkedBy: cell.check?.name ?? null, why: cell.why });
+        report.push({ row: list.hidden[n]![0], column: list.columns[col]!.name, value: cell.value, want, mark, alone: lone, by: cell.source?.name ?? null, checkedBy: cell.check?.name ?? null, why: cell.why });
         console.log(`   ${mark.padEnd(13)} ${list.hidden[n]![0]}, ${list.columns[col]!.name}: ${cell.value || "-"} | ${cell.why}`);
       }
     }
     console.log("\nSCORE", list.id, JSON.stringify(score), "calls", JSON.stringify(counts));
-    writeFileSync(here(`./result-${list.id}.json`), `${JSON.stringify({ list: list.id, note: list.note, score, cells: report }, null, 1)}\n`);
+    console.log("ALONE", list.id, JSON.stringify(byItself));
+    writeFileSync(here(`./result-${list.id}.json`), `${JSON.stringify({ list: list.id, note: list.note, score, alone: byItself, cells: report }, null, 1)}\n`);
   });
 }

@@ -6,7 +6,13 @@
   "flaggedRight": 2,
   "flaggedWrong": 1,
   "blank": 2,
+  "rightlyBlank": 0,
   "wrong": 0
+ },
+ "alone": {
+  "right": 4,
+  "wrong": 2,
+  "blank": 2
  },
  "cells": [
   {
@@ -18,6 +24,7 @@
     "Bengaluru"
    ],
    "mark": "flaggedRight",
+   "alone": "Bangalore",
    "by": "Tavily",
    "checkedBy": null,
    "why": "No second source backs this up."
@@ -30,6 +37,7 @@
     "India"
    ],
    "mark": "flaggedWrong",
+   "alone": "Pakistan",
    "by": "Open-Meteo Geocoding",
    "checkedBy": "Tavily",
    "why": "Tavily wrote “Bangalore, Karnataka, India”, which doesn't say Pakistan."
@@ -42,6 +50,7 @@
     "Nairobi"
    ],
    "mark": "right",
+   "alone": "Nairobi",
    "by": "Tavily",
    "checkedBy": "Wikipedia",
    "why": "Wikipedia says the same."
@@ -54,6 +63,7 @@
     "Kenya"
    ],
    "mark": "right",
+   "alone": "Kenya",
    "by": "Open-Meteo Geocoding",
    "checkedBy": "Tavily",
    "why": "Tavily wrote “Nairobi, Nairobi, Kenya”."
@@ -66,6 +76,7 @@
     "San Francisco"
    ],
    "mark": "blank",
+   "alone": "",
    "by": null,
    "checkedBy": null,
    "why": "Tavily had no answer."
@@ -78,6 +89,7 @@
     "United States"
    ],
    "mark": "blank",
+   "alone": "",
    "by": null,
    "checkedBy": null,
    "why": "Needs Headquarters city first."
@@ -90,6 +102,7 @@
     "San Mateo"
    ],
    "mark": "flaggedRight",
+   "alone": "San Mateo",
    "by": "Tavily",
    "checkedBy": null,
    "why": "No second source backs this up."
@@ -102,6 +115,7 @@
     "United States"
    ],
    "mark": "right",
+   "alone": "Philippines",
    "by": "Open-Meteo Geocoding",
    "checkedBy": "Tavily",
    "why": "“San Mateo” alone gave Philippines. Asked again as “San Mateo, United States”, because Tavily wrote “San Mateo, California, United States”."

@@ -5,7 +5,13 @@
   "flaggedRight": 1,
   "flaggedWrong": 2,
   "blank": 0,
+  "rightlyBlank": 0,
   "wrong": 0
+ },
+ "alone": {
+  "right": 10,
+  "wrong": 2,
+  "blank": 0
  },
  "cells": [
   {
@@ -16,6 +22,7 @@
     "Kenya"
    ],
    "mark": "right",
+   "alone": "Kenya",
    "by": "Open-Meteo Geocoding",
    "checkedBy": "Wikipedia",
    "why": "Wikipedia says the same."
@@ -28,6 +35,7 @@
     "Africa/Nairobi"
    ],
    "mark": "right",
+   "alone": "Africa/Nairobi",
    "by": "Open-Meteo Geocoding",
    "checkedBy": "Tavily",
    "why": "Tavily says the same."
@@ -40,6 +48,7 @@
     "Ecuador"
    ],
    "mark": "right",
+   "alone": "Ecuador",
    "by": "Open-Meteo Geocoding",
    "checkedBy": "Wikipedia",
    "why": "Wikipedia says the same."
@@ -52,6 +61,7 @@
     "America/Guayaquil"
    ],
    "mark": "right",
+   "alone": "America/Guayaquil",
    "by": "Open-Meteo Geocoding",
    "checkedBy": "Tavily",
    "why": "Tavily says the same."
@@ -64,6 +74,7 @@
     "Finland"
    ],
    "mark": "right",
+   "alone": "Finland",
    "by": "Open-Meteo Geocoding",
    "checkedBy": "Wikipedia",
    "why": "Wikipedia says the same."
@@ -76,6 +87,7 @@
     "Europe/Helsinki"
    ],
    "mark": "right",
+   "alone": "Europe/Helsinki",
    "by": "Open-Meteo Geocoding",
    "checkedBy": "Tavily",
    "why": "Tavily says the same."
@@ -88,6 +100,7 @@
     "Vietnam"
    ],
    "mark": "right",
+   "alone": "Vietnam",
    "by": "Open-Meteo Geocoding",
    "checkedBy": "Wikipedia",
    "why": "Wikipedia says the same."
@@ -101,6 +114,7 @@
     "Asia/Ho_Chi_Minh"
    ],
    "mark": "flaggedRight",
+   "alone": "Asia/Bangkok",
    "by": "Open-Meteo Geocoding",
    "checkedBy": null,
    "why": "No second source backs this up."
@@ -113,6 +127,7 @@
     "India"
    ],
    "mark": "flaggedWrong",
+   "alone": "Japan",
    "by": "Open-Meteo Geocoding",
    "checkedBy": null,
    "why": "No second source backs this up."
@@ -125,6 +140,7 @@
     "Asia/Kolkata"
    ],
    "mark": "flaggedWrong",
+   "alone": "Asia/Tokyo",
    "by": "Open-Meteo Geocoding",
    "checkedBy": "Tavily",
    "why": "Comes from the same reply as Country, which is in doubt."
@@ -137,6 +153,7 @@
     "Australia"
    ],
    "mark": "right",
+   "alone": "Australia",
    "by": "Open-Meteo Geocoding",
    "checkedBy": "Wikipedia",
    "why": "Wikipedia says the same."
@@ -149,6 +166,7 @@
     "Australia/Perth"
    ],
    "mark": "right",
+   "alone": "Australia/Perth",
    "by": "Open-Meteo Geocoding",
    "checkedBy": "Tavily",
    "why": "Tavily says the same."

@@ -1,11 +1,19 @@
+import { existsSync, readFileSync } from "node:fs";
+
 /**
  * Lists with some answers hidden from Merit. `known` rows are its exam; `hidden`
  * rows are ours. More than one spelling counts where a place has two names.
- * Set before any run and not changed to suit a result.
+ * Set before any run and not changed to suit a result. "" means a blank is the
+ * right answer, as for a company we made up.
+ *
+ * `blind.json`, in the same shape, is written by someone else and run once.
  */
 export type List = { id: string; columns: { name: string; from: number }[]; known: string[][]; hidden: (string | string[])[][]; also?: Record<string, string[]>; note?: string };
 
+const BLIND = new URL("./blind.json", import.meta.url);
+
 export const LISTS: List[] = [
+  ...(existsSync(BLIND) ? [{ ...JSON.parse(readFileSync(BLIND, "utf8")), id: "blind" } as List] : []),
   {
     id: "companies",
     columns: [{ name: "Company", from: 0 }, { name: "Official website", from: 0 }, { name: "Headquarters city", from: 0 }, { name: "Country", from: 2 }],
@@ -19,6 +27,7 @@ export const LISTS: List[] = [
       ["Safaricom", "safaricom.co.ke", "Nairobi", "Kenya"],
       ["Linear", "linear.app", "San Francisco", "United States"],
       ["Freshworks", "freshworks.com", "San Mateo", "United States"],
+      ["Zyqvorn Labs", "", "", ""],
     ],
   },
   {
@@ -45,6 +54,22 @@ export const LISTS: List[] = [
       ["Hanoi", "Vietnam", ["Asia/Bangkok", "Asia/Ho_Chi_Minh"]],
       ["Kochi", "India", "Asia/Kolkata"],
       ["Perth", "Australia", "Australia/Perth"],
+    ],
+  },
+  {
+    id: "papers",
+    note: "Years and first authors checked in the publishers' own records.",
+    columns: [{ name: "Paper", from: 0 }, { name: "Year", from: 0 }, { name: "First author", from: 0 }],
+    known: [
+      ["Attention Is All You Need", "2017", "Ashish Vaswani"],
+      ["Mastering the game of Go with deep neural networks and tree search", "2016", "David Silver"],
+      ["Highly accurate protein structure prediction with AlphaFold", "2021", "John Jumper"],
+    ],
+    hidden: [
+      ["Long Short-Term Memory", "1997", "Sepp Hochreiter"],
+      ["ImageNet: A large-scale hierarchical image database", "2009", "Jia Deng"],
+      ["Human-level control through deep reinforcement learning", "2015", "Volodymyr Mnih"],
+      ["Dropout: A Simple Way to Prevent Neural Networks from Overfitting", "2014", "Nitish Srivastava"],
     ],
   },
   {
