@@ -35,6 +35,12 @@ export function useRun(url: string) {
     setRun(IDLE);
   }, []);
 
+  /** Shows a run that was recorded earlier. Nothing is called. */
+  const play = useCallback((events: RunEvent[]) => {
+    current.current?.abort();
+    setRun(events.reduce(apply, IDLE));
+  }, []);
+
   const start = useCallback(
     async (body: Record<string, unknown>) => {
       current.current?.abort();
@@ -78,7 +84,7 @@ export function useRun(url: string) {
     [url],
   );
 
-  return { run, start, reset };
+  return { run, start, play, reset };
 }
 
 export const tryingOut = (candidates: Candidate[]) => candidates.filter((c) => c.outcome === "tries_out");

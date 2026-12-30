@@ -31,6 +31,7 @@ form { margin: clamp(2.5rem, 8vw, 5rem) 0 3rem; }
 .samples { color: var(--soft); }
 .samples button { border: 0; background: none; padding: .5rem; color: var(--act); text-decoration: underline; text-underline-offset: 3px; }
 
+.saved { margin-bottom: 1rem; color: var(--wait); font-weight: 600; }
 .waiting, .problem { padding: 1.25rem 0; border-top: 1px solid var(--line); }
 .problem { color: var(--fail); font-weight: 600; }
 .board { list-style: none; padding: 0; border-top: 1px solid var(--line); }

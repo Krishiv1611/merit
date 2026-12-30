@@ -3,9 +3,9 @@ import { useMemo, useState } from "react";
 import { pasteMessage, skillFile, SKILL_PATH } from "@/lib/export";
 import type { Attempt } from "@/lib/types";
 
-type Props = { company: string; website: string; winner: Attempt; backup?: Attempt };
+type Props = { company: string; website: string; winner: Attempt; backup?: Attempt; /** When a saved run was recorded. Left out for a live run. */ testedAt?: string };
 
-export function TakeIt({ company, website, winner, backup }: Props) {
+export function TakeIt({ company, website, winner, backup, testedAt }: Props) {
   const [copied, setCopied] = useState<"no" | "yes" | "failed">("no");
   const skill = useMemo(
     () =>
@@ -14,9 +14,9 @@ export function TakeIt({ company, website, winner, backup }: Props) {
         website,
         winner: { id: winner.service, name: winner.name },
         backup: backup ? { id: backup.service, name: backup.name } : null,
-        testedOn: new Date().toLocaleDateString("en-CA"),
+        testedOn: (testedAt ? new Date(testedAt) : new Date()).toLocaleDateString("en-CA"),
       }),
-    [company, website, winner, backup],
+    [company, website, winner, backup, testedAt],
   );
 
   const copy = async () => {

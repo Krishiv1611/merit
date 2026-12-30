@@ -1,15 +1,15 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import type { Verdict } from "@/lib/grade";
-import type { Attempt, Candidate, Outcome } from "@/lib/types";
+import savedRuns from "@/data/saved-runs.json";
+import type { Attempt, Candidate, Outcome, RunEvent } from "@/lib/types";
 import { TakeIt } from "./TakeIt";
 import { tryingOut, useRun, type Run } from "./useRun";
 
-const SAMPLES = [
-  { company: "Notion", website: "notion.com" },
-  { company: "Cred", website: "cred.club" },
-  { company: "Linear", website: "linear.app" },
-];
+type SavedRun = { company: string; website: string; recordedAt: string; tryout: RunEvent[]; takeout: RunEvent[] };
+const SAVED = savedRuns as SavedRun[];
+
+const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" });
 
 const VERDICT: Record<Verdict, string> = { right: "Right", wrong: "Wrong", unavailable: "Unavailable", needs_account: "Needs an account" };
 
@@ -17,7 +17,7 @@ const TURNED_AWAY: Partial<Record<Outcome, string>> = {
   not_for_this_job: "Merit has no test for it on this job",
   needs_account: "the routes suggested need an account",
   bench: "not needed this time",
-  taken_out: "taken out by you",
+  taken_out: "taken out on purpose",
 };
 
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
@@ -25,7 +25,7 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 export function Merit() {
   const [company, setCompany] = useState("Notion");
   const [website, setWebsite] = useState("notion.com");
-  const [asked, setAsked] = useState<{ company: string; website: string } | null>(null);
+  const [asked, setAsked] = useState<{ company: string; website: string; saved?: SavedRun } | null>(null);
   const tryout = useRun("/api/tryout");
   const takeout = useRun("/api/takeout");
 
@@ -33,6 +33,13 @@ export function Merit() {
     setAsked(job);
     takeout.reset();
     void tryout.start(job);
+  };
+  const show = (saved: SavedRun) => {
+    setCompany(saved.company);
+    setWebsite(saved.website);
+    setAsked({ company: saved.company, website: saved.website, saved });
+    takeout.reset();
+    tryout.play(saved.tryout);
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -60,11 +67,11 @@ export function Merit() {
           <input id="website" value={website} onChange={(e) => setWebsite(e.target.value)} maxLength={120} required autoComplete="off" autoCapitalize="none" spellCheck={false} />
         </p>
         <div className="actions">
-          <button className="primary" disabled={running}>{running ? "Testing live…" : "Test the services"}</button>
+          <button className="primary" disabled={running}>{running ? "Testing live…" : "Test the services live"}</button>
           <span className="samples">
-            Try{" "}
-            {SAMPLES.map((s) => (
-              <button type="button" key={s.company} disabled={running} onClick={() => { setCompany(s.company); setWebsite(s.website); begin(s); }}>
+            Or see a saved run:{" "}
+            {SAVED.map((s) => (
+              <button type="button" key={s.company} disabled={running} onClick={() => show(s)}>
                 {s.company}
               </button>
             ))}
@@ -74,11 +81,16 @@ export function Merit() {
 
       {tryout.run.state !== "idle" && asked && (
         <section aria-live="polite" aria-label="Try-out results">
+          {asked.saved && (
+            <p className="saved">
+              Saved run from {when(asked.saved.recordedAt)}. Nothing was called just now.
+            </p>
+          )}
           <Board run={tryout.run} winner={result?.winner ?? null} backup={result?.backup ?? null} />
           {result && <Outcome winner={winner} backup={backup} accountProblem={result.accountProblem} ms={result.ms} />}
           {winner && takeout.run.state === "idle" && (
             <div className="takeout">
-              <button className="danger" onClick={() => void takeout.start({ ...asked, takenOut: winner.service, backup: backup?.service })}>
+              <button className="danger" onClick={() => (asked.saved ? takeout.play(asked.saved.takeout) : void takeout.start({ company: asked.company, website: asked.website, takenOut: winner.service, backup: backup?.service }))}>
                 Take out {winner.name}
               </button>
               <p>Switch off the winner and see if the job still gets done.</p>
@@ -89,13 +101,13 @@ export function Merit() {
 
       {takeout.run.state !== "idle" && winner && asked && (
         <section className="second" aria-live="polite" aria-label="After taking out the winner">
-          <h2>You took out {winner.name}. Same job, new search.</h2>
+          <h2>{asked.saved ? <>{winner.name} was taken out. Same job, new search.</> : <>You took out {winner.name}. Same job, new search.</>}</h2>
           <Board run={takeout.run} winner={takeout.run.result?.winner ?? null} backup={null} />
           {takeout.run.result && <Recovery run={takeout.run} removed={winner} company={asked.company} />}
         </section>
       )}
 
-      {winner && asked && <TakeIt key={`${asked.company} ${winner.service} ${winner.ms}`} company={asked.company} website={asked.website} winner={winner} backup={backup} />}
+      {winner && asked && <TakeIt key={`${asked.company} ${winner.service} ${winner.ms}`} company={asked.company} website={asked.website} winner={winner} backup={backup} testedAt={asked.saved?.recordedAt} />}
 
       {result && <Receipt tryout={tryout.run} takeout={takeout.run} />}
     </main>
@@ -162,7 +174,7 @@ function Outcome({ winner, backup, accountProblem, ms }: { winner?: Attempt; bac
 function Recovery({ run, removed, company }: { run: Run; removed: Attempt; company: string }) {
   const saved = run.attempts.find((a) => a.service === run.result?.winner);
   return saved ? (
-    <p className="outcome"><strong>{saved.name}</strong> stepped in and found {company} at <strong>{saved.answer}</strong>, {seconds(run.result!.ms)} after you took out {removed.name}.</p>
+    <p className="outcome"><strong>{saved.name}</strong> stepped in and found {company} at <strong>{saved.answer}</strong>, {seconds(run.result!.ms)} after {removed.name} was taken out.</p>
   ) : (
     <p className="outcome">No other service got it right, so Merit stopped instead of guessing.</p>
   );
@@ -173,7 +185,7 @@ function Receipt({ tryout, takeout }: { tryout: Run; takeout: Run }) {
     <details className="receipt">
       <summary>Receipt: every search and call that was made</summary>
       <Calls title="Try-out" run={tryout} />
-      {takeout.search && <Calls title="After the takeout (you caused this failure)" run={takeout} />}
+      {takeout.search && <Calls title="After the takeout (a failure caused on purpose)" run={takeout} />}
     </details>
   );
 }

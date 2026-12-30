@@ -3,13 +3,6 @@ import { hostOf } from "./grade";
 import { ProduckError } from "./produck";
 import type { RunEvent } from "./types";
 
-/** Live runs spend credits and have no usage cap yet, so they stay off in production. */
-export function closedInProduction(): Response | null {
-  return process.env.NODE_ENV === "production"
-    ? Response.json({ error: "Live runs are not open to the public yet." }, { status: 503 })
-    : null;
-}
-
 export async function readJob(request: Request) {
   const input = await request.json().catch(() => null);
   const company = typeof input?.company === "string" ? input.company.trim() : "";
