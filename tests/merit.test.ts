@@ -253,9 +253,15 @@ describe("a service that reads pages", () => {
   it("doesn't tire a page service with questions it already failed", async () => {
     const asked: string[] = [];
     const two: Service = { ...pages, asks: [pages.asks[0]!, { ...pages.asks[0]!, template: { route_id: "pages:get:/short/{title}", path_params: { title: "{input_}" } } }] };
+    two.asks[0] = { ...two.asks[0]!, template: { route_id: "pages:get:/html/{title}", path_params: { title: "{input_}" } } };
     const merit = new Merit({ ports: { find: async (job) => (job.purpose === "answer" ? [two] : []), ask: async (ask, input) => { asked.push(`${ask.template.route_id} ${input}`); return understand(ok({ facts: { Kind: "Firm" } }), 1); } } });
     expect((await merit.examineColumn(firms, 1)).winner).toBeNull();
-    expect(asked).toEqual(["pages:get:/{title} Spotify", "pages:get:/{title} Canva"]);
+    expect(asked).toEqual(["pages:get:/html/{title} Spotify", "pages:get:/html/{title} Canva"]);
+  });
+  it("still reads the whole page when only the short one failed", async () => {
+    const way = (path: string) => ({ ...pages.asks[0]!, template: { route_id: `pages:get:/${path}/{title}`, path_params: { title: "{input_}" } } });
+    const merit = new Merit({ ports: { find: async (job) => (job.purpose === "answer" ? [{ ...pages, asks: [way("short"), way("html")] }] : []), ask: async (ask, input) => understand(ask.template.route_id.includes("html") ? read(input) : ok({ title: input }), 1) } });
+    expect((await merit.examineColumn(firms, 1)).winner?.ask.template.route_id).toBe("pages:get:/html/{title}");
   });
   it("shows an answer before the second opinion is in", async () => {
     let open = () => {};

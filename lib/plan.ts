@@ -9,6 +9,8 @@ export const SLOT = "{input}";
 export const SLOT_JOINED = "{input_}";
 /** The parameter that holds a page's title, or null when this route doesn't look up pages. */
 export const pageSlot = (template: Template): string | null => Object.entries(template.path_params ?? {}).find(([, v]) => v === SLOT_JOINED)?.[0] ?? null;
+/** A whole page holds more than its summary. "html" is the name of the format, not of a service. */
+export const isWhole = (routeId: string): boolean => /\bhtml\b/.test(routeId);
 export const isPage = (template: Template): boolean => pageSlot(template) !== null;
 
 /** "filter[entity.legalName]" -> ["filter", "entity", "legal", "name"] */

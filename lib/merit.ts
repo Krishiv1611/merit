@@ -5,7 +5,7 @@
  */
 import { askPlace, learnPlace, pageOf, samePlaceName, severalMeanings } from "./evidence";
 import { describeRule, examine, leaves, read, type Exam, type Lesson, type Mark, type Rule } from "./learn";
-import { fillTemplate, isPage } from "./plan";
+import { fillTemplate, isPage, isWhole } from "./plan";
 import { onTopic, type Reply } from "./reply";
 import { knownRows, KNOWN_NEEDED, type Table } from "./table";
 import { Stopped } from "./stopped";
@@ -265,7 +265,7 @@ export class Merit {
       const rank = { passed: 3, unproven: 2, unavailable: 1, wrong: 0 };
       if (!best || rank[trial.verdict] > rank[best.verdict]) best = trial;
       // The whole page didn't have it, so its summary won't either. Page services tire quickly.
-      if (isPage(ask.template) && trial.verdict === "wrong" && lessons.some((l) => leaves(l.body).next().value)) break;
+      if (isPage(ask.template) && isWhole(ask.template.route_id) && trial.verdict === "wrong" && lessons.some((l) => leaves(l.body).next().value)) break;
     }
     return { trial: best!, pass: null, busy, held };
   }

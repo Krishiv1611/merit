@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac, hkdfSync, timingSafeEqual } from "node:crypto";
 import { CONFIRM_SEARCHES, searchesFor } from "@/lib/merit";
 import { READ_PAGE, SEND_PAGE } from "@/lib/page";
-import { fillTemplate, pageSlot, planFor, type Param, type Template } from "@/lib/plan";
+import { fillTemplate, isWhole, pageSlot, planFor, type Param, type Template } from "@/lib/plan";
 import { understand, type Raw, type Reply } from "@/lib/reply";
 import type { Ask, ColumnResult, FindJob, Passed, Service } from "@/lib/types";
 import { runOnProduck } from "./produck";
@@ -63,7 +63,7 @@ export async function findServices(job: FindJob, key?: string): Promise<Service[
     if (offer.n === 0 && job.purpose === "answer") service.fits = true;
     services.set(offer.id, service);
     // A whole page holds more than its summary, so it is asked first for answers.
-    const whole = (id: string) => Number(job.purpose === "answer" && /\bhtml\b/.test(id));
+    const whole = (id: string) => Number(job.purpose === "answer" && isWhole(id));
     for (const route of offer.routes.toSorted((a, b) => whole(b.id) - whole(a.id))) {
       if (service.asks.length >= 3 || service.asks.some((a) => a.template.route_id === route.id)) continue;
       const template = planFor({ id: route.id, method: route.method, params: route.fields }, job.column, job.inputs, job.purpose === "answer");
