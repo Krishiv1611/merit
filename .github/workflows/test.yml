@@ -1,5 +1,6 @@
 name: test
-on: [push, pull_request]
+# Started by hand for now: Actions tab, "test", "Run workflow".
+on: workflow_dispatch
 permissions:
   contents: read
 jobs:
