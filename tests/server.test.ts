@@ -72,6 +72,18 @@ it("keeps the route that fits, even when it is offered third", async () => {
   expect(found!.asks.map((a) => a.template)).toEqual([{ route_id: "m:get:/currency/{code}", path_params: { code: "{input}" } }]);
 });
 
+it("knows who was found for the question itself, and reads whole pages first", async () => {
+  const title = [{ name: "title", in: "path", required: true, description: "Use underscores instead of spaces.", schema: { type: "string" } }];
+  const produck = {
+    search: async (phrase: string, o: { provider?: string }) => (o.provider ? { candidates: ["/summary/{title}", "/html/{title}"].map((path) => ({ routeId: `${o.provider}:get:${path}`, method: "GET", path, auth_status: "public" })) } : { providers: [phrase.includes("encyclopedia") ? { id: "wide", name: "Wide" } : { id: "exact", name: "Exact" }] }),
+    getRoute: async () => ({ schema: { parameters: title } }),
+  };
+  vi.stubGlobal("fetch", vi.fn(async (_: string, init: RequestInit) => Response.json({ result: { structuredContent: { result: await new Function("produck", `return (${JSON.parse(String(init.body)).params.arguments.code})()`)(produck) } } })));
+  const found = await findServices({ purpose: "answer", column: "Name", from: "Company", inputs: ["Shopify"] });
+  expect(found.map((s) => [s.id, !!s.fits])).toEqual(expect.arrayContaining([["exact", true], ["wide", false]]));
+  expect(found.find((s) => s.id === "wide")!.asks.map((a) => a.template.route_id)).toEqual(["wide:get:/html/{title}", "wide:get:/summary/{title}"]);
+});
+
 describe("free pages", () => {
   const page = () => signAsk({ service: "pages", name: "Pages", paid: false, template: { route_id: "pages:get:/page/html/{title}", path_params: { title: "{input_}" } } });
   const html = (first: string) => `<html><title>T</title><table><tr><th>Headquarters</th><td>Cupertino, California</td></tr></table><p>${first}</p></html>`;

@@ -15,6 +15,8 @@ export type Rule = {
   year?: true;
   /** The user's answers have no digits, so a part with digits, such as a street, is no answer. */
   words?: true;
+  /** The user's answers never repeat the question, so a reply that does is no answer. */
+  fresh?: true;
 };
 export type Lesson = { input: string; known: string; also?: string[]; body: unknown };
 export type Found = { value: string; context: string };
@@ -79,7 +81,7 @@ export function readRule(rule: Rule, body: unknown, input: string): Found | null
   if (isShrug(text)) return null;
   const pick = (v: string, context: string): Found | null => {
     const value = rule.year ? (YEAR.exec(v)?.[0] ?? "") : (rule.first ? beforeComma(v) : v).trim();
-    return value && !(rule.words && /\d/.test(value)) ? { value, context } : null;
+    return value && !(rule.words && /\d/.test(value)) && !(rule.fresh && plain(value) === plain(input)) ? { value, context } : null;
   };
   if (!rule.label) return pick(text, text);
   for (const line of text.split("\n")) {
@@ -139,7 +141,7 @@ function learnFrom(lessons: Lesson[]): Rule[] | null {
   const answers = lessons.flatMap((l) => [l.known, ...(l.also ?? [])]);
   const text = answers.every((k) => kindOf(k) === "text");
   // The user writes "Kyoto", never "Kyoto, Japan" or "11-1 Kamitoba", so an answer is cut to match, or is none.
-  const form = { ...(text && answers.every((k) => !k.includes(",")) && { first: true as const }), ...(text && answers.every((k) => !/\d/.test(k)) && { words: true as const }) };
+  const form = { ...(text && answers.every((k) => !k.includes(",")) && { first: true as const }), ...(text && answers.every((k) => !/\d/.test(k)) && { words: true as const }), ...(lessons.every((l) => plain(l.input) !== plain(l.known)) && { fresh: true as const }) };
   for (let j = 1; j < lessons.length; j++) {
     for (let i = 0; i < j; i++) {
       const taught = plain(lessons[i]!.known) !== plain(lessons[j]!.known) ? teach(lessons[i]!, lessons[j]!) : null;

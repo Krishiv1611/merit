@@ -79,6 +79,12 @@ describe("rules and checks", () => {
     expect(exam.verdict).toBe("passed");
     expect(read(exam.rules, { facts: { F: "2 July 1981; 45 years ago in Pune" } }, "D")?.value).toBe("1981");
   });
+  it("never takes the question itself for the answer", () => {
+    const exam = examine([fact("USD", "United States Dollar", "United States dollar"), fact("EUR", "Euro", "Euro"), fact("JPY", "Japanese Yen", "Japanese yen")]);
+    expect(read(exam.rules, { facts: { F: "INR" } }, "INR")).toBeNull();
+    const same = examine([fact("Rome", "Rome", "Rome"), fact("Oslo", "Oslo", "Oslo"), fact("Lima", "Lima", "Lima")]);
+    expect(read(same.rules, { facts: { F: "Quito" } }, "Quito")?.value).toBe("Quito");
+  });
   it("takes a street for no answer when the user's own answers have no digits", () => {
     const exam = examine([fact("A", "Stockholm", "Stockholm, Sweden"), fact("B", "Sydney", "Sydney, Australia"), fact("C", "Ottawa", "Ottawa, Ontario, Canada")]);
     expect(read(exam.rules, { facts: { F: "11–1 Kamitoba Hokodatecho, Kyoto, Japan" } }, "Nintendo")).toBeNull();

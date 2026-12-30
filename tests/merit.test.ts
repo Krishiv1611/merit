@@ -250,6 +250,20 @@ describe("a service that reads pages", () => {
       vi.useRealTimers();
     }
   });
+  it("takes a page of meanings for no answer", async () => {
+    const merit = on(async (_, input) => understand(input.startsWith("Apple") ? ok({ type: "disambiguation", facts: { Headquarters: "Apple" } }) : read(input), 1));
+    expect(await merit.fillCell(firms, 1, "Apple", await merit.examineColumn(firms, 1))).toMatchObject({ value: "", state: "blank", why: "Pages lists several things called “Apple”." });
+  });
+  it("says a service was busy, not wrong, when one of its routes couldn't be asked", async () => {
+    const two: Service = { ...pages, asks: [pages.asks[0]!, { ...pages.asks[0]!, template: { route_id: "pages:get:/full/{title}", path_params: { title: "{input_}" } } }] };
+    const merit = new Merit({ retryWaitMs: 0, ports: { find: async (job) => (job.purpose === "answer" ? [two] : []), ask: async (ask) => understand(ask.template.route_id.includes("full") ? { status: 500 } : ok({ title: "x" }), 1) } });
+    expect((await merit.examineColumn(firms, 1)).trials[0]).toMatchObject({ verdict: "unavailable", why: "Pages answered 500." });
+  });
+  it("prefers a service found for the question itself over a general one", async () => {
+    const general = { ...service("fast") }, exact = { ...service("exact"), fits: true };
+    const merit = new Merit({ ports: { find: async (job) => (job.purpose === "answer" ? [general, exact] : []), ask: async (ask, input) => understand(good(input), ask.service === "fast" ? 1 : 900) } });
+    expect(await merit.examineColumn(table, 1)).toMatchObject({ winner: { ask: { service: "exact" } }, backup: { ask: { service: "fast" } } });
+  });
   it("doesn't wait for a service that asks for hours", async () => {
     let asked = 0;
     const merit = on(async () => { asked++; return understand({ status: 429, wait: 28_477 }, 1); });

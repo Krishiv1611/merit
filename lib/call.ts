@@ -22,6 +22,7 @@ export function callFor({ ask, rules, want, of, gives }: Passed): string {
     if (${js(gives)} === "number") { const m = /^[^\d\s.,-]{0,3}\s?(-?\d[\d,]*(?:\.\d+)?)\s?(?:%|[A-Za-z]{3})?$/.exec(v.trim()); if (!m) return null; const n = Number(m[1].replaceAll(",", "")); return String(Math.abs(n) >= 1 ? Math.round(n * 100) / 100 : n); }
     return v.length <= 80 && !shrug.test(v.trim()) ? v : null;
   };
+  const plain = (v) => String(v).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   const read = (rule, body, name) => {
     let at = body;
     for (const key of rule.path) {
@@ -34,14 +35,13 @@ export function callFor({ ask, rules, want, of, gives }: Passed): string {
     if (rule.year) text = (/\b(1[5-9]\d\d|20\d\d|2100)\b/.exec(text) || [""])[0];
     else if (rule.first) text = text.split(",")[0];
     text = text.trim();
-    return text && !shrug.test(text) && !(rule.words && /\d/.test(text)) ? text : null;
+    return text && !shrug.test(text) && !(rule.words && /\d/.test(text)) && !(rule.fresh && plain(text) === plain(name)) ? text : null;
   };
-  const plain = (v) => String(v).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   // A search can answer from pages about something else, so one of them has to name the thing.
   const names = (v, name) => typeof v === "string" ? plain(v).includes(plain(name)) : !!v && typeof v === "object" && Object.entries(v).some(([k, x]) => !/^(query|request|input|answer)$/i.test(k) && names(x, name));
   const ask = async (name) => {
     const r = await send(produck, fill(template, name), slot, name, readPage).catch(() => ({}));
-    if (r.error || r.status !== 200 || r.body_truncated || !r.body || typeof r.body !== "object") return null;
+    if (r.error || r.status !== 200 || r.body_truncated || !r.body || typeof r.body !== "object" || (slot && r.body.type === "disambiguation")) return null;
     if (template.body && !names(r.body, name)) return null;
     for (const rule of rules) { const text = read(rule, r.body, name); if (text) return tidy(text); }
     return null;

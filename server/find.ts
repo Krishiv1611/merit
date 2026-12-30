@@ -8,7 +8,7 @@ import type { Ask, ColumnResult, FindJob, Passed, Service } from "@/lib/types";
 import { runOnProduck } from "./produck";
 
 /** What Produck tells us about a route, trimmed inside Produck so only this travels. */
-type Offer = { id: string; name: string; usable: number; routes: { id: string; method: string; auth: string; fields: Param[] }[] };
+type Offer = { n: number; id: string; name: string; usable: number; routes: { id: string; method: string; auth: string; fields: Param[] }[] };
 
 /**
  * Runs inside Produck's `search` tool. Collects the services offered for each
@@ -59,9 +59,12 @@ export async function findServices(job: FindJob, key?: string): Promise<Service[
   const offers = await runOnProduck<Offer[]>("search", FIND.replace("PHRASES", () => JSON.stringify(phrases)), key);
   const services = new Map<string, Service>();
   for (const offer of offers) {
-    const service = services.get(offer.id) ?? { id: offer.id, name: offer.name, asks: [] };
+    const service: Service = services.get(offer.id) ?? { id: offer.id, name: offer.name, asks: [] };
+    if (offer.n === 0 && job.purpose === "answer") service.fits = true;
     services.set(offer.id, service);
-    for (const route of offer.routes) {
+    // A whole page holds more than its summary, so it is asked first.
+    const whole = (id: string) => Number(/\bhtml\b/.test(id));
+    for (const route of offer.routes.toSorted((a, b) => whole(b.id) - whole(a.id))) {
       if (service.asks.length >= 3 || service.asks.some((a) => a.template.route_id === route.id)) continue;
       const template = planFor({ id: route.id, method: route.method, params: route.fields }, job.column, job.inputs, job.purpose === "answer");
       if (!template) continue;

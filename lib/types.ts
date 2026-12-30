@@ -6,7 +6,7 @@ import type { Kind } from "./value";
 
 /** One way to ask one service. The server signs it, so only routes it planned itself can be called. */
 export type Ask = { service: string; name: string; paid: boolean; template: Template; sig: string };
-export type Service = { id: string; name: string; asks: Ask[]; passedOver?: string };
+export type Service = { id: string; name: string; asks: Ask[]; passedOver?: string; /** Found for the question itself, not by a general search. */ fits?: boolean };
 export type FindJob = { purpose: "answer" | "confirm"; column: string; from: string; inputs: string[] };
 
 /** The two things the outside world does for us. The app, the agent endpoint and the tests each supply their own. */

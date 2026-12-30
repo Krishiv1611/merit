@@ -16,6 +16,7 @@ it("lets the parts of a fuller place name sit apart, but wants all of them", () 
   expect(onTopic(page("San Mateo is a city in San Mateo County, California"), "San Mateo, California")).toBe(true);
   expect(onTopic(page("San Mateo is a town in Rizal"), "San Mateo, California")).toBe(false);
 });
+it("waits a little when a service says slow down but not for how long", () => expect(understand({ status: 429 }, 1)).toMatchObject({ ok: false, wait: 5 }));
 it.each<[string, Raw | null, boolean]>([
   ["no reply at all", null, true],
   ["an error part-way", { error: "took too long" }, true],

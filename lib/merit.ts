@@ -147,7 +147,9 @@ export class Merit {
   /** An answer to a question put in words counts only when something in the reply names the thing asked about. */
   async #answer(ask: Ask, input: string, patient = true): Promise<Reply> {
     const reply = await this.#ask(ask, input, patient);
-    if (!reply.ok || !ask.template.body || onTopic(reply.body, input)) return reply;
+    if (!reply.ok) return reply;
+    if (isPage(ask.template) && severalMeanings(reply.body)) return { ...reply, body: { type: "disambiguation" }, note: `lists several things called “${input}”` };
+    if (!ask.template.body || onTopic(reply.body, input)) return reply;
     return { ok: true, body: {}, note: `found no page that mentions “${input}”`, ms: reply.ms };
   }
 
@@ -208,8 +210,9 @@ export class Merit {
     const bonus = () => sitPaid().catch(() => this.#o.signal?.throwIfAborted());
     const behind = !!later && passed.length === 1 && paid.length > 0;
     if (!behind) await (passed.length ? bonus() : sitPaid());
-    // Everyone here got every row right. Prefer services that cost nothing, then the faster one.
-    passed.sort((a, b) => Number(a.ask.paid) - Number(b.ask.paid) || a.ms - b.ms);
+    // Everyone here got every row right. Prefer services that cost nothing, then one found for this very question, then the faster one.
+    const fits = new Set(services.filter((s) => s.fits).map((s) => s.id));
+    passed.sort((a, b) => Number(a.ask.paid) - Number(b.ask.paid) || Number(fits.has(b.ask.service)) - Number(fits.has(a.ask.service)) || a.ms - b.ms);
     if (!passed.length) {
       const near = trials.find((t) => t.verdict === "unproven");
       const suspect = suspectRow(trials);
@@ -257,7 +260,8 @@ export class Merit {
       // Going down half way is not a wrong answer.
       if (down && trial.verdict !== "passed") Object.assign(trial, { verdict: "unavailable", why: down });
       if (exam?.verdict === "passed") return { trial, pass: { ask, rules: exam.rules, proven: exam.proven, ms, want, of: kind, gives: kindOf(rows[0]!.known) }, busy, held };
-      const rank = { passed: 3, unproven: 2, wrong: 1, unavailable: 0 };
+      // A route that couldn't be asked might have been the right one, so the service isn't called wrong.
+      const rank = { passed: 3, unproven: 2, unavailable: 1, wrong: 0 };
       if (!best || rank[trial.verdict] > rank[best.verdict]) best = trial;
     }
     return { trial: best!, pass: null, busy, held };
