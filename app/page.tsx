@@ -1,3 +1,5 @@
+import { Merit } from "@/components/Merit";
+
 export default function Home() {
-  return <main>Merit</main>;
+  return <Merit />;
 }

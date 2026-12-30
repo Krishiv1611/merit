@@ -1,29 +1,20 @@
 import "server-only";
-import { gradeWebsite, type CallResult, type Grade } from "./grade";
+import { gradeWebsite, type CallResult } from "./grade";
 import { runOnProduck } from "./produck";
 import { WEBSITE_ADAPTERS } from "./registry";
+import type { Attempt, Candidate, RunEvent } from "./types";
 
 const SEARCHES = ["find a company's official website", "look up a company's website by name", "search the web"];
 const MAX_SERVICES = 3;
+/** Several calls at once can trigger out_of_credits, so only two run together. */
 const BATCH_SIZE = 2;
 
-export type Candidate = { id: string; name: string; category: string; routes: string[]; outcome: "tries_out" | "needs_account" | "not_for_this_job" | "bench" };
-export type Attempt = Grade & { service: string; routeId: string; ms: number; attempts: number };
-export type Tryout = {
-  searches: string[];
-  candidates: Candidate[];
-  attempts: Attempt[];
-  winner: string | null;
-  backup: string | null;
-  accountProblem: boolean;
-  ms: number;
-};
-
-type Found = { id: string; name: string; category: string; routes: string[] };
+type Found = Omit<Candidate, "outcome">;
 type Timed = { result: CallResult; ms: number };
+type Job = { company: string; expected: string };
 
 /** Asks Produck who can do the job, then keeps only services that are usable and that we can grade. */
-async function openCall(): Promise<Candidate[]> {
+async function openCall(takenOut?: string): Promise<Candidate[]> {
   const found = await runOnProduck<Found[]>(
     "search",
     `async () => {
@@ -41,7 +32,8 @@ async function openCall(): Promise<Candidate[]> {
     }`,
   );
   let trying = 0;
-  return found.map((f) => {
+  return found.map((f): Candidate => {
+    if (f.id === takenOut) return { ...f, outcome: "taken_out" };
     if (f.routes.length === 0) return { ...f, outcome: "needs_account" };
     const adapter = WEBSITE_ADAPTERS[f.id];
     if (!adapter || !f.routes.includes(adapter.routeId)) return { ...f, outcome: "not_for_this_job" };
@@ -49,8 +41,8 @@ async function openCall(): Promise<Candidate[]> {
   });
 }
 
-async function callServices(ids: string[], company: string): Promise<Timed[]> {
-  const calls = ids.map((id) => ({ route_id: WEBSITE_ADAPTERS[id]!.routeId, ...WEBSITE_ADAPTERS[id]!.args(company) }));
+async function callServices(services: Candidate[], company: string): Promise<Timed[]> {
+  const calls = services.map(({ id }) => ({ route_id: WEBSITE_ADAPTERS[id]!.routeId, ...WEBSITE_ADAPTERS[id]!.args(company) }));
   return runOnProduck<Timed[]>(
     "execute",
     `async () => Promise.all(${JSON.stringify(calls)}.map(async (call) => {
@@ -61,40 +53,77 @@ async function callServices(ids: string[], company: string): Promise<Timed[]> {
   );
 }
 
-/** Makes services prove they can find a company's website, using an answer the user already knows. */
-export async function runWebsiteTryout(company: string, expected: string): Promise<Tryout> {
-  const started = Date.now();
-  const candidates = await openCall();
-  const ids = candidates.filter((c) => c.outcome === "tries_out").map((c) => c.id);
-  const grade = (id: string, t: Timed, attempts: number): Attempt => ({
-    service: id,
-    routeId: WEBSITE_ADAPTERS[id]!.routeId,
-    ms: t.ms,
-    attempts,
-    ...gradeWebsite(t.result, WEBSITE_ADAPTERS[id]!.extract, expected),
-  });
+function toAttempt(service: Candidate, timed: Timed, tries: number, job: Job): Attempt {
+  const adapter = WEBSITE_ADAPTERS[service.id]!;
+  return {
+    service: service.id,
+    name: service.name,
+    routeId: adapter.routeId,
+    request: adapter.args(job.company),
+    status: timed.result.error ?? timed.result.status ?? "none",
+    ms: timed.ms,
+    tries,
+    ...gradeWebsite(timed.result, adapter.extract, job.expected),
+  };
+}
 
-  const attempts: Attempt[] = [];
-  for (let i = 0; i < ids.length; i += BATCH_SIZE) {
-    const batch = ids.slice(i, i + BATCH_SIZE);
-    const results = await callServices(batch, company);
-    batch.forEach((id, n) => attempts.push(grade(id, results[n]!, 1)));
-  }
-  // One slower retry, alone, for services that were down rather than wrong.
-  for (const [n, attempt] of attempts.entries()) {
-    if (attempt.verdict !== "unavailable") continue;
-    const [again] = await callServices([attempt.service], company);
-    attempts[n] = grade(attempt.service, again!, 2);
-  }
+/** One slower retry, alone, for a service that was down. Wrong answers are never retried. */
+async function retryIfDown(service: Candidate, attempt: Attempt, job: Job): Promise<Attempt> {
+  if (attempt.verdict !== "unavailable") return attempt;
+  const [again] = await callServices([service], job.company);
+  return toAttempt(service, again!, 2, job);
+}
 
+export function finish(attempts: Attempt[], started: number): RunEvent {
   const passed = attempts.filter((a) => a.verdict === "right").sort((a, b) => a.ms - b.ms);
   return {
-    searches: SEARCHES,
-    candidates,
-    attempts,
+    type: "done",
     winner: passed[0]?.service ?? null,
     backup: passed[1]?.service ?? null,
     accountProblem: attempts.filter((a) => a.reason === "out_of_credits").length > 1,
     ms: Date.now() - started,
   };
+}
+
+/** Makes services prove they can find a company's website, using an answer the user already knows. */
+export async function* runTryout(job: Job): AsyncGenerator<RunEvent> {
+  const started = Date.now();
+  const candidates = await openCall();
+  yield { type: "search", searches: SEARCHES, candidates, ms: Date.now() - started };
+
+  const services = candidates.filter((c) => c.outcome === "tries_out");
+  const attempts: Attempt[] = [];
+  for (let i = 0; i < services.length; i += BATCH_SIZE) {
+    const batch = services.slice(i, i + BATCH_SIZE);
+    const results = await callServices(batch, job.company);
+    for (const [n, service] of batch.entries()) {
+      const attempt = await retryIfDown(service, toAttempt(service, results[n]!, 1, job), job);
+      attempts.push(attempt);
+      yield { type: "attempt", attempt };
+    }
+  }
+  yield finish(attempts, started);
+}
+
+/**
+ * The user switched off one service on purpose. Searches again, then asks the
+ * remaining services one at a time, the tested backup first, until one is right.
+ */
+export async function* runTakeout(job: Job & { takenOut: string; backup: string | null }): AsyncGenerator<RunEvent> {
+  const started = Date.now();
+  const candidates = await openCall(job.takenOut);
+  yield { type: "search", searches: SEARCHES, candidates, ms: Date.now() - started };
+
+  const services = candidates
+    .filter((c) => c.outcome === "tries_out")
+    .sort((a, b) => Number(b.id === job.backup) - Number(a.id === job.backup));
+  const attempts: Attempt[] = [];
+  for (const service of services) {
+    const [first] = await callServices([service], job.company);
+    const attempt = await retryIfDown(service, toAttempt(service, first!, 1, job), job);
+    attempts.push(attempt);
+    yield { type: "attempt", attempt };
+    if (attempt.verdict === "right") break;
+  }
+  yield finish(attempts, started);
 }
