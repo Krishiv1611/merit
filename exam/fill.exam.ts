@@ -18,7 +18,7 @@ if (process.env.OPENING) it("records the opening table", () => recordOpening(sav
 else for (const list of LISTS.filter((l) => !only || l.id === only)) {
   it(`fills ${list.id}`, async () => {
     const { ports, counts } = savedPorts(here(`./replies-${list.id}.json`));
-    const merit = new Merit({ ports, log: (l) => { if (!l.ok) console.log("   log:", l.service ?? "", l.what.slice(0, 80), "-", l.note); } });
+    const merit = new Merit({ ports, freeOnly: process.env.FREE === "1", log: (l) => { if (!l.ok) console.log("   log:", l.service ?? "", l.what.slice(0, 80), "-", l.note); } });
     const table: Table = { columns: list.columns, also: list.also, rows: [...list.known, ...list.hidden.map((r) => [String(r[0]), ...list.columns.slice(1).map(() => "")])] };
     const known: Table = structuredClone(table);
     const cells: (Cell | null)[][] = list.hidden.map(() => list.columns.map(() => null));

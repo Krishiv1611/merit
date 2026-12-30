@@ -1,4 +1,4 @@
-/** Records the table shown when the app opens. Real services, saved once with its date. Run: OPENING=1 pnpm exam --live */
+/** Records the table shown when the app opens. Real services, saved once with its date. Free services only. Run: FREE=1 OPENING=1 pnpm exam --live */
 import { writeFileSync } from "node:fs";
 import { Merit, settleRow } from "@/lib/merit";
 import type { Table } from "@/lib/table";
@@ -6,21 +6,20 @@ import type { Cell, ColumnResult } from "@/lib/types";
 import type { savedPorts } from "./ports";
 
 export const OPENING: Table = {
-  columns: [{ name: "Company", from: 0 }, { name: "Official website", from: 0 }, { name: "Headquarters city", from: 0 }, { name: "Country", from: 2 }],
+  columns: [{ name: "City", from: 0 }, { name: "Country", from: 0 }, { name: "Time zone", from: 0 }],
   rows: [
-    ["Postman", "postman.com", "San Francisco", "United States"],
-    ["Canva", "canva.com", "Sydney", "Australia"],
-    ["Safaricom", "safaricom.co.ke", "Nairobi", "Kenya"],
-    ["Zerodha", "", "", ""],
-    ["Freshworks", "", "", ""],
-    ["Spotify", "", "", ""],
-    ["Nintendo", "", "", ""],
+    ["Jaipur", "India", "Asia/Kolkata"],
+    ["Osaka", "Japan", "Asia/Tokyo"],
+    ["Lyon", "France", "Europe/Paris"],
+    ["Nairobi", "", ""],
+    ["Quito", "", ""],
+    ["Perth", "", ""],
+    ["Kochi", "", ""],
   ],
-  also: { "1:2": ["Surry Hills"] },
 };
 
 export async function recordOpening({ ports, counts }: ReturnType<typeof savedPorts>, file: string) {
-  const merit = new Merit({ ports });
+  const merit = new Merit({ ports, freeOnly: true });
   const table = OPENING;
   const results: (ColumnResult | null)[] = [null];
   const cells: (Cell | null)[][] = table.rows.map(() => table.columns.map(() => null));

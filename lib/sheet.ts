@@ -51,6 +51,8 @@ export class Sheet {
   #listeners = new Set<() => void>();
   /** What each column's result was based on. A change means the exam must be taken again. */
   #basis: string[] = [];
+  /** Services that cost credits are asked only on the visitor's own key. */
+  #freeOnly = true;
   /** Backups still being tested while cells already fill. */
   #backups: Promise<void>[] = [];
 
@@ -78,7 +80,7 @@ export class Sheet {
     this.#stop.abort();
     this.#stop = new AbortController();
     const { signal } = this.#stop;
-    this.#merit = new Merit({ ports: this.#ports, signal, log: (line) => !signal.aborted && this.#set({ log: [...this.state.log, line].slice(-400) }) });
+    this.#merit = new Merit({ ports: this.#ports, signal, freeOnly: this.#freeOnly, log: (line) => !signal.aborted && this.#set({ log: [...this.state.log, line].slice(-400) }) });
   }
 
   /** What a cell shows: the user's own answer, or the one Merit found. */
@@ -87,6 +89,12 @@ export class Sheet {
   }
   values(): string[][] {
     return [this.state.table.columns.map((c) => c.name), ...this.state.table.rows.map((row, r) => row.map((_, c) => this.value(r, c))).filter((row) => row.some(Boolean))];
+  }
+
+  usePaid(on: boolean) {
+    if (this.#freeOnly !== on) return;
+    this.#freeOnly = !on;
+    this.stop();
   }
 
   load(table: Table) {
@@ -183,7 +191,7 @@ export class Sheet {
   async #resultFor(c: number, signal: AbortSignal): Promise<ColumnResult> {
     const basis = this.#basisOf(c);
     const old = this.state.results[c];
-    if (old?.winner && this.#basis[c] === basis) return old;
+    if (old?.winner && this.#basis[c] === basis && !(this.#freeOnly && old.winner.ask.paid)) return old;
     this.#column("results", c, null);
     this.#column("trials", c, []);
     this.#column("stages", c, "finding");

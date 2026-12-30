@@ -17,7 +17,7 @@ const ports = (over: Partial<Ports> = {}): Ports => ({
   ...over,
 });
 const list = (): Table => ({ columns: [{ name: "Company", from: 0 }, { name: "City", from: 0 }, { name: "Country", from: 1 }], rows: [["A", "Jaipur", "India"], ["B", "Osaka", "Japan"], ["C", "Lyon", "France"], ["D", "", ""]] });
-const start = (over?: Partial<Ports>) => { const s = new Sheet(ports(over)); s.load(list()); return s; };
+const start = (over?: Partial<Ports>) => { const s = new Sheet(ports(over)); s.usePaid(true); s.load(list()); return s; };
 
 describe("Sheet", () => {
   it("fills a column and then the column fed by it", async () => {
@@ -59,6 +59,22 @@ describe("Sheet", () => {
     s.bringBack(1);
     await expect.poll(() => s.state.running).toBe(false);
     expect(s.value(3, 1)).toBe("Nairobi");
+  });
+  it("asks paid services only once the visitor's own key is in use", async () => {
+    const one = (id: string, paid: boolean) => ({ id, name: id, asks: [{ service: id, name: id, paid, sig: "", template: { route_id: id, query: { q: "{input}" } } }] });
+    const paid: string[] = [];
+    const s = new Sheet({ find: async (job) => (job.purpose === "confirm" ? [] : [one("atlas", true)]), ask: async (ask, input) => { if (ask.paid) paid.push(input); return understand(world[ask.service]!(input), 1); } });
+    s.load({ columns: [{ name: "City", from: 0 }, { name: "Country", from: 0 }], rows: [["Jaipur", "India"], ["Osaka", "Japan"], ["Lyon", "France"], ["Nairobi", ""]] });
+    await s.run();
+    expect([s.value(3, 1), paid.length]).toEqual(["", 0]);
+    s.usePaid(true);
+    await s.run();
+    expect(s.value(3, 1)).toBe("Kenya");
+    s.usePaid(false);
+    const before = paid.length;
+    s.addRow("Quito");
+    await s.run();
+    expect([s.value(4, 1), paid.length]).toEqual(["", before]);
   });
   it("fills cells while a backup is still being tested, then shows the backup", async () => {
     let open = () => {};

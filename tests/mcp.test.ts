@@ -28,16 +28,17 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
-it("fills from a free service and makes no paid call while they are paused", async () => {
-  const sent = world([offer("geo", "public"), offer("rich", "instant")], { failures: 4 });
+it("fills from a free service and makes no paid call", async () => {
+  const sent = world([offer("geo", "public"), offer("rich", "instant")]);
   const { filled } = JSON.parse((await fill()).content[0].text);
   expect(filled).toMatchObject([{ row: "Quito", value: "Ecuador", service: "geo" }]);
   expect(sent.some((id) => id.startsWith("rich"))).toBe(false);
 });
 it("says why nothing came back when only paid services could answer", async () => {
-  world([offer("rich", "instant")], { failures: 4 });
+  const sent = world([offer("rich", "instant")]);
   const { services } = JSON.parse((await fill()).content[0].text);
-  expect(services[0].problem).toContain("Paid services are paused for now");
+  expect(services[0].problem).toBe("Only services that cost credits offer this. Use your own Produck key to try them.");
+  expect(sent).toEqual([]);
 });
 it("passes on a limit as an error an agent can read", async () => {
   world([offer("geo", "public")], { limit: "visitor" });

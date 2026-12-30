@@ -48,7 +48,7 @@ async function fillList(args: Args, request: Request): Promise<{ text: string; i
       throw new Error("Refused.");
     },
   };
-  const { cells, results, unfinished, problem } = await fillTable(table, ports, { deadlineMs: DEADLINE_MS });
+  const { cells, results, unfinished, problem } = await fillTable(table, ports, { deadlineMs: DEADLINE_MS, freeOnly: !key });
   // Nothing at all came back, so the reason is the answer.
   if (problem && !cells.flat().some((cell) => cell?.value)) throw new Error(problem);
   const services = results.flatMap((result, c) => (result ? [{ column: table.columns[c]!.name, service: result.winner?.ask.name ?? null, backup: result.backup?.ask.name ?? null, known_rows: knownRows(table, c).length, dropped: result.trials.filter((t) => t.verdict !== "passed").map((t) => `${t.name}: ${t.why}`), ...(result.why && { problem: result.why }) }] : []));

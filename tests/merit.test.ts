@@ -116,6 +116,25 @@ describe("examineColumn", () => {
     expect(await merit.examineColumn(table, 1)).toMatchObject({ winner: { ask: { service: "open" } }, backup: null });
     expect(calls.filter((c) => c.startsWith("rich"))).toHaveLength(1);
   });
+  it("makes no paid call at all when only free ones are wanted", async () => {
+    const asked: string[] = [];
+    const way = (id: string, paid: boolean, route = id) => ({ service: id, name: id, paid, sig: "", template: { route_id: route, query: { name: "{input}" } } });
+    const ports: Ports = {
+      find: async (job) => (job.purpose === "answer" ? [{ id: "mixed", name: "mixed", asks: [way("mixed", true, "mixed:paid"), way("mixed", false, "mixed:free")] }, { id: "rich", name: "rich", asks: [way("rich", true)] }] : [{ id: "check", name: "check", asks: [way("check", true)] }]),
+      ask: async (ask, input) => { asked.push(ask.template.route_id); expect(ask.paid).toBe(false); return understand(good(input), 1); },
+    };
+    const merit = new Merit({ ports, freeOnly: true });
+    const result = await merit.examineColumn(table, 1);
+    expect(result.winner?.ask.template.route_id).toBe("mixed:free");
+    expect(await merit.fillCell(table, 1, "Nairobi", result)).toMatchObject({ value: "Kenya", state: "unconfirmed" });
+    const saved = { ...result, winner: { ...result.winner!, ask: way("rich", true) }, backup: null };
+    expect(await merit.fillCell(table, 1, "Nairobi", saved)).toMatchObject({ value: "", state: "blank", why: "rich costs credits, so it needs your own Produck key." });
+    expect(new Set(asked)).toEqual(new Set(["mixed:free"]));
+  });
+  it("says so when only paid services offer the answer", async () => {
+    const only = new Merit({ freeOnly: true, ports: { find: async (job) => (job.purpose === "answer" ? [service("rich", true)] : []), ask: async () => { throw new Error("must not be called"); } } });
+    expect((await only.examineColumn(table, 1)).why).toBe("Only services that cost credits offer this. Use your own Produck key to try them.");
+  });
   it("keeps the confirming services with the result, free ones first", async () => {
     const { merit } = setup({ geo: good, rich: good, wiki }, { answer: ["geo"], confirm: ["rich", "wiki"], paid: ["rich"] });
     expect((await merit.examineColumn(table, 1)).confirm?.map((a) => a.service)).toEqual(["wiki", "rich"]);

@@ -3,7 +3,7 @@ import { pasteMessage, skillFile, skillName } from "../lib/export";
 import { fillTable } from "../lib/fill";
 import { fillTemplate } from "../lib/plan";
 import { understand, type Raw } from "../lib/reply";
-import opening from "../data/opening.json";
+import opening from "./fixtures/opening.json";
 import type { Table } from "../lib/table";
 import type { ColumnResult } from "../lib/types";
 

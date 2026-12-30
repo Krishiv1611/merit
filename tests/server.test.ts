@@ -113,6 +113,16 @@ describe("reusing replies", () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://counter.test");
     vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "token");
+    vi.stubEnv("SHARED_PAID", "1");
+  });
+  it("refuses a paid call on our own account, unless that was switched on", async () => {
+    vi.stubEnv("SHARED_PAID", "");
+    const { produck, sent } = world(answer);
+    expect(await send(paid())).toEqual({ ok: false, why: "needs your own Produck key", again: false, paused: true, ms: 0 });
+    expect(produck).not.toHaveBeenCalled();
+    expect(sent("EVAL")).toHaveLength(0);
+    expect(await send(paid(), { "x-produck-key": "made-up-key-1234" })).toMatchObject({ ok: true });
+    expect(await send(free())).toMatchObject({ ok: true });
   });
   it("answers the same paid question once a day without paying again", async () => {
     const { produck, sent } = world(answer);

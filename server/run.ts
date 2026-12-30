@@ -15,6 +15,8 @@ export async function askFor(request: Request, ask: Ask, input: string, key?: st
   if (key) return askService(ask, input, key);
   const kept = await recall(ask, input);
   if (kept) return kept;
+  // One bad run can freeze the whole account for a day, so paid calls on it have to be switched on.
+  if (ask.paid && process.env.SHARED_PAID !== "1") return { ok: false, why: "needs your own Produck key", again: false, paused: true, ms: 0 };
   if (ask.paid && (await paidPaused())) return { ok: false, why: "is paused, because several paid calls failed today", again: false, paused: true, ms: 0 };
   const refused = await overLimit(request, ask.paid ? "paid" : "free");
   if (refused) return refused;

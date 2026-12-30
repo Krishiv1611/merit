@@ -137,7 +137,7 @@ export function App({ opening }: { opening: Opening }) {
           {open.kind === "column" && <ColumnPanel sheet={sheet} state={state} c={open.c} />}
           {open.kind === "log" && <LogPanel log={state.log} />}
           {open.kind === "take" && <TakePanel state={state} onNote={setNote} />}
-          {open.kind === "key" && <KeyPanel has={hasKey} onKey={(key) => { ownKey.current = key; setHasKey(!!key); sheet.dismiss(); setOpen(null); setNote(key ? "Your key is on. It stays in this tab." : "Your key was removed."); }} />}
+          {open.kind === "key" && <KeyPanel has={hasKey} onKey={(key) => { ownKey.current = key; setHasKey(!!key); sheet.usePaid(!!key); sheet.dismiss(); setOpen(null); setNote(key ? "Your key is on. It stays in this tab." : "Your key was removed."); }} />}
         </Panel>
       )}
       {making && <NewList onClose={() => setMaking(false)} onMake={(t) => { sheet.load(t); setReady(null); setMaking(false); setOpen(null); }} />}

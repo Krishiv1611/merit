@@ -32,6 +32,7 @@ export function savedPorts(file: string) {
     ask: async (ask, input) => {
       const id = `ask ${JSON.stringify(ask.template)} ${input}`;
       if (!live && !(id in saved)) return { ok: false, why: "was down when this was recorded", again: false, ms: 0 };
+      if (ask.paid && process.env.FREE === "1") return { ok: false, why: "costs credits, so it needs your own Produck key", again: false, ms: 0 };
       if (ask.paid && !(id in saved) && recent().length >= MOST_FAILURES) return { ok: false, why: "is paused, because several paid calls failed today", again: false, paused: true, ms: 0 };
       const note = () => writeFileSync(failures, JSON.stringify([...recent(), Date.now()]));
       const call = async (): Promise<Reply> => {

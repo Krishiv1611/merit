@@ -1,0 +1,1142 @@
+{
+ "recordedAt": "2026-12-30T17:47:43.394Z",
+ "table": {
+  "columns": [
+   {
+    "name": "Company",
+    "from": 0
+   },
+   {
+    "name": "Official website",
+    "from": 0
+   },
+   {
+    "name": "Headquarters city",
+    "from": 0
+   },
+   {
+    "name": "Country",
+    "from": 2
+   }
+  ],
+  "rows": [
+   [
+    "Postman",
+    "postman.com",
+    "San Francisco",
+    "United States"
+   ],
+   [
+    "Canva",
+    "canva.com",
+    "Sydney",
+    "Australia"
+   ],
+   [
+    "Safaricom",
+    "safaricom.co.ke",
+    "Nairobi",
+    "Kenya"
+   ],
+   [
+    "Zerodha",
+    "",
+    "",
+    ""
+   ],
+   [
+    "Freshworks",
+    "",
+    "",
+    ""
+   ],
+   [
+    "Spotify",
+    "",
+    "",
+    ""
+   ],
+   [
+    "Nintendo",
+    "",
+    "",
+    ""
+   ]
+  ],
+  "also": {
+   "1:2": [
+    "Surry Hills"
+   ]
+  }
+ },
+ "results": [
+  null,
+  {
+   "searches": [
+    "Official website of a Company",
+    "search the web"
+   ],
+   "services": [
+    {
+     "id": "companyenrich",
+     "name": "CompanyEnrich",
+     "asks": [
+      {
+       "service": "companyenrich",
+       "name": "CompanyEnrich",
+       "paid": true,
+       "template": {
+        "route_id": "companyenrich:get:/v2/companies/autocomplete",
+        "query": {
+         "query": "{input}"
+        }
+       },
+       "sig": ""
+      }
+     ]
+    },
+    {
+     "id": "tavily",
+     "name": "Tavily",
+     "asks": [
+      {
+       "service": "tavily",
+       "name": "Tavily",
+       "paid": true,
+       "template": {
+        "route_id": "tavily:post:/search",
+        "body": {
+         "query": "{input} Official website"
+        }
+       },
+       "sig": ""
+      }
+     ]
+    },
+    {
+     "id": "apollo",
+     "name": "Apollo",
+     "asks": [],
+     "passedOver": "its form asks for something else"
+    },
+    {
+     "id": "spotify",
+     "name": "Spotify Web API",
+     "asks": [],
+     "passedOver": "needs an account for this"
+    },
+    {
+     "id": "finnhub",
+     "name": "Finnhub",
+     "asks": [],
+     "passedOver": "its form asks for something else"
+    },
+    {
+     "id": "firecrawl",
+     "name": "Firecrawl",
+     "asks": [],
+     "passedOver": "needs an account for this"
+    },
+    {
+     "id": "exa",
+     "name": "Exa",
+     "asks": [
+      {
+       "service": "exa",
+       "name": "Exa",
+       "paid": true,
+       "template": {
+        "route_id": "exa:post:/search",
+        "body": {
+         "query": "{input} Official website"
+        }
+       },
+       "sig": ""
+      }
+     ]
+    },
+    {
+     "id": "gleif",
+     "name": "GLEIF",
+     "asks": [
+      {
+       "service": "gleif",
+       "name": "GLEIF",
+       "paid": false,
+       "template": {
+        "route_id": "gleif:get:/lei-records",
+        "query": {
+         "filter[entity.legalName]": "{input}"
+        }
+       },
+       "sig": ""
+      }
+     ]
+    },
+    {
+     "id": "perplexity",
+     "name": "Perplexity",
+     "asks": [],
+     "passedOver": "needs an account for this"
+    }
+   ],
+   "trials": [
+    {
+     "service": "gleif",
+     "name": "GLEIF",
+     "route": "gleif:get:/lei-records",
+     "verdict": "wrong",
+     "why": "Its replies don't contain your answers.",
+     "marks": [
+      {
+       "input": "Postman",
+       "known": "postman.com",
+       "answer": null,
+       "right": false
+      },
+      {
+       "input": "Canva",
+       "known": "canva.com",
+       "answer": null,
+       "right": false
+      }
+     ],
+     "proven": 0,
+     "ms": 829
+    },
+    {
+     "service": "exa",
+     "name": "Exa",
+     "route": "exa:post:/search",
+     "verdict": "passed",
+     "why": "",
+     "marks": [
+      {
+       "input": "Postman",
+       "known": "postman.com",
+       "answer": "postman.com",
+       "right": true
+      },
+      {
+       "input": "Canva",
+       "known": "canva.com",
+       "answer": "canva.com",
+       "right": true
+      },
+      {
+       "input": "Safaricom",
+       "known": "safaricom.co.ke",
+       "answer": "safaricom.co.ke",
+       "right": true
+      }
+     ],
+     "proven": 1,
+     "ms": 2034
+    },
+    {
+     "service": "tavily",
+     "name": "Tavily",
+     "route": "tavily:post:/search",
+     "verdict": "passed",
+     "why": "",
+     "marks": [
+      {
+       "input": "Postman",
+       "known": "postman.com",
+       "answer": "postman.com",
+       "right": true
+      },
+      {
+       "input": "Canva",
+       "known": "canva.com",
+       "answer": "canva.com",
+       "right": true
+      },
+      {
+       "input": "Safaricom",
+       "known": "safaricom.co.ke",
+       "answer": "safaricom.co.ke",
+       "right": true
+      }
+     ],
+     "proven": 1,
+     "ms": 2624
+    },
+    {
+     "service": "companyenrich",
+     "name": "CompanyEnrich",
+     "route": "companyenrich:get:/v2/companies/autocomplete",
+     "verdict": "wrong",
+     "why": "Said safaricom.et for Safaricom. You said safaricom.co.ke.",
+     "marks": [
+      {
+       "input": "Postman",
+       "known": "postman.com",
+       "answer": "postman.com",
+       "right": true
+      },
+      {
+       "input": "Canva",
+       "known": "canva.com",
+       "answer": "canva.com",
+       "right": true
+      },
+      {
+       "input": "Safaricom",
+       "known": "safaricom.co.ke",
+       "answer": "safaricom.et",
+       "right": false
+      }
+     ],
+     "proven": 0,
+     "ms": 2542
+    }
+   ],
+   "winner": {
+    "ask": {
+     "service": "exa",
+     "name": "Exa",
+     "paid": true,
+     "template": {
+      "route_id": "exa:post:/search",
+      "body": {
+       "query": "{input} Official website"
+      }
+     },
+     "sig": ""
+    },
+    "rules": [
+     {
+      "path": [
+       "results",
+       "0",
+       "id"
+      ]
+     }
+    ],
+    "proven": 1,
+    "ms": 2034
+   },
+   "backup": {
+    "ask": {
+     "service": "tavily",
+     "name": "Tavily",
+     "paid": true,
+     "template": {
+      "route_id": "tavily:post:/search",
+      "body": {
+       "query": "{input} Official website"
+      }
+     },
+     "sig": ""
+    },
+    "rules": [
+     {
+      "path": [
+       "results",
+       "0",
+       "content"
+      ],
+      "label": "Website"
+     }
+    ],
+    "proven": 1,
+    "ms": 2624
+   },
+   "why": ""
+  },
+  {
+   "searches": [
+    "Headquarters city of a Company",
+    "search the web"
+   ],
+   "services": [
+    {
+     "id": "companyenrich",
+     "name": "CompanyEnrich",
+     "asks": [
+      {
+       "service": "companyenrich",
+       "name": "CompanyEnrich",
+       "paid": true,
+       "template": {
+        "route_id": "companyenrich:get:/v2/companies/autocomplete",
+        "query": {
+         "query": "{input}"
+        }
+       },
+       "sig": ""
+      }
+     ]
+    },
+    {
+     "id": "tavily",
+     "name": "Tavily",
+     "asks": [
+      {
+       "service": "tavily",
+       "name": "Tavily",
+       "paid": true,
+       "template": {
+        "route_id": "tavily:post:/search",
+        "body": {
+         "query": "{input} Headquarters city"
+        }
+       },
+       "sig": ""
+      }
+     ]
+    },
+    {
+     "id": "apollo",
+     "name": "Apollo",
+     "asks": [],
+     "passedOver": "its form asks for something else"
+    },
+    {
+     "id": "spotify",
+     "name": "Spotify Web API",
+     "asks": [],
+     "passedOver": "needs an account for this"
+    },
+    {
+     "id": "finnhub",
+     "name": "Finnhub",
+     "asks": [],
+     "passedOver": "its form asks for something else"
+    },
+    {
+     "id": "firecrawl",
+     "name": "Firecrawl",
+     "asks": [],
+     "passedOver": "needs an account for this"
+    },
+    {
+     "id": "gleif",
+     "name": "GLEIF",
+     "asks": [
+      {
+       "service": "gleif",
+       "name": "GLEIF",
+       "paid": false,
+       "template": {
+        "route_id": "gleif:get:/lei-records",
+        "query": {
+         "filter[entity.legalName]": "{input}"
+        }
+       },
+       "sig": ""
+      }
+     ]
+    },
+    {
+     "id": "exa",
+     "name": "Exa",
+     "asks": [
+      {
+       "service": "exa",
+       "name": "Exa",
+       "paid": true,
+       "template": {
+        "route_id": "exa:post:/search",
+        "body": {
+         "query": "{input} Headquarters city"
+        }
+       },
+       "sig": ""
+      }
+     ]
+    },
+    {
+     "id": "hubspot",
+     "name": "HubSpot CRM Contacts",
+     "asks": [],
+     "passedOver": "needs an account for this"
+    },
+    {
+     "id": "perplexity",
+     "name": "Perplexity",
+     "asks": [],
+     "passedOver": "needs an account for this"
+    }
+   ],
+   "trials": [
+    {
+     "service": "companyenrich",
+     "name": "CompanyEnrich",
+     "route": "companyenrich:get:/v2/companies/autocomplete",
+     "verdict": "wrong",
+     "why": "Its replies don't contain your answers.",
+     "marks": [
+      {
+       "input": "Postman",
+       "known": "San Francisco",
+       "answer": null,
+       "right": false
+      },
+      {
+       "input": "Canva",
+       "known": "Sydney",
+       "answer": null,
+       "right": false
+      }
+     ],
+     "proven": 0,
+     "ms": 2552
+    },
+    {
+     "service": "tavily",
+     "name": "Tavily",
+     "route": "tavily:post:/search",
+     "verdict": "passed",
+     "why": "",
+     "marks": [
+      {
+       "input": "Postman",
+       "known": "San Francisco",
+       "answer": "San Francisco",
+       "right": true
+      },
+      {
+       "input": "Canva",
+       "known": "Sydney",
+       "answer": "Surry Hills",
+       "right": true
+      },
+      {
+       "input": "Safaricom",
+       "known": "Nairobi",
+       "answer": "Nairobi",
+       "right": true
+      }
+     ],
+     "proven": 1,
+     "ms": 2367
+    },
+    {
+     "service": "gleif",
+     "name": "GLEIF",
+     "route": "gleif:get:/lei-records",
+     "verdict": "wrong",
+     "why": "Its replies don't contain your answers.",
+     "marks": [
+      {
+       "input": "Postman",
+       "known": "San Francisco",
+       "answer": null,
+       "right": false
+      },
+      {
+       "input": "Canva",
+       "known": "Sydney",
+       "answer": null,
+       "right": false
+      },
+      {
+       "input": "Safaricom",
+       "known": "Nairobi",
+       "answer": null,
+       "right": false
+      }
+     ],
+     "proven": 0,
+     "ms": 751
+    },
+    {
+     "service": "exa",
+     "name": "Exa",
+     "route": "exa:post:/search",
+     "verdict": "wrong",
+     "why": "Its replies don't contain your answers.",
+     "marks": [
+      {
+       "input": "Postman",
+       "known": "San Francisco",
+       "answer": null,
+       "right": false
+      },
+      {
+       "input": "Canva",
+       "known": "Sydney",
+       "answer": null,
+       "right": false
+      },
+      {
+       "input": "Safaricom",
+       "known": "Nairobi",
+       "answer": null,
+       "right": false
+      }
+     ],
+     "proven": 0,
+     "ms": 2530
+    }
+   ],
+   "winner": {
+    "ask": {
+     "service": "tavily",
+     "name": "Tavily",
+     "paid": true,
+     "template": {
+      "route_id": "tavily:post:/search",
+      "body": {
+       "query": "{input} Headquarters city"
+      }
+     },
+     "sig": ""
+    },
+    "rules": [
+     {
+      "path": [
+       "results",
+       "0",
+       "content"
+      ],
+      "label": "Headquarters",
+      "first": true
+     }
+    ],
+    "proven": 1,
+    "ms": 2367
+   },
+   "backup": null,
+   "why": ""
+  },
+  {
+   "searches": [
+    "Country of a Headquarters city",
+    "search the web"
+   ],
+   "services": [
+    {
+     "id": "open-meteo-geocoding",
+     "name": "Open-Meteo Geocoding",
+     "asks": [
+      {
+       "service": "open-meteo-geocoding",
+       "name": "Open-Meteo Geocoding",
+       "paid": false,
+       "template": {
+        "route_id": "open-meteo-geocoding:get:/v1/search",
+        "query": {
+         "name": "{input}"
+        }
+       },
+       "sig": ""
+      }
+     ]
+    },
+    {
+     "id": "spotify",
+     "name": "Spotify Web API",
+     "asks": [],
+     "passedOver": "needs an account for this"
+    },
+    {
+     "id": "tavily",
+     "name": "Tavily",
+     "asks": [
+      {
+       "service": "tavily",
+       "name": "Tavily",
+       "paid": true,
+       "template": {
+        "route_id": "tavily:post:/search",
+        "body": {
+         "query": "{input} Country"
+        }
+       },
+       "sig": ""
+      }
+     ]
+    },
+    {
+     "id": "exa",
+     "name": "Exa",
+     "asks": [
+      {
+       "service": "exa",
+       "name": "Exa",
+       "paid": true,
+       "template": {
+        "route_id": "exa:post:/search",
+        "body": {
+         "query": "{input} Country"
+        }
+       },
+       "sig": ""
+      }
+     ]
+    },
+    {
+     "id": "parallel",
+     "name": "Parallel",
+     "asks": [],
+     "passedOver": "its form asks for something else"
+    },
+    {
+     "id": "perplexity",
+     "name": "Perplexity",
+     "asks": [],
+     "passedOver": "needs an account for this"
+    }
+   ],
+   "trials": [
+    {
+     "service": "open-meteo-geocoding",
+     "name": "Open-Meteo Geocoding",
+     "route": "open-meteo-geocoding:get:/v1/search",
+     "verdict": "passed",
+     "why": "",
+     "marks": [
+      {
+       "input": "San Francisco",
+       "known": "United States",
+       "answer": "United States",
+       "right": true
+      },
+      {
+       "input": "Sydney",
+       "known": "Australia",
+       "answer": "Australia",
+       "right": true
+      },
+      {
+       "input": "Nairobi",
+       "known": "Kenya",
+       "answer": "Kenya",
+       "right": true
+      }
+     ],
+     "proven": 1,
+     "ms": 685
+    },
+    {
+     "service": "tavily",
+     "name": "Tavily",
+     "route": "tavily:post:/search",
+     "verdict": "wrong",
+     "why": "Its replies don't contain your answers.",
+     "marks": [
+      {
+       "input": "San Francisco",
+       "known": "United States",
+       "answer": null,
+       "right": false
+      },
+      {
+       "input": "Sydney",
+       "known": "Australia",
+       "answer": null,
+       "right": false
+      },
+      {
+       "input": "Nairobi",
+       "known": "Kenya",
+       "answer": null,
+       "right": false
+      }
+     ],
+     "proven": 0,
+     "ms": 2412
+    },
+    {
+     "service": "exa",
+     "name": "Exa",
+     "route": "exa:post:/search",
+     "verdict": "wrong",
+     "why": "Its replies don't contain your answers.",
+     "marks": [
+      {
+       "input": "San Francisco",
+       "known": "United States",
+       "answer": null,
+       "right": false
+      },
+      {
+       "input": "Sydney",
+       "known": "Australia",
+       "answer": null,
+       "right": false
+      },
+      {
+       "input": "Nairobi",
+       "known": "Kenya",
+       "answer": null,
+       "right": false
+      }
+     ],
+     "proven": 0,
+     "ms": 2330
+    }
+   ],
+   "winner": {
+    "ask": {
+     "service": "open-meteo-geocoding",
+     "name": "Open-Meteo Geocoding",
+     "paid": false,
+     "template": {
+      "route_id": "open-meteo-geocoding:get:/v1/search",
+      "query": {
+       "name": "{input}"
+      }
+     },
+     "sig": ""
+    },
+    "rules": [
+     {
+      "path": [
+       "results",
+       "0",
+       "country"
+      ]
+     }
+    ],
+    "proven": 1,
+    "ms": 685
+   },
+   "backup": null,
+   "why": ""
+  }
+ ],
+ "cells": [
+  [
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   {
+    "value": "zerodha.com",
+    "state": "confirmed",
+    "why": "Tavily says the same.",
+    "source": {
+     "service": "exa",
+     "name": "Exa",
+     "sent": {
+      "route_id": "exa:post:/search",
+      "body": {
+       "query": "Zerodha Official website"
+      }
+     },
+     "words": "https://zerodha.com/",
+     "where": "results.0.id",
+     "ms": 3107
+    },
+    "check": {
+     "service": "tavily",
+     "name": "Tavily",
+     "sent": {
+      "route_id": "tavily:post:/search",
+      "body": {
+       "query": "Zerodha Official website"
+      }
+     },
+     "words": "Website: www.zerodha.com",
+     "ms": 1812,
+     "agrees": true,
+     "answer": "zerodha.com"
+    }
+   },
+   {
+    "value": "Bangalore",
+    "state": "unconfirmed",
+    "why": "No second source backs this up.",
+    "source": {
+     "service": "tavily",
+     "name": "Tavily",
+     "sent": {
+      "route_id": "tavily:post:/search",
+      "body": {
+       "query": "Zerodha Headquarters city"
+      }
+     },
+     "words": "Headquarters: Bangalore, Karnataka, India",
+     "where": "the “Headquarters” line in results.0.content, up to the comma",
+     "ms": 1559
+    },
+    "check": null
+   },
+   {
+    "value": "Pakistan",
+    "state": "unconfirmed",
+    "why": "Tavily wrote “Bangalore, Karnataka, India”, which doesn't say Pakistan.",
+    "source": {
+     "service": "open-meteo-geocoding",
+     "name": "Open-Meteo Geocoding",
+     "sent": {
+      "route_id": "open-meteo-geocoding:get:/v1/search",
+      "query": {
+       "name": "Bangalore"
+      }
+     },
+     "words": "Pakistan",
+     "where": "results.0.country",
+     "ms": 666
+    },
+    "check": {
+     "service": "tavily",
+     "name": "Tavily",
+     "sent": {
+      "route_id": "tavily:post:/search",
+      "body": {
+       "query": "Zerodha Headquarters city"
+      }
+     },
+     "words": "Headquarters: Bangalore, Karnataka, India",
+     "ms": 0,
+     "agrees": false,
+     "answer": null
+    }
+   }
+  ],
+  [
+   null,
+   {
+    "value": "freshworks.com",
+    "state": "confirmed",
+    "why": "Tavily says the same.",
+    "source": {
+     "service": "exa",
+     "name": "Exa",
+     "sent": {
+      "route_id": "exa:post:/search",
+      "body": {
+       "query": "Freshworks Official website"
+      }
+     },
+     "words": "https://www.freshworks.com/",
+     "where": "results.0.id",
+     "ms": 1921
+    },
+    "check": {
+     "service": "tavily",
+     "name": "Tavily",
+     "sent": {
+      "route_id": "tavily:post:/search",
+      "body": {
+       "query": "Freshworks Official website"
+      }
+     },
+     "words": "Website: www.freshworks.com",
+     "ms": 2282,
+     "agrees": true,
+     "answer": "freshworks.com"
+    }
+   },
+   {
+    "value": "San Mateo",
+    "state": "unconfirmed",
+    "why": "No second source backs this up.",
+    "source": {
+     "service": "tavily",
+     "name": "Tavily",
+     "sent": {
+      "route_id": "tavily:post:/search",
+      "body": {
+       "query": "Freshworks Headquarters city"
+      }
+     },
+     "words": "Headquarters: San Mateo, California, United States",
+     "where": "the “Headquarters” line in results.0.content, up to the comma",
+     "ms": 2322
+    },
+    "check": null
+   },
+   {
+    "value": "United States",
+    "state": "confirmed",
+    "why": "“San Mateo” alone gave Philippines. Asked again as “San Mateo, United States”, because Tavily wrote “San Mateo, California, United States”.",
+    "source": {
+     "service": "open-meteo-geocoding",
+     "name": "Open-Meteo Geocoding",
+     "sent": {
+      "route_id": "open-meteo-geocoding:get:/v1/search",
+      "query": {
+       "name": "San Mateo, United States"
+      }
+     },
+     "words": "United States",
+     "where": "results.0.country",
+     "ms": 697
+    },
+    "check": {
+     "service": "tavily",
+     "name": "Tavily",
+     "sent": {
+      "route_id": "tavily:post:/search",
+      "body": {
+       "query": "Freshworks Headquarters city"
+      }
+     },
+     "words": "Headquarters: San Mateo, California, United States",
+     "ms": 0,
+     "agrees": true,
+     "answer": "United States"
+    }
+   }
+  ],
+  [
+   null,
+   {
+    "value": "spotify.com",
+    "state": "unconfirmed",
+    "why": "Tavily says lifeatspotify.com.",
+    "source": {
+     "service": "exa",
+     "name": "Exa",
+     "sent": {
+      "route_id": "exa:post:/search",
+      "body": {
+       "query": "Spotify Official website"
+      }
+     },
+     "words": "https://www.spotify.com/us/",
+     "where": "results.0.id",
+     "ms": 1904
+    },
+    "check": {
+     "service": "tavily",
+     "name": "Tavily",
+     "sent": {
+      "route_id": "tavily:post:/search",
+      "body": {
+       "query": "Spotify Official website"
+      }
+     },
+     "words": "Website: www.lifeatspotify.com",
+     "ms": 2633,
+     "agrees": false,
+     "answer": "lifeatspotify.com"
+    }
+   },
+   {
+    "value": "Stockholm",
+    "state": "confirmed",
+    "why": "Wikipedia says the same.",
+    "source": {
+     "service": "tavily",
+     "name": "Tavily",
+     "sent": {
+      "route_id": "tavily:post:/search",
+      "body": {
+       "query": "Spotify Headquarters city"
+      }
+     },
+     "words": "Headquarters: Stockholm, Stockholm County, Sweden",
+     "where": "the “Headquarters” line in results.0.content, up to the comma",
+     "ms": 2090
+    },
+    "check": {
+     "service": "wikipedia",
+     "name": "Wikipedia",
+     "sent": {
+      "route_id": "wikipedia:get:/page/summary/{title}",
+      "path_params": {
+       "title": "Spotify"
+      }
+     },
+     "words": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Spotify_HK_Stockholm.jpg/330px-Spotify_HK_Stockholm.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+     "ms": 42,
+     "agrees": true,
+     "answer": "Stockholm"
+    }
+   },
+   {
+    "value": "Sweden",
+    "state": "confirmed",
+    "why": "Tavily wrote “Stockholm, Stockholm County, Sweden”.",
+    "source": {
+     "service": "open-meteo-geocoding",
+     "name": "Open-Meteo Geocoding",
+     "sent": {
+      "route_id": "open-meteo-geocoding:get:/v1/search",
+      "query": {
+       "name": "Stockholm"
+      }
+     },
+     "words": "Sweden",
+     "where": "results.0.country",
+     "ms": 671
+    },
+    "check": {
+     "service": "tavily",
+     "name": "Tavily",
+     "sent": {
+      "route_id": "tavily:post:/search",
+      "body": {
+       "query": "Spotify Headquarters city"
+      }
+     },
+     "words": "Headquarters: Stockholm, Stockholm County, Sweden",
+     "ms": 0,
+     "agrees": true,
+     "answer": "Sweden"
+    }
+   }
+  ],
+  [
+   null,
+   {
+    "value": "nintendo.com",
+    "state": "confirmed",
+    "why": "Tavily says the same.",
+    "source": {
+     "service": "exa",
+     "name": "Exa",
+     "sent": {
+      "route_id": "exa:post:/search",
+      "body": {
+       "query": "Nintendo Official website"
+      }
+     },
+     "words": "https://www.nintendo.com/us/store/",
+     "where": "results.0.id",
+     "ms": 2432
+    },
+    "check": {
+     "service": "tavily",
+     "name": "Tavily",
+     "sent": {
+      "route_id": "tavily:post:/search",
+      "body": {
+       "query": "Nintendo Official website"
+      }
+     },
+     "words": "Website: www.nintendo.com",
+     "ms": 2086,
+     "agrees": true,
+     "answer": "nintendo.com"
+    }
+   },
+   {
+    "value": "",
+    "state": "blank",
+    "why": "Tavily had no answer.",
+    "source": null,
+    "check": null
+   },
+   {
+    "value": "",
+    "state": "blank",
+    "why": "Needs Headquarters city first.",
+    "source": null,
+    "check": null
+   }
+  ]
+ ]
+}

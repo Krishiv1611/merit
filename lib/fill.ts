@@ -11,9 +11,9 @@ export type Filled = {
   problem: string | null;
 };
 
-export async function fillTable(table: Table, ports: Ports, { deadlineMs = 50_000, retryWaitMs }: { deadlineMs?: number; retryWaitMs?: number } = {}): Promise<Filled> {
+export async function fillTable(table: Table, ports: Ports, { deadlineMs = 50_000, retryWaitMs, freeOnly }: { deadlineMs?: number; retryWaitMs?: number; freeOnly?: boolean } = {}): Promise<Filled> {
   const stop = new AbortController();
-  const merit = new Merit({ ports, signal: stop.signal, ...(retryWaitMs !== undefined && { retryWaitMs }) });
+  const merit = new Merit({ ports, signal: stop.signal, ...(freeOnly && { freeOnly }), ...(retryWaitMs !== undefined && { retryWaitMs }) });
   const cells: (Cell | null)[][] = table.rows.map((row) => row.map(() => null));
   const results: (ColumnResult | null)[] = table.columns.map(() => null);
   let problem: string | null = null;

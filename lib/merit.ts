@@ -14,6 +14,7 @@ import { kindOf, matches, mentions, plain, tidy } from "./value";
 const SEATS = 4;
 /** How many should pass: one for the job, and one to step in or give a second opinion. */
 const WANTED = 2;
+const ONLY_PAID = "Only services that cost credits offer this. Use your own Produck key to try them.";
 const NOBODY_ELSE = "No other service got your rows right, so this column is blank.";
 /** Known rows used at most. Three are enough unless a service has no answer for one. */
 const EXAM_ROWS = 5;
@@ -26,6 +27,12 @@ export const searchesFor = (column: string, from: string) => [`${column} of a ${
 export const CONFIRM_SEARCHES = ["look up an encyclopedia article summary", "search the web"];
 
 const PAUSED = "Paid services are paused for now, because several calls failed and each one ties up credits for a day. Free services still work, or use your own key.";
+
+const COSTS = "costs credits";
+function withoutPaid(service: Service): Service {
+  const asks = service.asks.filter((a) => !a.paid);
+  return asks.length === service.asks.length ? service : { ...service, asks, ...(!asks.length && { passedOver: COSTS }) };
+}
 
 /** Lets only a few jobs run together. Calls to shared accounts fail when rushed. */
 function gate(size: number) {
@@ -43,7 +50,7 @@ function gate(size: number) {
   };
 }
 
-type Options = { ports: Ports; log?: (line: LogLine) => void; signal?: AbortSignal; retryWaitMs?: number };
+type Options = { ports: Ports; /** Services that cost credits are never asked. */ freeOnly?: boolean; log?: (line: LogLine) => void; signal?: AbortSignal; retryWaitMs?: number };
 
 export class Merit {
   #o: Options;
@@ -64,7 +71,8 @@ export class Merit {
     const at = Date.now();
     const line = (ok: boolean, note: string): LogLine => ({ at, kind: "search", what, ok, note, ms: Date.now() - at });
     try {
-      const services = await this.#o.ports.find(job, this.#o.signal);
+      const found = await this.#o.ports.find(job, this.#o.signal);
+      const services = this.#o.freeOnly ? found.map(withoutPaid) : found;
       this.#o.log?.(line(true, `${services.length} services offered, ${services.filter((s) => s.asks.length).length} usable`));
       return services;
     } catch (error) {
@@ -86,6 +94,7 @@ export class Merit {
 
   /** Asks once per question, remembers the reply, and tries again when a slower try can help. */
   #ask(ask: Ask, input: string, patient = true): Promise<Reply> {
+    if (ask.paid && this.#o.freeOnly) return Promise.resolve({ ok: false, why: "costs credits, so it needs your own Produck key", again: false, ms: 0 });
     const id = `${JSON.stringify(ask.template)}|${input}`;
     const known = this.#replies.get(id);
     if (known) return known;
@@ -140,7 +149,7 @@ export class Merit {
     const inputs = [...new Set(table.rows.map((r) => r[column.from]?.trim()).filter((v): v is string => !!v))];
     const services = await this.#find({ purpose: "answer", column: column.name, from, inputs }, searches.join(" · "));
     const seated = services.filter((s) => s.asks.length && !without.includes(s.id)).slice(0, SEATS);
-    if (!seated.length) return none(without.length ? NOBODY_ELSE : "Produck has no service we can ask this without an account.", services);
+    if (!seated.length) return none(without.length ? NOBODY_ELSE : services.some((s) => s.passedOver === COSTS) ? ONLY_PAID : "Produck has no service we can ask this without an account.", services);
 
     // Looked for alongside the exam, so that nobody waits for it. Without one, answers are only marked unconfirmed.
     const confirmers = this.#confirmersFor(column.name, from, inputs).catch(() => [] as Service[]);
