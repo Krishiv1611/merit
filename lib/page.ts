@@ -31,7 +31,8 @@ export const READ_PAGE = String.raw`(html) => {
   return { title: words((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || ["", ""])[1]), facts, text };
 }`;
 
-export const readPage = new Function(`return ${READ_PAGE}`)() as (html: string) => Page | null;
+/** The same, for tests and for code that runs here. */
+export const readPage = (html: string): Page | null => (new Function(`return ${READ_PAGE}`)() as (html: string) => Page | null)(html);
 
 /**
  * The source of the function that sends one request inside Produck: `(produck,

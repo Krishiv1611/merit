@@ -1,0 +1,98 @@
+{
+ "list": "blind-codes",
+ "score": {
+  "right": 3,
+  "oneSourceRight": 1,
+  "oneSourceWrong": 0,
+  "doubtedRight": 1,
+  "doubtedWrong": 1,
+  "blank": 0,
+  "rightlyBlank": 0,
+  "wrong": 0
+ },
+ "alone": {
+  "right": 5,
+  "wrong": 1,
+  "blank": 0
+ },
+ "cells": [
+  {
+   "row": "CHF",
+   "column": "Name",
+   "value": "Swiss Franc",
+   "want": [
+    "Swiss Franc"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "Swiss Franc",
+   "by": "Frankfurter",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "CAD",
+   "column": "Name",
+   "value": "Canadian Dollar",
+   "want": [
+    "Canadian Dollar"
+   ],
+   "mark": "doubtedRight",
+   "alone": "Canadian Dollar",
+   "by": "Frankfurter",
+   "checkedBy": "Wikipedia",
+   "why": "Wikipedia says Computer-aided design."
+  },
+  {
+   "row": "AUD",
+   "column": "Name",
+   "value": "Australian Dollar",
+   "want": [
+    "Australian Dollar"
+   ],
+   "mark": "right",
+   "alone": "Australian Dollar",
+   "by": "Frankfurter",
+   "checkedBy": "Wikipedia",
+   "why": "Wikipedia says the same."
+  },
+  {
+   "row": "CNY",
+   "column": "Name",
+   "value": "Chinese Renminbi Yuan",
+   "want": [
+    "Chinese Yuan"
+   ],
+   "mark": "doubtedWrong",
+   "alone": "Chinese Renminbi Yuan",
+   "by": "Frankfurter",
+   "checkedBy": "Wikipedia",
+   "why": "Wikipedia says Renminbi."
+  },
+  {
+   "row": "BRL",
+   "column": "Name",
+   "value": "Brazilian Real",
+   "want": [
+    "Brazilian Real"
+   ],
+   "mark": "right",
+   "alone": "Brazilian Real",
+   "by": "Frankfurter",
+   "checkedBy": "Wikipedia",
+   "why": "Wikipedia says the same."
+  },
+  {
+   "row": "MXN",
+   "column": "Name",
+   "value": "Mexican Peso",
+   "want": [
+    "Mexican Peso"
+   ],
+   "mark": "right",
+   "alone": "Mexican Peso",
+   "by": "Frankfurter",
+   "checkedBy": "Wikipedia",
+   "why": "Wikipedia says the same."
+  }
+ ]
+}

@@ -1,0 +1,148 @@
+{
+ "lists": [
+  {
+   "title": "Companies: headquarters",
+   "blind": true,
+   "file": "exam/result-blind-companies-first.json",
+   "right": 7,
+   "twoSources": 0,
+   "wrongShown": 3,
+   "wrongDoubted": 0,
+   "wrongConfirmed": 0,
+   "blank": 3,
+   "rightlyBlank": 3,
+   "alone": {
+    "right": 4,
+    "wrong": 1,
+    "blank": 11
+   },
+   "misses": [
+    {
+     "row": "Delta",
+     "column": "Headquarters city",
+     "value": "Middelburg",
+     "want": "Atlanta",
+     "said": "One source",
+     "why": "No second source answers this."
+    },
+    {
+     "row": "Sharp",
+     "column": "Headquarters city",
+     "value": "Chūō-ku",
+     "want": "Sakai",
+     "said": "One source",
+     "why": "No second source answers this."
+    },
+    {
+     "row": "Bosch",
+     "column": "Headquarters city",
+     "value": "",
+     "want": "Gerlingen",
+     "said": "Not found",
+     "why": "Wikipedia lists several things called “Bosch”."
+    },
+    {
+     "row": "Tesco",
+     "column": "Headquarters city",
+     "value": "Tesco House",
+     "want": "Welwyn Garden City",
+     "said": "One source",
+     "why": "No second source answers this."
+    },
+    {
+     "row": "Lego",
+     "column": "Headquarters city",
+     "value": "",
+     "want": "Billund",
+     "said": "Not found",
+     "why": "Wikipedia had no answer."
+    },
+    {
+     "row": "Zara",
+     "column": "Headquarters city",
+     "value": "",
+     "want": "Arteixo",
+     "said": "Not found",
+     "why": "Wikipedia lists several things called “Zara”."
+    }
+   ]
+  },
+  {
+   "title": "Cities: time zone",
+   "blind": true,
+   "file": "exam/result-blind-cities-first.json",
+   "right": 6,
+   "twoSources": 0,
+   "wrongShown": 0,
+   "wrongDoubted": 0,
+   "wrongConfirmed": 0,
+   "blank": 0,
+   "rightlyBlank": 0,
+   "alone": {
+    "right": 6,
+    "wrong": 0,
+    "blank": 0
+   },
+   "misses": []
+  },
+  {
+   "title": "Currency codes: name",
+   "blind": true,
+   "file": "exam/result-blind-codes-first.json",
+   "right": 5,
+   "twoSources": 3,
+   "wrongShown": 0,
+   "wrongDoubted": 1,
+   "wrongConfirmed": 0,
+   "blank": 0,
+   "rightlyBlank": 0,
+   "alone": {
+    "right": 5,
+    "wrong": 1,
+    "blank": 0
+   },
+   "misses": [
+    {
+     "row": "CNY",
+     "column": "Name",
+     "value": "Chinese Renminbi Yuan",
+     "want": "Chinese Yuan",
+     "said": "In doubt",
+     "why": "Wikipedia says Renminbi."
+    }
+   ]
+  },
+  {
+   "title": "Companies: website, headquarters, country, founded",
+   "blind": false,
+   "file": "exam/result-companies-free.json",
+   "right": 27,
+   "twoSources": 0,
+   "wrongShown": 1,
+   "wrongDoubted": 0,
+   "wrongConfirmed": 0,
+   "blank": 0,
+   "rightlyBlank": 4,
+   "alone": {
+    "right": 22,
+    "wrong": 0,
+    "blank": 10
+   },
+   "misses": [
+    {
+     "row": "Apple",
+     "column": "Headquarters city",
+     "value": "Apple Park",
+     "want": "Cupertino",
+     "said": "One source",
+     "why": "No second source answers this."
+    }
+   ]
+  }
+ ],
+ "faults": {
+  "broken": 192,
+  "confirmed": 264,
+  "wrongConfirmed": 0
+ }
+}

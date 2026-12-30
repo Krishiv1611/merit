@@ -1,0 +1,228 @@
+{
+ "list": "blind-companies",
+ "score": {
+  "right": 0,
+  "oneSourceRight": 7,
+  "oneSourceWrong": 3,
+  "doubtedRight": 0,
+  "doubtedWrong": 0,
+  "blank": 3,
+  "rightlyBlank": 3,
+  "wrong": 0
+ },
+ "alone": {
+  "right": 4,
+  "wrong": 1,
+  "blank": 11
+ },
+ "cells": [
+  {
+   "row": "Delta",
+   "column": "Headquarters city",
+   "value": "Middelburg",
+   "want": [
+    "Atlanta"
+   ],
+   "mark": "oneSourceWrong",
+   "alone": "",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Amazon",
+   "column": "Headquarters city",
+   "value": "Seattle",
+   "want": [
+    "Seattle"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Oracle",
+   "column": "Headquarters city",
+   "value": "Austin",
+   "want": [
+    "Austin"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Virgin",
+   "column": "Headquarters city",
+   "value": "London",
+   "want": [
+    "London"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Sharp",
+   "column": "Headquarters city",
+   "value": "Chūō-ku",
+   "want": [
+    "Sakai"
+   ],
+   "mark": "oneSourceWrong",
+   "alone": "",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Bosch",
+   "column": "Headquarters city",
+   "value": "",
+   "want": [
+    "Gerlingen"
+   ],
+   "mark": "blank",
+   "alone": "",
+   "by": null,
+   "checkedBy": null,
+   "why": "Wikipedia lists several things called “Bosch”."
+  },
+  {
+   "row": "Nvidia",
+   "column": "Headquarters city",
+   "value": "Santa Clara",
+   "want": [
+    "Santa Clara"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "Santa Clara",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Tesco",
+   "column": "Headquarters city",
+   "value": "Tesco House",
+   "want": [
+    "Welwyn Garden City"
+   ],
+   "mark": "oneSourceWrong",
+   "alone": "Tesco House",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Lego",
+   "column": "Headquarters city",
+   "value": "",
+   "want": [
+    "Billund"
+   ],
+   "mark": "blank",
+   "alone": "",
+   "by": null,
+   "checkedBy": null,
+   "why": "Wikipedia had no answer."
+  },
+  {
+   "row": "Zara",
+   "column": "Headquarters city",
+   "value": "",
+   "want": [
+    "Arteixo"
+   ],
+   "mark": "blank",
+   "alone": "",
+   "by": null,
+   "checkedBy": null,
+   "why": "Wikipedia lists several things called “Zara”."
+  },
+  {
+   "row": "H&M",
+   "column": "Headquarters city",
+   "value": "Stockholm",
+   "want": [
+    "Stockholm"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "Stockholm",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Aldi",
+   "column": "Headquarters city",
+   "value": "Essen",
+   "want": [
+    "Essen"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "Essen",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Ferrero",
+   "column": "Headquarters city",
+   "value": "Alba",
+   "want": [
+    "Alba"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "Alba",
+   "by": "Wikipedia",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "QuantumBrick Technologies",
+   "column": "Headquarters city",
+   "value": "",
+   "want": [
+    ""
+   ],
+   "mark": "rightlyBlank",
+   "alone": "",
+   "by": null,
+   "checkedBy": null,
+   "why": "Wikipedia has no page for “QuantumBrick Technologies”."
+  },
+  {
+   "row": "VelvetHammer Logistics",
+   "column": "Headquarters city",
+   "value": "",
+   "want": [
+    ""
+   ],
+   "mark": "rightlyBlank",
+   "alone": "",
+   "by": null,
+   "checkedBy": null,
+   "why": "Wikipedia has no page for “VelvetHammer Logistics”."
+  },
+  {
+   "row": "NeonCactus Industries",
+   "column": "Headquarters city",
+   "value": "",
+   "want": [
+    ""
+   ],
+   "mark": "rightlyBlank",
+   "alone": "",
+   "by": null,
+   "checkedBy": null,
+   "why": "Wikipedia has no page for “NeonCactus Industries”."
+  }
+ ]
+}

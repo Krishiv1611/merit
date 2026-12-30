@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { fetchSuggestions, serverPorts } from "@/lib/client";
 import { Sheet, at, type Opening } from "@/lib/sheet";
@@ -124,10 +125,21 @@ export function App({ opening }: { opening: Opening }) {
             {!state.running && short.length > 0 && things.length >= KNOWN_NEEDED && !pending && (
               <button className="secondary" onClick={() => void suggest()} disabled={thinking}>{thinking ? "Thinking…" : "Suggest answers to check"}</button>
             )}
+            {!state.running && !blanks && things.length > KNOWN_NEEDED && short.length === 0 && (
+              <button className="primary" onClick={() => void sheet.check()}>Check my list</button>
+            )}
             <button className="link" onClick={() => void copy()}>Copy the list</button>
             {pending > 0 && <span className="hint">{pending} {pending === 1 ? "suggestion" : "suggestions"} to check. Keep the ones that are right.</span>}
           </div>
+          {!blanks && things.length > KNOWN_NEEDED && short.length === 0 && !state.found && <p className="hint">Your first three rows are taken as certain. The others are compared with what the best service says.</p>}
+          {state.found && (
+            <div role="status">
+              {state.found.wrong.map((d) => <p key={`${d.r}:${d.c}`} className="wrong"><b>{d.name}</b>: you have <s>{d.yours}</s>, {d.by} says {d.theirs}.</p>)}
+              <p className="hint">{state.found.wrong.length ? "Look at these before you change them. The source can be wrong too." : state.found.checked ? "Nothing looks wrong." : ""} {state.found.checked > 0 && `${state.found.checked} answers compared.`} {state.found.why}</p>
+            </div>
+          )}
           {ready?.note && <p className="hint">{ready.note}</p>}
+          <p className="hint"><Link href="/proof">How well does it do? Every miss is here</Link></p>
           {state.recordedAt && !state.log.length && <p className="hint">This list was filled in by live services on <When iso={state.recordedAt} />, without spending anything. Everything on this page is free to try.</p>}
         </div>
       </main>

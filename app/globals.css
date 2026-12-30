@@ -214,3 +214,11 @@ summary { min-height: 2.75rem; display: flex; align-items: center; color: var(--
   .bar { background: var(--back); backdrop-filter: none; }
   .panel { background: var(--raised); backdrop-filter: none; }
 }
+
+.proof section { margin-top: 3rem; }
+.proof section > p { max-width: 42rem; margin-bottom: 1rem; }
+.proof .cell { animation: none; min-height: 3rem; padding-block: .75rem; }
+.proof th, .proof td { min-width: 7rem; }
+.misses { max-width: 48rem; list-style: none; padding: 0; }
+.misses li { padding: .75rem 0; border-top: 1px solid var(--line); }
+a.brand { color: inherit; text-decoration: none; }

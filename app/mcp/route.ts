@@ -70,7 +70,10 @@ async function hold(args: { want?: unknown; kind?: unknown; known?: unknown }, r
   const [want, kind] = [text(args.want, LIMITS.name), text(args.kind, LIMITS.name)];
   if (!want || !kind || !known.length) return { text: 'Give `want`, `kind` and `known`: pairs you know, such as {"want": "Headquarters city", "kind": "Company", "known": [["Shopify", "Ottawa"], ["Spotify", "Stockholm"], ["Canva", "Sydney"]]}.', isError: true };
   const key = ownKey(request);
-  return { text: JSON.stringify(await audition({ want, kind, known: known.slice(0, 5) }, portsFor(request, key), { freeOnly: !key }), null, 1) };
+  const { backup, ...rest } = await audition({ want, kind, known: known.slice(0, 5) }, portsFor(request, key), { freeOnly: !key });
+  // Two copies of the code would fill an agent's memory. The backup's can be had by asking for it.
+  const second = backup && { name: backup.name, route: backup.route, reads: backup.reads, checks: backup.checks };
+  return { text: JSON.stringify({ ...rest, backup: second }) };
 }
 
 async function fillList(args: Args, request: Request): Promise<{ text: string; isError?: boolean }> {

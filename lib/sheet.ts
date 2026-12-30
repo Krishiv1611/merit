@@ -3,7 +3,8 @@
  * in between. No React here, so it can be tested with stand-in services.
  */
 import { Merit, settleRow } from "./merit";
-import { knownRows, LIMITS, type Table } from "./table";
+import { checkList, type Checked } from "./check";
+import { KNOWN_NEEDED, knownRows, LIMITS, type Table } from "./table";
 import { Stopped } from "./stopped";
 import type { Cell, ColumnResult, LogLine, Ports, Trial } from "./types";
 
@@ -23,6 +24,8 @@ export type SheetState = {
   error: string | null;
   running: boolean;
   recordedAt: string | null;
+  /** What a check of a full list found. */
+  found: Checked | null;
 };
 export const at = (r: number, c: number) => `${r}:${c}`;
 
@@ -41,6 +44,7 @@ const empty = (table: Table): SheetState => ({
   error: null,
   running: false,
   recordedAt: null,
+  found: null,
 });
 
 export class Sheet {
@@ -117,7 +121,7 @@ export class Sheet {
     for (const [j, column] of this.state.table.columns.entries()) if (j && stale.has(column.from)) stale.add(j);
     const cells = this.state.cells.map((row, i) => (i === r ? row.map((cell, j) => (stale.has(j) ? null : cell)) : row));
     const { [at(r, c)]: _, ...suggested } = this.state.suggested;
-    this.#set({ table: { ...this.state.table, rows }, cells, suggested });
+    this.#set({ table: { ...this.state.table, rows }, cells, suggested, found: null });
   }
   addRow(first = "") {
     if (this.state.table.rows.length >= LIMITS.rows) return this.#set({ error: `A list can have up to ${LIMITS.rows} rows.` });
@@ -223,6 +227,20 @@ export class Sheet {
       this.#backups.push(shown);
     }
     return result;
+  }
+
+  /** Checks a list without blanks. The first rows are taken as certain; the others are compared with what the winner says. */
+  async check(): Promise<void> {
+    this.#renew();
+    const { signal } = this.#stop;
+    const { table } = this.state;
+    this.#set({ running: true, error: null, found: null });
+    try {
+      const parts = await Promise.all(table.columns.flatMap((_, c) => (c ? [checkList(table, c, knownRows(table, c).slice(0, KNOWN_NEEDED), this.#ports, { signal, freeOnly: this.#freeOnly })] : [])));
+      if (!signal.aborted) this.#set({ running: false, found: { wrong: parts.flatMap((p) => p.wrong), checked: parts.reduce((n, p) => n + p.checked, 0), why: parts.find((p) => p.why)?.why ?? "" } });
+    } catch (error) {
+      if (!signal.aborted) this.#set({ running: false, error: error instanceof Stopped ? error.message : "Something interrupted this. Your list is safe. Try again." });
+    }
   }
 
   /** Fills blanks, in one row or everywhere. Columns take their exams together; rows fill as answers arrive. */

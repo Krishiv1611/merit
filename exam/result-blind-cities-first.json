@@ -1,0 +1,98 @@
+{
+ "list": "blind-cities",
+ "score": {
+  "right": 0,
+  "oneSourceRight": 6,
+  "oneSourceWrong": 0,
+  "doubtedRight": 0,
+  "doubtedWrong": 0,
+  "blank": 0,
+  "rightlyBlank": 0,
+  "wrong": 0
+ },
+ "alone": {
+  "right": 6,
+  "wrong": 0,
+  "blank": 0
+ },
+ "cells": [
+  {
+   "row": "Paris",
+   "column": "Time zone",
+   "value": "Europe/Paris",
+   "want": [
+    "Europe/Paris"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "Europe/Paris",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "London",
+   "column": "Time zone",
+   "value": "Europe/London",
+   "want": [
+    "Europe/London"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "Europe/London",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Frankfurt",
+   "column": "Time zone",
+   "value": "Europe/Berlin",
+   "want": [
+    "Europe/Berlin"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "Europe/Berlin",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Portland",
+   "column": "Time zone",
+   "value": "America/Los_Angeles",
+   "want": [
+    "America/Los_Angeles"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "America/Los_Angeles",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Richmond",
+   "column": "Time zone",
+   "value": "America/New_York",
+   "want": [
+    "America/New_York"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "America/New_York",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  },
+  {
+   "row": "Manchester",
+   "column": "Time zone",
+   "value": "Europe/London",
+   "want": [
+    "Europe/London"
+   ],
+   "mark": "oneSourceRight",
+   "alone": "Europe/London",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": null,
+   "why": "No second source answers this."
+  }
+ ]
+}

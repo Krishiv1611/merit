@@ -1,100 +1,91 @@
 # Merit
 
-**Show it three rows you know. It finds the services that get them right, fills in the rest, and flags anything a second source won't back.**
+**Give Merit three answers you know. It finds the API your agent can actually trust with that question, hands over a call that works, and fills in the rest.**
 
-Built for the Produck Quackathon, 30 December 2026 to 1 January 2027. Theme: give your agents the best services for any task.
+[Try it](https://merit-theta-six.vercel.app), free and without an account. Built for the Produck Quackathon, 30 December 2026 to 1 January 2027. Theme: give your agents the best services for any task.
 
-You have a list of companies and need each one's website, headquarters and country. You already know a few. Merit uses those as an exam: services found through [Produck](https://agentic.tryproduck.com/quickstart) must get your rows right before they may fill in anything else.
+An agent that needs a company's headquarters can choose from dozens of services. Some don't know, some are down, and some are wrong with great confidence. For Canva, one real service says Hannut, in Belgium. Merit doesn't rank services by reputation. It makes them audition, on answers you already know.
 
-## See it in a minute
+## Try it in 30 seconds
 
-1. Open [merit-theta-six.vercel.app](https://merit-theta-six.vercel.app). The list you see was filled in by live services, and says when.
-2. Press **Try Cities**. Free services fill the whole list while you watch. One of its cities shares its name with another. See what Merit does with it.
-3. Or type a company in **Add a company**.
-4. Click an amber cell. You see the exact words it came from, and who doubts it.
-5. Look above the table. Each column shows which services tried and how many of your rows they got right. Click one for the details, or to take the winner out and see who else can do it.
+1. Open the site. *Headquarters city of a company* has a winner, and next to it is what another service got wrong.
+2. Type a company the winner hasn't seen in **Try a company it hasn't seen**. It answers right away, without another search.
+3. Type one that doesn't exist. The right answer is no answer.
+4. Press **What is a currency code called?** or **What time zone is a city in?** Each question has a different winner.
+5. Press **Copy as a file**. It runs in any project with a free Produck key.
 
-## A real example
-
-These happened with live services while recording the opening list. None are staged.
-
-| What happened | What Merit did |
-|---|---|
-| Asked for the country of "Bangalore", a geocoder said **Pakistan**. There is a Bangalore Town in Sindh | Flagged it: another source had written "Bangalore, Karnataka, India" |
-| "San Mateo" came back as the **Philippines** | Asked again as "San Mateo, United States", because the headquarters source had written "San Mateo, California, United States" |
-| One service said Safaricom's website is safaricom.et | Out. You said safaricom.co.ke |
-| No service gave a headquarters it could stand behind for Nintendo | Left it blank |
-
-## How it works
-
-```
-your list ─► search: who could fill this column? ─► the exam, on your rows
-                                                        │
-        flagged or blank ◄─ second source ◄─ fill ◄─ winner, then backup
-```
-
-**The exam.** Two of your rows teach Merit where a service keeps its answer, such as `results.0.country` or the "Headquarters:" line in a page. The rule is then fixed, and your other rows only score it. One wrong answer and the service is out. It may have no answer for one row. Being down is never counted as wrong.
-
-**One short answer.** Some search services can be told what shape their answer should have. Merit notices that from the route's own fields and asks for one short answer. That answer sits the same exam. It is thrown out if none of the pages behind it even names the thing you asked about, because a search can answer with great confidence from pages about something else.
-
-**Two should pass.** Free services go first. Paid ones then try until two have passed, so there is a backup and a second opinion. Cells fill as soon as one has the job.
-
-**The second source.** Each filled value is compared with the backup's answer, or looked for word for word in what somebody else says about the same thing. If a column is fed by another column, the first source's own words are checked too.
-
-**No service is named in the code.** You can check: search `lib`, `server`, `components` and `app` for any of them. What to send is worked out from each route's own description. The search phrases are the column's name, such as "Official website of a Company", plus two general ones: "search the web", and "look up an encyclopedia article summary" for second sources.
-
-**No AI of ours fills a cell or picks a service.** It has one optional job: suggesting your first few answers, which don't count until you keep them. A service may use AI to write its own answer. It still has to pass your exam, name the thing you asked about, and be backed up by someone else to count as confirmed.
-
-## How it uses Produck
-
-| Produck tool | What Merit uses it for |
-|---|---|
-| `search` | Find services for a column, read what each route needs, and skip those that need an account or do more than look things up |
-| `execute` | Every call, during the exam and while filling |
-
-The server signs each request it plans. The browser can only send back signed ones, so the page can't be used to call anything else.
-
-## When things go wrong
-
-| Problem | What happens |
-|---|---|
-| Produck says 200 but the service inside failed | Read as a failure |
-| Free service down, slow or rate limited | One slower retry, then the backup |
-| Paid service fails | Never asked twice, because Produck can keep 25 credits on hold for a day after each failure. That service is left out of the rest of the run, and the backup steps in |
-| Four paid calls fail within a day | The public site pauses paid calls and says so. Free services carry on |
-| Produck refuses paid services with "out of credits", which it also does when credits are only on hold | Up to three slower tries, then it stops waiting and says so. Free services carry on |
-| The same paid question again | The earlier reply is reused, with its time shown: a search for a day, a looked-up value such as a price for ten minutes |
-| An agent's list takes too long | It gets what is ready after 50 seconds, and a list of what wasn't reached |
-| Service needs an account | Passed over, and listed with the reason |
-| Reply cut off | Not used |
-| Nobody passes | The column stays blank and says why |
-| Limit reached, offline, or key refused | It stops, says so, and keeps your list |
-
-## Results
-
-Rows hidden from Merit, asked of live services on 30 December 2026.
-
-| List | Right | Flagged, was right | Flagged, was wrong | Blank | **Wrong and not flagged** |
-|---|---|---|---|---|---|
-| Companies: website, headquarters, country | 4 | 0 | 0 | 8 | **0** |
-| Companies again, with one more known row and one spelling accepted | 3 | 2 | 1 | 2 | **0** |
-| Cities: country, time zone | 9 | 1 | 2 | 0 | **0** |
-
-**Read these with care.** The lists were used while Merit was being built, and two rules were added because of mistakes they showed: San Mateo in the Philippines and Kochi in Japan had both been marked as confirmed. They show that the rules work on these rows, not how often Merit is right in general. The first list left 8 of 12 cells blank.
-
-`pnpm exam --live` repeats them with your own key. Every answer is in [`exam`](exam).
-
-## Use it from Claude Code
-
-Merit is also a tool for agents:
+## Use it from an agent
 
 ```bash
 claude mcp add --transport http merit https://merit-theta-six.vercel.app/mcp
 ```
 
-The agent sends rows it knows and gets the rest back with sources and a status. In our test, Claude passed on that Kochi was unconfirmed and told the user to check it.
+| Tool | Give it | You get |
+|---|---|---|
+| `audition` | A question and three answers you know | The service that got them right, a backup, who failed and what it said, and the winner as a call for Produck's `execute` and as a file for any project |
+| `fill_list` | A list with blanks and three full rows | The blanks filled, each with its source, and whether two sources agree |
 
-**Use in Claude** in the app also turns your finished list into a skill with the services that passed. It runs on your own Produck key, without this site. A test runs its script beside the app and expects the same answers and the same doubts.
+Two [workflows](workflows) for coding agents come with it: [replace a broken or paid lookup](workflows/replace-a-lookup.md), and [check that a repository is ready to submit](workflows/ready-to-submit.md).
+
+## How it works
+
+**The audition.** Merit asks Produck who could answer your question, reads what each route needs from its own description, and asks about the rows you know. Your answers teach it where a service keeps the answer, such as `results.0.timezone`, or "Headquarters" on a web page. Then every row is checked with a rule learned **only from the other rows**, so no row vouches for itself. One wrong answer and the service is out. Being down is never counted as wrong.
+
+**A second source has to answer too.** Mentioning a value proves nothing: "opened a shop in Nairobi" is not a headquarters. A second source counts only from a place in its replies that gave the right answer for *every* row you know. If it then says something else, you see both: for Kochi, one service says Japan, and another says India.
+
+| On screen | Means |
+|---|---|
+| Two sources | A second, independent source gave the same answer |
+| One source | Nobody else could answer this |
+| In doubt | A second source says something else, or the name means several things |
+| Not found | No answer, with the reason. Merit never guesses |
+
+**No service is named in the code.** Search `lib`, `server`, `components` and `app` for any of them. **No AI of ours fills in an answer or picks a service.** It has one optional job, suggesting known answers for you to check.
+
+## How it uses Produck
+
+| Tool | For |
+|---|---|
+| `search` | Finding services for the question, and for second sources; reading each route's fields; leaving out routes that need an account or do more than read |
+| `execute` | Every call. Whole web pages, up to a megabyte, are read inside it, so only their facts travel |
+
+## When things go wrong
+
+| Problem | What happens |
+|---|---|
+| Produck says 200, but the service inside failed | Read as a failure |
+| A free service says "wait 13 seconds" | Merit waits, for everyone at once, and asks it one thing at a time from then on. If it asks for more than a minute, it is left out |
+| A call is lost | One service's problem. The others carry on |
+| A page redirects | Followed only to the same name, and only if the page is about the right kind of thing |
+| A page lists several meanings | No answer, and the reason. "Apple" is a fruit, so Merit tries "Apple (company)" |
+| Two people ask for the same page | It is fetched once and kept for a day |
+| An agent's list takes too long | It gets what is ready after 50 seconds, and a list of what isn't |
+| Services that cost credits | Never called on our account. Produck can hold 25 credits for a day after each failed paid call, and a dozen of those once froze ours. With your own key they may be asked, and a paid call that failed is never repeated |
+
+## How well it does
+
+The first three lists were written by two AI models that never saw Merit, kept only where both agreed, and [saved before the first run](exam/blind.json). This is that first run, misses included, on free services only.
+
+| List | Right | Wrong, shown as one source or in doubt | Wrong, with two sources | Not found | Made up, left blank |
+|---|---|---|---|---|---|
+| Companies: headquarters | 7 | 3 | **0** | 3 | 3 |
+| Cities: time zone | 6 | 0 | **0** | 0 | 0 |
+| Currency codes: name | 5 | 1 | **0** | 0 | 0 |
+| Companies: website, headquarters, country, founded *(not blind: used while building)* | 27 | 1 | **0** | 0 | 4 |
+
+Every miss is on the [proof page](https://merit-theta-six.vercel.app/proof), and every answer is in [`exam`](exam).
+
+**Broken on purpose.** [`tests/faults.test.ts`](tests/faults.test.ts) breaks 192 replies, one at a time: lost, rate limited, missing, server error, empty, cut off, an error page, and an answer about something else. No wrong answer ends up with two sources. The first time it ran, one did, and we fixed the cause.
+
+## What it can't do
+
+- It needs three answers you know, and they can't all be the same.
+- It fills short facts: places, websites, years, names. Not opinions or descriptions.
+- Most company facts have one source, because few free services know them. Merit says so.
+- An address can start with a building: for Apple it says "Apple Park". That is shown as one source.
+- Two sources can agree and both be wrong.
+- The free encyclopedia allows about ten pages in ten seconds, for everyone together. A long list has to wait.
+- Up to 5 columns and 20 rows, and a daily limit for each visitor. Page facts are kept for a day so they can be reused. Calls on your own key are never kept.
 
 ## Run it
 
@@ -107,16 +98,8 @@ pnpm dev
 pnpm test
 ```
 
-## Limits
-
-- It needs three answers you know, and they can't all be the same.
-- It fills short facts: websites, places, numbers. Not descriptions or opinions.
-- A name that means two things can still fool it. That is what the amber cells are for.
-- Two sources can agree and both be wrong.
-- Up to 4 columns and 20 rows. Some columns end up without a backup, because few services can answer the same question without an account.
-- The public site has a daily limit for each visitor and a total for everyone. Your own free Produck key removes both.
-- On the public site, names you look up through paid services and their replies are kept for a day so they can be reused. Calls on your own key are never kept.
+`FREE=1 pnpm exam --live` repeats the exams without spending credits.
 
 ## Others in this space
 
-Clay fills columns from data providers, and spreadsheets now have AI fill. Both are quicker to start. In this hackathon, [Still Stands](https://github.com/vignesh69420/still-stands) checks claims against live services and [Still True](https://github.com/sanjib292/still-true) checks what an agent says against docs. Merit's part is the exam on your own rows.
+In this hackathon, [Still Stands](https://github.com/vignesh69420/still-stands) checks claims against live services, [Still True](https://github.com/sanjib292/still-true) checks what an agent believes against docs, and [Thousand Bad Days](https://github.com/sidlikesgrapess/thousand-bad-days) tests workflows on bad replies. Merit answers the question before those: which service to ask at all.
