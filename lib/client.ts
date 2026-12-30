@@ -26,7 +26,7 @@ export function serverPorts(ownKey: () => string): Ports {
       } catch (error) {
         // One slow call is one service's problem. A limit or a bad key stops everything.
         const why = (error as { why?: string }).why;
-        if (why === "timeout" || why === "run_failed") return { ok: false, why: "took too long", again: true, ms: Date.now() - started };
+        if (why === "timeout" || why === "run_failed") return { ok: false, why: "took too long", again: true, stuck: true, ms: Date.now() - started };
         throw error;
       }
     },

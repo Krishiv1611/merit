@@ -90,7 +90,7 @@ describe("reusing replies", () => {
   const paid = () => signAsk({ service: "web", name: "Web", paid: true, template: { route_id: "web:post:/search", body: { query: "{input}" } } });
   const free = () => signAsk({ service: "geo", name: "Geo", paid: false, template: { route_id: "geo:get:/x", query: { name: "{input}" } } });
   /** Stands in for Redis and Produck, and keeps what was sent to each. */
-  const world = (raw: unknown, broken?: string) => {
+  const world = (raw: unknown, broken?: string, failures: number[] = []) => {
     const kept = new Map<string, string>();
     const commands: string[][] = [];
     const produck = vi.fn(() => Response.json({ result: { structuredContent: { result: { raw, ms: 7 } } } }));
@@ -100,6 +100,8 @@ describe("reusing replies", () => {
       commands.push(command);
       if (command[0] === broken) throw new Error("down");
       if (command[0] === "SET") kept.set(command[1]!, command[2]!);
+      if (command[0] === "ZADD") failures.push(Number(command[2]));
+      if (command[0] === "ZCOUNT") return Response.json({ result: failures.filter((t) => t >= Number(command[2])).length });
       return Response.json({ result: command[0] === "GET" ? (kept.get(command[1]!) ?? null) : "ok" });
     }));
     const sent = (name: string) => commands.filter((c) => c[0] === name);
@@ -141,6 +143,45 @@ describe("reusing replies", () => {
     const { sent } = world(answer);
     await send(signAsk({ service: "price", name: "Price", paid: true, template: { route_id: "price:get:/price", query: { symbol: "{input}" } } }));
     expect(sent("SET")[0]!.slice(3)).toEqual(["EX", "600"]);
+  });
+  it("pauses paid calls after four failures in a day, and keeps free ones going", async () => {
+    const { produck } = world({ status: 502 });
+    for (let n = 0; n < 4; n++) expect(await send(paid())).toMatchObject({ ok: false, why: "answered 502" });
+    expect(await send(paid())).toMatchObject({ ok: false, paused: true, again: false });
+    expect(produck).toHaveBeenCalledTimes(4);
+    expect(await send(free())).toMatchObject({ why: "answered 502" });
+    expect(await send(paid(), { "x-produck-key": "made-up-key-1234" })).toMatchObject({ why: "answered 502" });
+    expect(produck).toHaveBeenCalledTimes(6);
+  });
+  it("starts paid calls again once a failure is a day old", async () => {
+    const day = 24 * 60 * 60 * 1000;
+    const { produck } = world(answer, undefined, [day + 5000, day + 4000, 1000, 1000].map((ago) => Date.now() - ago));
+    expect(await send(paid())).toMatchObject({ ok: true });
+    expect(produck).toHaveBeenCalledTimes(1);
+  });
+  it("counts a paid call that never came back as a failure, but not a refusal or a free one", async () => {
+    const lost = world(answer);
+    lost.produck.mockImplementation(() => { throw Object.assign(new Error("slow"), { name: "TimeoutError" }); });
+    await send(paid());
+    expect(lost.sent("ZADD")).toHaveLength(1);
+    for (const [raw, a] of [[{ error: "out_of_credits" }, paid()], [{ status: 502 }, free()]] as const) {
+      const { sent } = world(raw);
+      await send(a);
+      expect(sent("ZADD")).toHaveLength(0);
+    }
+  });
+  it("makes no paid call when it can't tell how many have failed", async () => {
+    const { produck } = world(answer, "ZCOUNT");
+    expect(await send(paid())).toMatchObject({ ok: false, paused: true });
+    expect(produck).not.toHaveBeenCalled();
+  });
+  it("gives a slow service 13 seconds, inside Produck's 15", async () => {
+    const codes: string[] = [];
+    world(answer);
+    const real = fetch;
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => { if (url.includes("tryproduck")) codes.push(JSON.parse(String(init.body)).params.arguments.code); return real(url, init); });
+    await send(paid());
+    expect(codes[0]).toContain("13000");
   });
   it("gives a visitor's call back when Produck refused it", async () => {
     const { sent } = world({ error: "out_of_credits" });

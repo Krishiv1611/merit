@@ -137,6 +137,30 @@ describe("the exported skill beside the app", () => {
     const web = () => ok({ results: [{ content: "Kochi is in Kerala. A flight there from Asia/Tokyo takes nine hours." }] });
     expect((await both("Kochi", { geo: place, web }, list)).map((c) => c[1])).toEqual(["unconfirmed", "unconfirmed"]);
   });
+  it("never repeats a paid call that failed, in either", async () => {
+    const calls: string[] = [];
+    const down = (c: string): Raw => { calls.push(c); return c === "Safaricom" ? { status: 502 } : asker(c); };
+    expect(await both("Safaricom", { asker: down, geo, wiki })).toEqual([[null, "not found"], [null, "not found"]]);
+    expect(calls.filter((c) => c === "Safaricom")).toHaveLength(2); // once by the app, once by the script
+  });
+  it("leaves a failed paid service alone for the other names too", async () => {
+    const code = /```js\n([\s\S]*?)\n```/.exec(skill)![1]!.replace("THINGS;", '["A", "B", "C"];');
+    const calls: string[] = [];
+    const job = new Function("produck", `return (${code})()`)({ call: async (r: { route_id: string }) => { calls.push(r.route_id); return { status: 502 }; } });
+    await vi.advanceTimersByTimeAsync(20_000);
+    await job;
+    // The three names go out together, so each service can fail three times at most, and never again after that.
+    for (const id of ["exa", "tavily"]) expect(calls.filter((c) => c.startsWith(id)).length).toBeLessThanOrEqual(3);
+  });
+  it("starts no new call when it is about to run out of time", async () => {
+    const at: number[] = [];
+    const begun = Date.now();
+    const code = /```js\n([\s\S]*?)\n```/.exec(skill)![1]!.replace("THINGS;", '["A", "B", "C"];');
+    const slow = async () => { at.push(Date.now() - begun); await new Promise((done) => setTimeout(done, 4700)); return { status: 200, body: { results: [] } }; };
+    void new Function("produck", `return (${code})()`)({ call: slow });
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(Math.max(...at)).toBeLessThanOrEqual(9000);
+  });
   it("stops before Produck's 15 seconds and says what it didn't reach", async () => {
     const never = () => new Promise<Raw>(() => {});
     const code = /```js\n([\s\S]*?)\n```/.exec(skill)![1]!.replace("THINGS;", '["Atlassian"];');

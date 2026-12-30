@@ -3,7 +3,7 @@ import { mentions, plain } from "./value";
 
 /** What Produck returns for one routed call. The outer HTTP status can say 200 while the service itself failed. */
 export type Raw = { status?: number; body?: unknown; body_truncated?: boolean; error?: string; errors?: unknown };
-export type Reply = { ok: true; body: unknown; note?: string; /** When this reply was first given, if it is being reused. */ from?: string; ms: number } | { ok: false; why: string; again: boolean; busy?: true; ms: number };
+export type Reply = { ok: true; body: unknown; note?: string; /** When this reply was first given, if it is being reused. */ from?: string; ms: number } | { ok: false; why: string; again: boolean; busy?: true; stuck?: true; paused?: true; ms: number };
 
 const ENDING = /[\s,]+(inc|ltd|llc|pvt|plc|gmbh|corp|limited|co|sa|ag|bv)\.?$/i;
 /** Scripts that don't put spaces between words. */
@@ -21,17 +21,20 @@ export function onTopic(body: unknown, input: string): boolean {
   return parts.every((part) => texts.some((t) => mentions(t, part) || (UNSPACED.test(part) && plain(t).includes(plain(part)))));
 }
 
-/** `again` marks failures that a slower second try can fix. `busy` marks Produck turning down a paid service. */
+/** `again` marks failures that a slower second try can fix. `busy` marks Produck turning down
+ * a paid service. `stuck` marks a call that went out and failed: for a paid one, Produck may keep credits on hold for a
+ * day, so it must not be repeated. `paused` marks our own server holding paid calls back. */
 export function understand(raw: Raw | null | undefined, ms: number): Reply {
   const fail = (why: string, again: boolean): Reply => ({ ok: false, why, again, ms });
-  if (!raw) return fail("sent nothing back", true);
+  const failed = (why: string, again: boolean): Reply => ({ ok: false, why, again, stuck: true, ms });
+  if (!raw) return failed("sent nothing back", true);
   if (raw.error === "unauthenticated_access" || raw.status === 401) return fail("needs an account", false);
-  // Produck says this when credits run out, but also for minutes at a time with plenty left. We can't tell which.
-  if (raw.error === "out_of_credits") return { ...fail("was refused by Produck, which is busy or out of credits", true), busy: true } as Reply;
+  // Credits are used up, or on hold for calls that are running or that failed. Produck's balance page doesn't show holds.
+  if (raw.error === "out_of_credits") return { ...fail("was refused by Produck, because credits are used up or on hold", true), busy: true } as Reply;
   if (raw.error === "preflight_failed") return fail("did not accept what we sent", false);
-  if (raw.error) return fail(String(raw.error).slice(0, 80), true);
-  if (raw.status === 429) return fail("asked us to slow down", true);
-  if (raw.status !== 200) return fail(`answered ${raw.status ?? "nothing"}`, (raw.status ?? 500) >= 500);
+  if (raw.error) return failed(String(raw.error).slice(0, 80), true);
+  if (raw.status === 429) return failed("asked us to slow down", true);
+  if (raw.status !== 200) return failed(`answered ${raw.status ?? "nothing"}`, (raw.status ?? 500) >= 500);
   if (raw.body_truncated || typeof raw.body === "string") return fail("sent a reply that was cut off", false);
   return { ok: true, body: raw.body, ms };
 }

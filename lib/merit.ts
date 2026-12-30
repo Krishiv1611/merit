@@ -20,10 +20,12 @@ const EXAM_ROWS = 5;
 const RETRY_WAIT_MS = 1200;
 /** Produck can refuse its paid services for a while. */
 const BUSY_WAITS_MS = [1500, 4000, 8000];
-const REFUSED = "Produck is refusing its paid services right now. It does this when it is busy or credits run out. Free services still work. Try again in a few minutes, or use your own key.";
+const REFUSED = "Produck is refusing its paid services right now. It is busy, or this account's credits are used up or on hold. Free services still work. Try again in a few minutes, or use your own key.";
 
 export const searchesFor = (column: string, from: string) => [`${column} of a ${from}`, "search the web"];
 export const CONFIRM_SEARCHES = ["look up an encyclopedia article summary", "search the web"];
+
+const PAUSED = "Paid services are paused for now, because several calls failed and each one ties up credits for a day. Free services still work, or use your own key.";
 
 /** Lets only a few jobs run together. Calls to shared accounts fail when rushed. */
 function gate(size: number) {
@@ -49,6 +51,8 @@ export class Merit {
   #free = gate(4);
   /** Set when waiting didn't help, so that the next calls don't all wait as long. */
   #refusing = false;
+  /** Paid services that failed. Each failure can tie up credits for a day, so they aren't asked again. */
+  #dropped = new Set<string>();
   #replies = new Map<string, Promise<Reply>>();
   #confirmers = new Map<string, Promise<Service[]>>();
 
@@ -91,16 +95,18 @@ export class Merit {
       this.#o.log?.({ at, kind: "call", what: `${ask.template.route_id} for “${input}”`, service: ask.name, ok: reply.ok, note: reply.ok ? "answered" : reply.why, ms: reply.ms, paid: ask.paid });
       return reply;
     };
-    const job = (ask.paid ? this.#paid : this.#free)(async () => {
+    const job = (ask.paid ? this.#paid : this.#free)(async (): Promise<Reply> => {
+      if (ask.paid && this.#dropped.has(ask.service)) return { ok: false, why: "failed earlier in this list, so it isn't asked again", again: false, ms: 0 };
       let reply = await once();
       let again = false;
       for (let n = 0; !reply.ok && reply.again; n++) {
-        const wait = reply.busy ? (this.#refusing || !patient ? undefined : BUSY_WAITS_MS[n]) : again ? undefined : RETRY_WAIT_MS;
+        const wait = reply.busy ? (this.#refusing || !patient ? undefined : BUSY_WAITS_MS[n]) : again || ask.paid ? undefined : RETRY_WAIT_MS;
         if (wait === undefined) break;
         if (!reply.busy) again = true;
         await this.#pause(wait);
         reply = await once();
       }
+      if (ask.paid && !reply.ok && reply.stuck) this.#dropped.add(ask.service);
       if (ask.paid) this.#refusing = !reply.ok && !!reply.busy;
       return reply;
     });
@@ -141,11 +147,13 @@ export class Merit {
     const trials: Trial[] = [];
     const passed: Passed[] = [];
     let refused = false;
+    let paused = false;
     const sit = (group: Service[]) =>
       Promise.all(
         group.map(async (service) => {
-          const { trial, pass, busy } = await this.#examineService(service, exam, !passed.length);
+          const { trial, pass, busy, held } = await this.#examineService(service, exam, !passed.length);
           refused ||= busy;
+          paused ||= held;
           trials.push(trial);
           if (pass) passed.push(pass);
           onTrial?.(trial);
@@ -167,7 +175,7 @@ export class Merit {
       const why = near
         ? `${near.name} is close. ${near.why} Fill in one more answer you know.`
         : trials.every((t) => t.verdict === "unavailable")
-          ? refused ? REFUSED : "The services didn't answer. Try again in a minute."
+          ? paused ? PAUSED : refused ? REFUSED : "The services didn't answer. Try again in a minute."
           : without.length ? NOBODY_ELSE : "No service got your rows right, so this column stays blank.";
       return none(why, services, trials);
     }
@@ -176,9 +184,10 @@ export class Merit {
     return result;
   }
 
-  async #examineService(service: Service, rows: Row[], patient: boolean): Promise<{ trial: Trial; pass: Passed | null; busy: boolean }> {
+  async #examineService(service: Service, rows: Row[], patient: boolean): Promise<{ trial: Trial; pass: Passed | null; busy: boolean; held: boolean }> {
     let best: Trial | null = null;
     let busy = false;
+    let held = false;
     for (const ask of service.asks) {
       const lessons: Lesson[] = [];
       let time = 0;
@@ -189,6 +198,7 @@ export class Merit {
         if (!reply.ok) {
           down = `${service.name} ${reply.why}.`;
           busy ||= !!reply.busy;
+          held ||= !!reply.paused;
           break;
         }
         lessons.push({ ...row, body: reply.body });
@@ -203,11 +213,11 @@ export class Merit {
       const trial: Trial = { service: service.id, name: service.name, route: ask.template.route_id, verdict: exam?.verdict ?? "unavailable", why: exam?.why ?? down, marks: exam?.marks ?? [], proven: exam?.proven ?? 0, ms };
       // Going down half way is not a wrong answer.
       if (down && trial.verdict !== "passed") Object.assign(trial, { verdict: "unavailable", why: down });
-      if (exam?.verdict === "passed") return { trial, pass: { ask, rules: exam.rules, proven: exam.proven, ms }, busy };
+      if (exam?.verdict === "passed") return { trial, pass: { ask, rules: exam.rules, proven: exam.proven, ms }, busy, held };
       const rank = { passed: 3, unproven: 2, wrong: 1, unavailable: 0 };
       if (!best || rank[trial.verdict] > rank[best.verdict]) best = trial;
     }
-    return { trial: best!, pass: null, busy };
+    return { trial: best!, pass: null, busy, held };
   }
 
   /** Fills one blank from the winner, or the backup if the winner can't, then looks for a second source. */

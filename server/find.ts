@@ -91,7 +91,8 @@ export function isOurs(ask: Ask): boolean {
   }
 }
 
-const CALL_LIMIT_MS = 9000;
+/** Produck ends a run at 15 s. Giving up earlier would leave the call unfinished, which may keep its credits on hold. */
+const CALL_LIMIT_MS = 13_000;
 
 export async function askService(ask: Ask, input: string, key?: string): Promise<Reply> {
   const { raw, ms } = await runOnProduck<{ raw: Raw; ms: number }>(

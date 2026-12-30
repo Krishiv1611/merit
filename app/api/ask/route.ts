@@ -1,9 +1,8 @@
 import { LIMITS } from "@/lib/table";
 import type { Ask } from "@/lib/types";
-import { askService, isOurs } from "@/server/find";
+import { isOurs } from "@/server/find";
 import { ownKey, problem, text } from "@/server/http";
-import { giveBack, overLimit } from "@/server/limit";
-import { recall, remember } from "@/server/memory";
+import { askFor } from "@/server/run";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -14,15 +13,9 @@ export async function POST(request: Request) {
   const ask = body?.ask as Ask | undefined;
   const input = text(body?.input, LIMITS.cell * 2);
   if (!ask?.template || !input || !isOurs(ask)) return Response.json({ error: "Merit didn't plan this request." }, { status: 400 });
-  const key = ownKey(request);
-  const kept = key ? null : await recall(ask, input);
-  if (kept) return Response.json(kept);
-  const refused = key ? null : await overLimit(request, ask.paid ? "paid" : "free");
-  if (refused) return refused;
   try {
-    const reply = await askService(ask, input, key);
-    if (!key) await (!reply.ok && reply.busy ? giveBack(request, "paid") : remember(ask, input, reply));
-    return Response.json(reply);
+    const reply = await askFor(request, ask, input, ownKey(request));
+    return reply instanceof Response ? reply : Response.json(reply);
   } catch (error) {
     return problem(error);
   }

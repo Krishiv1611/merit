@@ -57,7 +57,34 @@ describe("examineColumn", () => {
     const { merit, calls } = setup({ a: () => refused, b: () => refused, c: () => refused }, { paid: ["a", "b", "c"] });
     const result = await merit.examineColumn(table, 1);
     expect(calls.length).toBeLessThanOrEqual(9);
-    expect(result.why).toBe("Produck is refusing its paid services right now. It does this when it is busy or credits run out. Free services still work. Try again in a few minutes, or use your own key.");
+    expect(result.why).toBe("Produck is refusing its paid services right now. It is busy, or this account's credits are used up or on hold. Free services still work. Try again in a few minutes, or use your own key.");
+  });
+  it("never repeats a paid call that failed, and leaves that service alone for the rest of the list", async () => {
+    const world: World = { rich: (c) => (c === "Nairobi" ? { status: 502, body: {} } : good(c)), open: () => ok({ x: "no" }) };
+    const { merit, calls } = setup(world, { paid: ["rich"] });
+    const result = await merit.examineColumn(table, 1);
+    expect(result.winner?.ask.service).toBe("rich");
+    expect(await merit.fillCell(table, 1, "Nairobi", result)).toMatchObject({ state: "blank", why: "rich answered 502." });
+    expect(await merit.fillCell(table, 1, "Bangalore", result)).toMatchObject({ state: "blank", why: "rich failed earlier in this list, so it isn't asked again." });
+    expect(calls.filter((c) => c === "rich:Nairobi")).toHaveLength(1);
+    expect(calls).not.toContain("rich:Bangalore");
+  });
+  it("still repeats a free call that failed, and keeps asking that service", async () => {
+    const { merit, calls } = setup({ open: (c) => (c === "Nairobi" ? { status: 502, body: {} } : good(c)) });
+    const result = await merit.examineColumn(table, 1);
+    await merit.fillCell(table, 1, "Nairobi", result);
+    expect(calls.filter((c) => c === "open:Nairobi").length).toBeGreaterThan(1);
+    expect((await merit.fillCell(table, 1, "Bangalore", result)).value).toBe("Pakistan");
+  });
+  it("doesn't drop a paid service for a call that was never sent on", async () => {
+    const { merit } = setup({ rich: (c) => (c === "Nairobi" ? { error: "preflight_failed" } : good(c)) }, { paid: ["rich"] });
+    const result = await merit.examineColumn(table, 1);
+    await merit.fillCell(table, 1, "Nairobi", result);
+    expect((await merit.fillCell(table, 1, "Bangalore", result)).value).toBe("Pakistan");
+  });
+  it("says when paid services are paused", async () => {
+    const ports: Ports = { find: async (job) => (job.purpose === "answer" ? [service("rich", true)] : []), ask: async () => ({ ok: false, why: "is paused", again: false, paused: true, ms: 0 }) };
+    expect((await new Merit({ ports }).examineColumn(table, 1)).why).toBe("Paid services are paused for now, because several calls failed and each one ties up credits for a day. Free services still work, or use your own key.");
   });
   it("ends a wait at once when stopped", async () => {
     const stop = new AbortController();

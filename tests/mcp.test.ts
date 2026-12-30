@@ -1,0 +1,45 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { POST } from "../app/mcp/route";
+
+const COUNTRY: Record<string, string> = { Jaipur: "India", Osaka: "Japan", Lyon: "France", Quito: "Ecuador" };
+const field = { name: "name", in: "query", required: true, type: "string", choices: false };
+const offer = (id: string, auth: string) => ({ id, name: id, usable: 1, routes: [{ id: `${id}:get:/x`, method: "GET", auth, fields: [field] }] });
+/** Stands in for Redis and Produck. `sent` lists the routes that were really called. */
+const world = (offers: unknown[], { failures = 0, limit = "ok" } = {}) => {
+  const sent: string[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body));
+    if (url.startsWith("https://counter.test")) return Response.json({ result: body[0] === "ZCOUNT" ? failures : body[0] === "GET" ? null : limit });
+    const { name, arguments: { code } } = body.params;
+    if (name === "search") return Response.json({ result: { structuredContent: { result: code.includes("encyclopedia") ? [] : offers } } });
+    const asked = JSON.parse(/produck\.call\((\{.*?\})\)\.catch/.exec(code)![1]!);
+    sent.push(asked.route_id);
+    return Response.json({ result: { structuredContent: { result: { raw: { status: 200, body: { country: COUNTRY[asked.query.name] } }, ms: 1 } } } });
+  }));
+  return sent;
+};
+const fill = async () => {
+  const args = { columns: [{ name: "City" }, { name: "Country" }], rows: [["Jaipur", "India"], ["Osaka", "Japan"], ["Lyon", "France"], ["Quito", ""]] };
+  const response = await POST(new Request("https://merit.test/mcp", { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "fill_list", arguments: args } }) }));
+  return (await response.json()).result;
+};
+beforeEach(() => {
+  for (const [k, v] of Object.entries({ NODE_ENV: "production", PRODUCK_API_KEY: "test-key-1234", UPSTASH_REDIS_REST_URL: "https://counter.test", UPSTASH_REDIS_REST_TOKEN: "token" })) vi.stubEnv(k, v);
+});
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+
+it("fills from a free service and makes no paid call while they are paused", async () => {
+  const sent = world([offer("geo", "public"), offer("rich", "instant")], { failures: 4 });
+  const { filled } = JSON.parse((await fill()).content[0].text);
+  expect(filled).toMatchObject([{ row: "Quito", value: "Ecuador", service: "geo" }]);
+  expect(sent.some((id) => id.startsWith("rich"))).toBe(false);
+});
+it("says why nothing came back when only paid services could answer", async () => {
+  world([offer("rich", "instant")], { failures: 4 });
+  const { services } = JSON.parse((await fill()).content[0].text);
+  expect(services[0].problem).toContain("Paid services are paused for now");
+});
+it("passes on a limit as an error an agent can read", async () => {
+  world([offer("geo", "public")], { limit: "visitor" });
+  expect(await fill()).toMatchObject({ isError: true, content: [{ text: expect.stringContaining("today's limit") }] });
+});

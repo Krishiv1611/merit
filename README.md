@@ -59,8 +59,10 @@ The server signs each request it plans. The browser can only send back signed on
 | Problem | What happens |
 |---|---|
 | Produck says 200 but the service inside failed | Read as a failure |
-| Service down, slow or rate limited | One slower retry, then the backup |
-| Produck refuses paid services with "out of credits", which it also does for a while when credits remain | Up to three slower tries, then it stops waiting and says so. Free services carry on |
+| Free service down, slow or rate limited | One slower retry, then the backup |
+| Paid service fails | Never asked twice, because Produck can keep 25 credits on hold for a day after each failure. That service is left out of the rest of the run, and the backup steps in |
+| Four paid calls fail within a day | The public site pauses paid calls and says so. Free services carry on |
+| Produck refuses paid services with "out of credits", which it also does when credits are only on hold | Up to three slower tries, then it stops waiting and says so. Free services carry on |
 | The same paid question again | The earlier reply is reused, with its time shown: a search for a day, a looked-up value such as a price for ten minutes |
 | An agent's list takes too long | It gets what is ready after 50 seconds, and a list of what wasn't reached |
 | Service needs an account | Passed over, and listed with the reason |

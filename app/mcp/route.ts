@@ -1,11 +1,11 @@
 import { fillTable } from "@/lib/fill";
 import { checkTable, knownRows, LIMITS } from "@/lib/table";
 import type { Ports } from "@/lib/types";
-import { askService, findServices } from "@/server/find";
+import { findServices } from "@/server/find";
 import { ownKey } from "@/server/http";
-import { giveBack, overLimit } from "@/server/limit";
-import { recall, remember } from "@/server/memory";
+import { overLimit } from "@/server/limit";
 import { ProduckError } from "@/server/produck";
+import { askFor } from "@/server/run";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -38,19 +38,14 @@ async function fillList(args: Args, request: Request): Promise<{ text: string; i
   if (typeof table === "string") return { text: table, isError: true };
 
   const key = ownKey(request);
-  const guard = async (use: "free" | "paid") => {
-    const refused = key ? null : await overLimit(request, use);
-    if (refused) throw new Error((await refused.json()).error);
-  };
+  const allow = async (refused: unknown) => { if (refused instanceof Response) throw new Error((await refused.json()).error); };
   const ports: Ports = {
-    find: async (job) => { await guard("free"); return findServices(job, key); },
+    find: async (job) => { if (!key) await allow(await overLimit(request, "free")); return findServices(job, key); },
     ask: async (ask, input) => {
-      const kept = key ? null : await recall(ask, input);
-      if (kept) return kept;
-      await guard(ask.paid ? "paid" : "free");
-      const reply = await askService(ask, input, key);
-      if (!key) await (!reply.ok && reply.busy ? giveBack(request, "paid") : remember(ask, input, reply));
-      return reply;
+      const reply = await askFor(request, ask, input, key);
+      if (!(reply instanceof Response)) return reply;
+      await allow(reply);
+      throw new Error("Refused.");
     },
   };
   const { cells, results, unfinished, problem } = await fillTable(table, ports, { deadlineMs: DEADLINE_MS });
