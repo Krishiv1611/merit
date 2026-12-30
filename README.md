@@ -8,7 +8,7 @@ You have a list of companies and need each one's website, headquarters and count
 
 ## See it in a minute
 
-1. Open the app. The list you see was filled in by live services, and says when.
+1. Open [merit-theta-six.vercel.app](https://merit-theta-six.vercel.app). The list you see was filled in by live services, and says when.
 2. Press **Try Cities**. Free services fill the whole list while you watch. One of its cities shares its name with another. See what Merit does with it.
 3. Or type a company in **Add a company**.
 4. Click an amber cell. You see the exact words it came from, and who doubts it.
@@ -87,7 +87,7 @@ Rows hidden from Merit, asked of live services on 30 December 2026.
 Merit is also a tool for agents:
 
 ```bash
-claude mcp add --transport http merit https://YOUR-MERIT-ADDRESS/mcp
+claude mcp add --transport http merit https://merit-theta-six.vercel.app/mcp
 ```
 
 The agent sends rows it knows and gets the rest back with sources and a status. In our test, Claude passed on that Kochi was unconfirmed and told the user to check it.
