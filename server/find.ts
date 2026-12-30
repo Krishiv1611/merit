@@ -68,6 +68,9 @@ export async function findServices(job: FindJob, key?: string): Promise<Service[
   return [...services.values()];
 }
 
+/** Signs a request that came from a file of ours rather than from a search. */
+export const signAsk = (ask: Omit<Ask, "sig">): Ask => ({ ...ask, sig: signature(ask.template, ask.paid) });
+
 export function isOurs(ask: Ask): boolean {
   try {
     const given = Buffer.from(String(ask.sig));

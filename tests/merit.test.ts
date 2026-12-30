@@ -52,9 +52,12 @@ describe("examineColumn", () => {
     const result = await merit.examineColumn(table, 1, { without: ["geo"] });
     expect(result).toMatchObject({ winner: { ask: { service: "atlas" } }, backup: null });
   });
-  it("prefers a free service to a paid one when both pass", async () => {
-    const { merit } = setup({ rich: good, open: good }, { paid: ["rich"] });
-    expect((await merit.examineColumn(table, 1)).winner?.ask.service).toBe("open");
+  it("spends nothing on paid services when a free one passes, and uses them when it doesn't", async () => {
+    const free = setup({ rich: good, open: good }, { paid: ["rich"] });
+    expect((await free.merit.examineColumn(table, 1)).winner?.ask.service).toBe("open");
+    expect(free.calls.some((c) => c.startsWith("rich"))).toBe(false);
+    const paid = setup({ rich: good, open: () => ok({ x: "no" }) }, { paid: ["rich"] });
+    expect((await paid.merit.examineColumn(table, 1)).winner?.ask.service).toBe("rich");
   });
 });
 
@@ -81,16 +84,26 @@ describe("fillCell", () => {
     expect(cell.why).toMatch(/says (India|Pakistan)\./);
   });
   it("moves to the backup when the winner fails, and says so", async () => {
-    const { merit } = setup({ geo: (c) => (c === "Nairobi" ? { error: "boom" } : good(c)), atlas: good }, { paid: ["atlas"] });
-    const result = await merit.examineColumn(table, 1);
-    expect(result.winner?.ask.service).toBe("geo");
-    expect(await merit.fillCell(table, 1, "Nairobi", result)).toMatchObject({ value: "Kenya", source: { service: "atlas" }, why: expect.stringContaining("geo boom.") });
+    const { merit } = setup({ geo: (c) => (c === "Nairobi" ? { error: "boom" } : good(c)), atlas: good });
+    const both = await merit.examineColumn(table, 1);
+    const [winner, backup] = both.winner!.ask.service === "geo" ? [both.winner, both.backup] : [both.backup, both.winner];
+    expect(await merit.fillCell(table, 1, "Nairobi", { ...both, winner, backup })).toMatchObject({ value: "Kenya", source: { service: "atlas" }, why: expect.stringContaining("geo boom.") });
   });
   it("leaves a blank, with the reason, rather than the wrong kind of answer", async () => {
     const { merit } = setup({ geo: (c) => (c === "Nairobi" ? ok({ results: [{ country: null }] }) : good(c)) });
     const result = await merit.examineColumn(table, 1);
     expect(await merit.fillCell(table, 1, "Nairobi", result)).toMatchObject({ value: "", state: "blank", why: "geo had no answer." });
     expect(await merit.fillCell(table, 1, "", result)).toMatchObject({ state: "blank", why: "Needs City first." });
+  });
+});
+
+describe("an answer further down than usual", () => {
+  const cards = (c: string) => (c === "Nairobi" || c === "Quito" ? ok({ results: [{ content: "News" }, { content: `Country: ${c === "Nairobi" ? "Kenya" : "Peru"}` }] }) : ok({ results: [{ content: `Country: ${COUNTRY[c]}` }] }));
+  it("counts only when a second source says the same", async () => {
+    const { merit } = setup({ cards, wiki: (c) => ok({ extract: `${c} is a city in ${c === "Quito" ? "Ecuador" : COUNTRY[c]}.` }) }, { answer: ["cards"], confirm: ["wiki"] });
+    const result = await merit.examineColumn(table, 1);
+    expect(await merit.fillCell(table, 1, "Nairobi", result)).toMatchObject({ value: "Kenya", state: "confirmed", why: expect.stringContaining("further down") });
+    expect(await merit.fillCell(table, 1, "Quito", result)).toMatchObject({ value: "", state: "blank" });
   });
 });
 

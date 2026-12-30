@@ -3,7 +3,7 @@
  * user knows, let the winner fill the blanks, and check each answer elsewhere.
  * Pure logic: it runs the same in the browser, for an agent, and in tests.
  */
-import { describeRule, examine, leaves, read, type Exam, type Lesson } from "./learn";
+import { describeRule, examine, leaves, read, readFurther, type Exam, type Lesson } from "./learn";
 import { fillTemplate } from "./plan";
 import type { Reply } from "./reply";
 import { knownRows, KNOWN_NEEDED, type Table } from "./table";
@@ -102,14 +102,19 @@ export class Merit {
 
     const trials: Trial[] = [];
     const passed: Passed[] = [];
-    await Promise.all(
-      seated.map(async (service) => {
-        const { trial, pass } = await this.#examineService(service, exam);
-        trials.push(trial);
-        if (pass) passed.push(pass);
-        onTrial?.(trial);
-      }),
-    );
+    const sit = (group: Service[]) =>
+      Promise.all(
+        group.map(async (service) => {
+          const { trial, pass } = await this.#examineService(service, exam);
+          trials.push(trial);
+          if (pass) passed.push(pass);
+          onTrial?.(trial);
+        }),
+      );
+    // Services that cost nothing go first. If one of them can do it, nobody pays for the others to try.
+    const costs = (s: Service) => s.asks.every((a) => a.paid);
+    await sit(seated.filter((s) => !costs(s)));
+    if (!passed.length) await sit(seated.filter(costs));
     // Everyone here got every row right. Prefer services that cost nothing, then the faster one.
     passed.sort((a, b) => Number(a.ask.paid) - Number(b.ask.paid) || a.ms - b.ms);
     if (!passed.length) {
@@ -176,7 +181,10 @@ export class Merit {
       }
       notes.push(reply.ok ? `${service.ask.name} had no answer.` : `${service.ask.name} ${reply.why}.`);
     }
-    if (!answered) return blank(notes.join(" ") || "No service passed for this column.");
+    if (!answered) {
+      const further = await this.#further(column.name, table.columns[column.from]!.name, input, kind, result, row.subject);
+      return further ?? blank(notes.join(" ") || "No service passed for this column.");
+    }
 
     // When this came from another cell, that cell's own source often says more than the value kept from it:
     // "San Mateo, California, United States". It is about this very row, so it is the best check there is.
@@ -207,6 +215,19 @@ export class Merit {
     const check = await this.#confirm(column.name, table.columns[column.from]!.name, input, answered.value, answered.by, result, row.subject);
     const why = [...notes, check?.agrees ? `${check.name} says the same.` : check?.answer ? `${check.name} says ${check.answer}.` : "No second source backs this up."].join(" ");
     return { value: answered.value, state: check?.agrees ? "confirmed" : "unconfirmed", why, source: answered.source, check };
+  }
+
+  /** Last resort: an answer lower in the winner's reply, kept only if somebody else says the same. */
+  async #further(column: string, from: string, input: string, kind: ReturnType<typeof kindOf>, result: ColumnResult, subject?: string): Promise<Cell | null> {
+    const { winner } = result;
+    const reply = winner && (await this.#ask(winner.ask, input));
+    const found = reply?.ok ? readFurther(winner!.rules, reply.body, input) : null;
+    const value = found && tidy(found.value, kind);
+    if (!winner || !reply?.ok || !found || !value) return null;
+    const check = await this.#confirm(column, from, input, value, winner, result, subject);
+    if (!check?.agrees) return null;
+    const source = { service: winner.ask.service, name: winner.ask.name, sent: fillTemplate(winner.ask.template, input), words: found.context.slice(0, 300), where: describeRule(found.rule), ms: reply.ms };
+    return { value, state: "confirmed", why: `This was further down ${winner.ask.name}'s reply than usual, so it only counts because ${check.name} says the same.`, source, check };
   }
 
   async #confirm(column: string, from: string, input: string, value: string, by: Passed, result: ColumnResult, subject?: string): Promise<Cell["check"]> {

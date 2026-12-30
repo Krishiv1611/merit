@@ -7,13 +7,15 @@ import type { Table } from "@/lib/table";
 import type { Cell } from "@/lib/types";
 import { matches } from "@/lib/value";
 import { LISTS } from "./lists";
+import { recordOpening } from "./opening";
 import { savedPorts } from "./ports";
 
 const here = (f: string) => fileURLToPath(new URL(f, import.meta.url));
 if (process.env.LIVE === "1") for (const line of readFileSync(here("../.env.local"), "utf8").split("\n")) { const m = /^(\w+)=(.*)$/.exec(line.trim()); if (m) process.env[m[1]!] ??= m[2]; }
 
 const only = process.env.LIST;
-for (const list of LISTS.filter((l) => !only || l.id === only)) {
+if (process.env.OPENING) it("records the opening table", () => recordOpening(savedPorts(here("./replies-opening.json")), here("../data/opening.json")));
+else for (const list of LISTS.filter((l) => !only || l.id === only)) {
   it(`fills ${list.id}`, async () => {
     const { ports, counts } = savedPorts(here(`./replies-${list.id}.json`));
     const merit = new Merit({ ports, log: (l) => { if (!l.ok) console.log("   log:", l.service ?? "", l.what.slice(0, 80), "-", l.note); } });

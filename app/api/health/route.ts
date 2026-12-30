@@ -1,4 +1,4 @@
-import { runOnProduck, ProduckError } from "@/lib/produck";
+import { runOnProduck, ProduckError } from "@/server/produck";
 
 export const dynamic = "force-dynamic";
 
