@@ -3,6 +3,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { fetchSuggestions, serverPorts } from "@/lib/client";
 import { Sheet, at, type Opening } from "@/lib/sheet";
 import { KNOWN_NEEDED, knownRows, toCsv, toTsv } from "@/lib/table";
+import { STARTS } from "@/data/starts";
+import { ExamStrip } from "./ExamStrip";
 import { Grid } from "./Grid";
 import { NewList } from "./NewList";
 import { CellPanel, ColumnPanel, KeyPanel, LogPanel, Panel, TakePanel } from "./Panels";
@@ -18,6 +20,8 @@ export function App({ opening }: { opening: Opening }) {
   const [hasKey, setHasKey] = useState(false);
   const [note, setNote] = useState("");
   const [thinking, setThinking] = useState(false);
+  /** The ready list on screen. Null once the user makes a list of their own, which a ready one must not replace. */
+  const [ready, setReady] = useState<{ note: string } | null>({ note: "" });
 
   useEffect(() => {
     if (!note) return;
@@ -61,6 +65,13 @@ export function App({ opening }: { opening: Opening }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  const tryOne = (start: (typeof STARTS)[number]) => {
+    setOpen(null);
+    setReady(start);
+    sheet.load(start.table);
+    void sheet.run();
+  };
+
   return (
     <div className="app" data-panel={open ? "open" : undefined}>
       <header className="bar">
@@ -79,7 +90,7 @@ export function App({ opening }: { opening: Opening }) {
         <div className="intro">
           <h1>Show it three. It fills in the rest.</h1>
           <p>
-            <b className="yours">Blue</b> is what you know. A service has to get those right before it may fill in anything else.
+            Merit searches <b>Produck</b> for services, tests them on the rows you know (<b className="yours">blue</b>), and lets only the ones that get them right fill in the rest.
           </p>
         </div>
 
@@ -91,6 +102,7 @@ export function App({ opening }: { opening: Opening }) {
           </div>
         )}
 
+        <ExamStrip state={state} onOpen={setOpen} />
         <Grid sheet={sheet} state={state} open={open} onOpen={setOpen} />
 
         <div className="foot">
@@ -106,6 +118,16 @@ export function App({ opening }: { opening: Opening }) {
             {pending > 0 && <span className="hint">{pending} {pending === 1 ? "suggestion" : "suggestions"} to check. Keep the ones that are right.</span>}
           </div>
           {state.recordedAt && !state.log.length && <p className="hint">This list was filled in by live services on <When iso={state.recordedAt} />. Add a company to see it work now.</p>}
+          {ready && (
+            <div className="starts">
+              <span className="hint">{ready.note || "Or watch a whole list being filled in:"}</span>
+              <div className="actions">
+                {STARTS.map((s) => (
+                  <button key={s.name} className="secondary" onClick={() => tryOne(s)} disabled={state.running}>Try {s.name}{s.free && <span className="free"> free</span>}</button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </main>
 
@@ -118,7 +140,7 @@ export function App({ opening }: { opening: Opening }) {
           {open.kind === "key" && <KeyPanel has={hasKey} onKey={(key) => { ownKey.current = key; setHasKey(!!key); sheet.dismiss(); setOpen(null); setNote(key ? "Your key is on. It stays in this tab." : "Your key was removed."); }} />}
         </Panel>
       )}
-      {making && <NewList onClose={() => setMaking(false)} onMake={(t) => { sheet.load(t); setMaking(false); setOpen(null); }} />}
+      {making && <NewList onClose={() => setMaking(false)} onMake={(t) => { sheet.load(t); setReady(null); setMaking(false); setOpen(null); }} />}
       <div className="toast" role="status" data-on={note ? "" : undefined}>{note}</div>
     </div>
   );

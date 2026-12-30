@@ -1,6 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { at, type Sheet, type SheetState } from "@/lib/sheet";
+import { reason } from "@/lib/strip";
 import { KNOWN_NEEDED, knownRows } from "@/lib/table";
 import type { Open } from "./App";
 
@@ -68,7 +69,7 @@ function Status({ state, c }: { state: SheetState; c: number }) {
   const result = results[c];
   const known = knownRows(table, c).length;
   if (stages[c] === "finding") return <span className="status">Finding services…</span>;
-  if (stages[c] === "testing") return <span className="status">{trials[c]!.at(-1)?.name} {trials[c]!.at(-1)?.verdict === "passed" ? "passed" : "is out"}…</span>;
+  if (stages[c] === "testing" && !result?.winner) return <span className="status">{trials[c]!.at(-1)?.name} {trials[c]!.at(-1)?.verdict === "passed" ? "passed" : "is out"}…</span>;
   if (result?.winner) return <span className="status good">{result.winner.ask.name}<span aria-hidden> · </span>{result.trials.find((t) => t.service === result.winner!.ask.service)?.marks.filter((m) => m.right).length ?? known} of {known} right</span>;
   if (known < KNOWN_NEEDED) return <span className="status">Needs {KNOWN_NEEDED - known} more you know</span>;
   if (result) return <span className="status bad">No service passed</span>;
@@ -86,6 +87,7 @@ function Slot({ sheet, state, r, c, typed, chosen, onOpen }: SlotProps) {
     return (
       <button className="cell" data-state={cell.state} aria-pressed={chosen} onClick={() => onOpen({ kind: "cell", r, c })}>
         <span className="value">{cell.value || "Not found"}</span>
+        {cell.state === "blank" && cell.why && <span className="because">{reason(cell)}</span>}
         {cell.state === "unconfirmed" && <span className="flag">Unconfirmed</span>}
       </button>
     );

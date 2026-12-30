@@ -121,7 +121,7 @@ export function ColumnPanel({ sheet, state, c }: { sheet: Sheet; state: SheetSta
         </section>
       )}
       {without.length > 0 && (
-        <p className="hint">You took out {without.join(" and ")}. <button className="link inlinelink" onClick={() => sheet.bringBack(c)} disabled={state.running}>Bring back</button></p>
+        <p className="hint">You took out {without.map((id) => result?.services.find((s) => s.id === id)?.name ?? id).join(" and ")}. <button className="link inlinelink" onClick={() => sheet.bringBack(c)} disabled={state.running}>Bring back</button></p>
       )}
       {trials.length > 0 && (
         <section>
