@@ -123,7 +123,7 @@ export function App({ opening }: { opening: Opening }) {
               <span className="hint">{ready.note || "Or watch a whole list being filled in:"}</span>
               <div className="actions">
                 {STARTS.map((s) => (
-                  <button key={s.name} className="secondary" onClick={() => tryOne(s)} disabled={state.running}>Try {s.name}{s.free && <span className="free"> free</span>}</button>
+                  <button key={s.name} className="secondary" onClick={() => tryOne(s)} disabled={state.running}>Try {s.name}</button>
                 ))}
               </div>
             </div>

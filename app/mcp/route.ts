@@ -3,7 +3,7 @@ import { checkTable, knownRows, LIMITS } from "@/lib/table";
 import type { Ports } from "@/lib/types";
 import { askService, findServices } from "@/server/find";
 import { ownKey } from "@/server/http";
-import { overLimit } from "@/server/limit";
+import { giveBack, overLimit } from "@/server/limit";
 import { recall, remember } from "@/server/memory";
 import { ProduckError } from "@/server/produck";
 
@@ -49,7 +49,7 @@ async function fillList(args: Args, request: Request): Promise<{ text: string; i
       if (kept) return kept;
       await guard(ask.paid ? "paid" : "free");
       const reply = await askService(ask, input, key);
-      if (!key) await remember(ask, input, reply);
+      if (!key) await (!reply.ok && reply.busy ? giveBack(request, "paid") : remember(ask, input, reply));
       return reply;
     },
   };

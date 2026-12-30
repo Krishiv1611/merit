@@ -64,7 +64,6 @@ h1 { font-size: clamp(2.125rem, 4.6vw, 3rem); line-height: 1.08; }
 .chip[data-job="wrong"] b { text-decoration: line-through; }
 .chip[data-job="busy"] { box-shadow: none; padding-left: 0; }
 .starts { display: grid; gap: .625rem; margin-top: .75rem; }
-.free { color: var(--soft); font-weight: 400; }
 
 .sheet { border-radius: 1.125rem; background: var(--sheet); box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
 .scroll { position: relative; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }

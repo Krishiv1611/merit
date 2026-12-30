@@ -2,7 +2,7 @@ import { LIMITS } from "@/lib/table";
 import type { Ask } from "@/lib/types";
 import { askService, isOurs } from "@/server/find";
 import { ownKey, problem, text } from "@/server/http";
-import { overLimit } from "@/server/limit";
+import { giveBack, overLimit } from "@/server/limit";
 import { recall, remember } from "@/server/memory";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   if (refused) return refused;
   try {
     const reply = await askService(ask, input, key);
-    if (!key) await remember(ask, input, reply);
+    if (!key) await (!reply.ok && reply.busy ? giveBack(request, "paid") : remember(ask, input, reply));
     return Response.json(reply);
   } catch (error) {
     return problem(error);

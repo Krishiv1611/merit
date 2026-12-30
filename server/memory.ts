@@ -5,10 +5,11 @@ import type { Ask } from "@/lib/types";
 import { redis } from "./redis";
 
 /**
- * Many visitors ask the same thing first. A paid reply is kept for a day so
- * that asking again costs nothing. Calls on a visitor's own key never come here.
+ * Many visitors ask the same thing first. A paid search is kept for a day so
+ * that asking again costs nothing. A looked-up value, such as a price, can move,
+ * so it is kept for ten minutes. Calls on a visitor's own key never come here.
  */
-const DAY = "86400";
+const keepFor = (ask: Ask) => (ask.template.body ? "86400" : "600");
 const MOST = 100_000;
 const WAIT_MS = 1500;
 
@@ -30,5 +31,5 @@ export async function remember(ask: Ask, input: string, reply: Reply): Promise<v
   const text = JSON.stringify({ ...reply, from: new Date().toISOString() });
   if (text.length > MOST) return;
   // Losing this only means paying once more.
-  await redis(["SET", idOf(ask, input), text, "EX", DAY], WAIT_MS).catch(() => {});
+  await redis(["SET", idOf(ask, input), text, "EX", keepFor(ask)], WAIT_MS).catch(() => {});
 }

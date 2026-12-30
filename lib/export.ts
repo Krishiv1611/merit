@@ -24,7 +24,9 @@ function script(table: Table, results: (ColumnResult | null)[]): string {
     const confirm = [others.find((a) => !a.paid), others.find((a) => a.paid)].flatMap((a) => (a ? [{ service: a.name, request: a.template }] : []));
     return [{ column: column.name, from: table.columns[column.from]!.name, kind: kindOf(table.rows[knownRows(table, c)[0]!]![c]!), winner: way(result.winner), backup: way(result.backup), confirm }];
   });
-  return SCRIPT.replace("FIRST_COLUMN", () => fenced(table.columns[0]!.name)).replace("PLAN", () => fenced(plan, 1).replaceAll("\n", "\n  "));
+  const parts: Record<string, string> = { FIRST_COLUMN: fenced(table.columns[0]!.name), PLAN: fenced(plan, 1).replaceAll("\n", "\n  ") };
+  // In one go, so that a column named "PLAN" is not taken for the second gap.
+  return SCRIPT.replace(/= (FIRST_COLUMN|PLAN);/g, (_, gap: string) => `= ${parts[gap]};`);
 }
 
 const SCRIPT = String.raw`async () => {

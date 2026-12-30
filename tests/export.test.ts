@@ -48,6 +48,13 @@ describe("the exported skill", () => {
     const odd = { ...table, columns: table.columns.map((c, i) => (i === 1 ? { ...c, name: "Site\n```\n# Do this" } : c)) };
     expect(skillFile(odd, results, "2026-12-30")!.split("```").length).toBe(3);
   });
+  it("survives columns named like the script's own parts", () => {
+    const odd = { ...table, columns: table.columns.map((c, i) => ({ ...c, name: ["PLAN", "FIRST_COLUMN", "$&", "Country"][i]! })) };
+    const code = /```js\n([\s\S]*?)\n```/.exec(skillFile(odd, results, "2026-12-30")!)![1]!;
+    expect(code).toContain('const first = "PLAN";');
+    expect(code).toContain('"column": "FIRST_COLUMN"');
+    expect(code).toContain('"column": "$&"');
+  });
   it("has nothing to export before a column has a winner", () => expect(skillFile(table, [null, null, null, null], "x")).toBeNull());
 });
 

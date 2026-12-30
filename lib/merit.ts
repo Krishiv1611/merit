@@ -279,12 +279,20 @@ export class Merit {
     return { value, state: "confirmed", why: `This was further down ${winner.ask.name}'s reply than usual, so it only counts because ${check.name} says the same.`, source, check };
   }
 
+  /** A second opinion is a bonus too: a limit leaves the answer unconfirmed, and doesn't stop the list. */
+  async #ifPossible(job: Promise<Reply>): Promise<Reply> {
+    return job.catch((error): Reply => {
+      this.#o.signal?.throwIfAborted();
+      return { ok: false, why: error instanceof Error ? error.message : "failed", again: false, ms: 0 };
+    });
+  }
+
   async #confirm(column: string, from: string, input: string, value: string, by: Passed, result: ColumnResult, subject?: string): Promise<Cell["check"]> {
     let doubt: Cell["check"] = null;
     // Another service that passed the same exam is the best second opinion.
     const other = [result.winner, result.backup].find((p) => p && p.ask.service !== by.ask.service);
     if (other) {
-      const reply = await this.#answer(other.ask, input);
+      const reply = await this.#ifPossible(this.#answer(other.ask, input));
       const found = reply.ok ? read(other.rules, reply.body, input) : null;
       if (reply.ok && found) {
         const answer = tidy(found.value, kindOf(value));
@@ -301,7 +309,7 @@ export class Merit {
       if (!ask) continue;
       // A search can take the whole row's subject, so that "San Mateo" means the one this company is in.
       const about = subject && ask.template.body ? `${subject} ${input}` : input;
-      const reply = await this.#ask(ask, about);
+      const reply = await this.#ifPossible(this.#ask(ask, about));
       if (!reply.ok) continue;
       const words = saysOf(reply.body, input, value);
       if (words) return { service: ask.service, name: ask.name, sent: fillTemplate(ask.template, about), words, ms: reply.ms, agrees: true, answer: value };

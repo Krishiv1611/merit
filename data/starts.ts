@@ -1,10 +1,9 @@
 import type { Table } from "@/lib/table";
 
 /** Lists that run with one press. The filled rows are the known answers; the rest is left to Merit. */
-export const STARTS: { name: string; free: boolean; note: string; table: Table }[] = [
+export const STARTS: { name: string; note: string; table: Table }[] = [
   {
     name: "Companies",
-    free: false,
     note: "Zyqvorn Labs is made up. The right answer for it is no answer.",
     table: {
       columns: [{ name: "Company", from: 0 }, { name: "Official website", from: 0 }, { name: "Headquarters city", from: 0 }, { name: "Country", from: 2 }],
@@ -20,7 +19,6 @@ export const STARTS: { name: string; free: boolean; note: string; table: Table }
   },
   {
     name: "Cities",
-    free: true,
     note: "More than one city is called Kochi. Watch what Merit does with it.",
     table: {
       columns: [{ name: "City", from: 0 }, { name: "Country", from: 0 }, { name: "Time zone", from: 0 }],
@@ -36,7 +34,6 @@ export const STARTS: { name: string; free: boolean; note: string; table: Table }
   },
   {
     name: "Research papers",
-    free: false,
     note: "Years and first authors of the known papers come from their publishers.",
     table: {
       columns: [{ name: "Paper", from: 0 }, { name: "Year", from: 0 }, { name: "First author", from: 0 }],

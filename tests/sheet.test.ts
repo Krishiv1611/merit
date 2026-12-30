@@ -90,6 +90,17 @@ describe("Sheet", () => {
     expect(s.value(3, 1)).toBe("Kenya");
     expect(s.state).toMatchObject({ running: false, error: null });
   });
+  it("keeps a free answer, unconfirmed, when the paid limit stops the second source", async () => {
+    const one = (id: string, paid: boolean) => ({ id, name: id, asks: [{ service: id, name: id, paid, sig: "", template: { route_id: id, query: { q: "{input}" } } }] });
+    const s = start({
+      find: async (job) => [job.purpose === "confirm" ? one("web", true) : one("geo", false)],
+      ask: async (ask, input) => { if (ask.paid) throw new Stopped("Limit reached."); return understand(world[ask.service]!(input), 1); },
+    });
+    s.load({ columns: [{ name: "City", from: 0 }, { name: "Country", from: 0 }], rows: [["Jaipur", "India"], ["Osaka", "Japan"], ["Lyon", "France"], ["Nairobi", ""], ["Quito", ""]] });
+    await s.run();
+    expect([s.state.cells[3]![1], s.state.cells[4]![1]]).toMatchObject([{ value: "Kenya", state: "unconfirmed" }, { value: "Ecuador", state: "unconfirmed" }]);
+    expect(s.state).toMatchObject({ running: false, error: null });
+  });
   it("clears what was looked up from a cell when that cell changes, and keeps typed answers", async () => {
     const s = start();
     await s.run();

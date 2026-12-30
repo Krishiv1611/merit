@@ -3,7 +3,7 @@ import { createHmac, hkdfSync, timingSafeEqual } from "node:crypto";
 import { CONFIRM_SEARCHES, searchesFor } from "@/lib/merit";
 import { fillTemplate, planFor, type Param, type Template } from "@/lib/plan";
 import { understand, type Raw, type Reply } from "@/lib/reply";
-import type { Ask, FindJob, Service } from "@/lib/types";
+import type { Ask, ColumnResult, FindJob, Passed, Service } from "@/lib/types";
 import { runOnProduck } from "./produck";
 
 /** What Produck tells us about a route, trimmed inside Produck so only this travels. */
@@ -74,6 +74,12 @@ export async function findServices(job: FindJob, key?: string): Promise<Service[
 
 /** Signs a request that came from a file of ours rather than from a search. */
 export const signAsk = (ask: Omit<Ask, "sig">): Ask => ({ ...ask, sig: signature(ask.template, ask.paid) });
+
+/** Signs everything in a saved column that the page may ask again. */
+export function signResult(result: ColumnResult): ColumnResult {
+  const sign = (p: Passed | null) => p && { ...p, ask: signAsk(p.ask) };
+  return { ...result, winner: sign(result.winner), backup: sign(result.backup), ...(result.confirm && { confirm: result.confirm.map(signAsk) }) };
+}
 
 export function isOurs(ask: Ask): boolean {
   try {

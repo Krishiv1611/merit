@@ -9,7 +9,7 @@ You have a list of companies and need each one's website, headquarters and count
 ## See it in a minute
 
 1. Open the app. The list you see was filled in by live services, and says when.
-2. Press **Try Cities**. It costs nothing, and the whole list fills in while you watch. One of its cities shares its name with another. See what Merit does with it.
+2. Press **Try Cities**. Free services fill the whole list while you watch. One of its cities shares its name with another. See what Merit does with it.
 3. Or type a company in **Add a company**.
 4. Click an amber cell. You see the exact words it came from, and who doubts it.
 5. Look above the table. Each column shows which services tried and how many of your rows they got right. Click one for the details, or to take the winner out and see who else can do it.
@@ -61,7 +61,7 @@ The server signs each request it plans. The browser can only send back signed on
 | Produck says 200 but the service inside failed | Read as a failure |
 | Service down, slow or rate limited | One slower retry, then the backup |
 | Produck refuses paid services with "out of credits", which it also does for a while when credits remain | Up to three slower tries, then it stops waiting and says so. Free services carry on |
-| The same paid question again within a day | The earlier reply is reused, with its time shown |
+| The same paid question again | The earlier reply is reused, with its time shown: a search for a day, a looked-up value such as a price for ten minutes |
 | An agent's list takes too long | It gets what is ready after 50 seconds, and a list of what wasn't reached |
 | Service needs an account | Passed over, and listed with the reason |
 | Reply cut off | Not used |

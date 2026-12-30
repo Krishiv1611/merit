@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as ask } from "../app/api/ask/route";
-import { findServices, isOurs, signAsk } from "../server/find";
+import { findServices, isOurs, signAsk, signResult } from "../server/find";
 import { ownKey } from "../server/http";
 import { overLimit } from "../server/limit";
 
@@ -21,6 +21,13 @@ describe("signed requests", () => {
     expect(isOurs({ ...good(), template: { route_id: "stripe:post:/v1/refunds" } })).toBe(false);
     expect(isOurs({ ...good(), paid: true })).toBe(false);
     expect(isOurs({ ...good(), sig: "" })).toBe(false);
+  });
+  it("signs everything a saved list may ask again", () => {
+    const loose = { ...good(), sig: "" };
+    const pass = { ask: loose, rules: [], proven: 1, ms: 1 };
+    const signed = signResult({ searches: [], services: [], trials: [], winner: pass, backup: null, why: "", confirm: [loose] });
+    expect([signed.winner!.ask, ...signed.confirm!].map(isOurs)).toEqual([true, true]);
+    expect(signed.backup).toBeNull();
   });
   it("refuses an unsigned route before calling anything", async () => {
     const fetch = vi.fn();
@@ -63,7 +70,7 @@ describe("overLimit", () => {
     vi.stubGlobal("fetch", fetch);
     expect(await overLimit(post({}), "paid")).toBeNull();
     const sent = String(fetch.mock.calls[0]![1].body);
-    expect(JSON.parse(sent).slice(3)).toEqual(["merit:paid", expect.stringMatching(/^merit:paid:[0-9a-f]{24}$/), "300", "40", "0"]);
+    expect(JSON.parse(sent).slice(3)).toEqual(["merit:paid", expect.stringMatching(/^merit:paid:[0-9a-f]{24}$/), "300", "60", "0"]);
     expect(sent).not.toContain("1.2.3.4");
   });
   it.each(["total", "visitor"])("refuses at the %s limit", async (why) => {
@@ -129,6 +136,21 @@ describe("reusing replies", () => {
       await send(a, headers);
       expect(sent("SET")).toHaveLength(0);
     }
+  });
+  it("keeps a looked-up value, such as a price, for minutes and not for a day", async () => {
+    const { sent } = world(answer);
+    await send(signAsk({ service: "price", name: "Price", paid: true, template: { route_id: "price:get:/price", query: { symbol: "{input}" } } }));
+    expect(sent("SET")[0]!.slice(3)).toEqual(["EX", "600"]);
+  });
+  it("gives a visitor's call back when Produck refused it", async () => {
+    const { sent } = world({ error: "out_of_credits" });
+    expect(await send(paid())).toMatchObject({ ok: false, busy: true });
+    const [take, back] = sent("EVAL");
+    expect(back![1]).toContain("DECR");
+    expect(back!.slice(3)).toEqual(take!.slice(3, 5));
+    const fine = world(answer);
+    await send(paid());
+    expect(fine.sent("EVAL")).toHaveLength(1);
   });
   it.each(["GET", "SET"])("carries on when the memory is down for %s", async (broken) => {
     world(answer, broken);
