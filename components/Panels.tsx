@@ -116,12 +116,8 @@ export function ColumnPanel({ sheet, state, c }: { sheet: Sheet; state: SheetSta
       {result?.winner && (
         <section>
           <h3>{result.winner.ask.name} has this job</h3>
-          <p>{result.backup ? `${result.backup.ask.name} also passed and steps in if it fails.` : "No other service passed, so there is no backup."}</p>
-          {result.backup ? (
-            <button className="danger" onClick={() => sheet.takeOut(c)} disabled={state.running}>Take out {result.winner.ask.name}</button>
-          ) : (
-            <p className="hint">Taking it out would only empty this column.</p>
-          )}
+          <p>{result.backup ? `${result.backup.ask.name} also passed and steps in if it fails.` : "No backup passed. If you take it out, Merit looks for another service and leaves the column blank if none gets your rows right."}</p>
+          <button className="danger" onClick={() => sheet.takeOut(c)} disabled={state.running}>Take out {result.winner.ask.name}</button>
         </section>
       )}
       {without.length > 0 && (

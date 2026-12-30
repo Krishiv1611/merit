@@ -73,12 +73,32 @@ describe("examineColumn", () => {
     const result = await merit.examineColumn(table, 1, { without: ["geo"] });
     expect(result).toMatchObject({ winner: { ask: { service: "atlas" } }, backup: null });
   });
-  it("spends nothing on paid services when a free one passes, and uses them when it doesn't", async () => {
-    const free = setup({ rich: good, open: good }, { paid: ["rich"] });
-    expect((await free.merit.examineColumn(table, 1)).winner?.ask.service).toBe("open");
-    expect(free.calls.some((c) => c.startsWith("rich"))).toBe(false);
+  it("pays only until two services have passed", async () => {
+    const one = setup({ open: good, rich: good, richer: good }, { paid: ["rich", "richer"] });
+    const result = await one.merit.examineColumn(table, 1);
+    expect([result.winner?.ask.service, result.backup?.ask.service]).toEqual(["open", "rich"]);
+    expect(one.calls.some((c) => c.startsWith("richer"))).toBe(false);
+    const two = setup({ open: good, atlas: good, rich: good }, { paid: ["rich"] });
+    await two.merit.examineColumn(table, 1);
+    expect(two.calls.some((c) => c.startsWith("rich"))).toBe(false);
     const paid = setup({ rich: good, open: () => ok({ x: "no" }) }, { paid: ["rich"] });
     expect((await paid.merit.examineColumn(table, 1)).winner?.ask.service).toBe("rich");
+  });
+  it("doesn't wait out a refusal just to find a backup", async () => {
+    const { merit, calls } = setup({ open: good, rich: () => refused }, { paid: ["rich"] });
+    expect(await merit.examineColumn(table, 1)).toMatchObject({ winner: { ask: { service: "open" } }, backup: null });
+    expect(calls.filter((c) => c.startsWith("rich"))).toHaveLength(1);
+  });
+  it("keeps the confirming services with the result, free ones first", async () => {
+    const { merit } = setup({ geo: good, rich: good, wiki }, { answer: ["geo"], confirm: ["rich", "wiki"], paid: ["rich"] });
+    expect((await merit.examineColumn(table, 1)).confirm?.map((a) => a.service)).toEqual(["wiki", "rich"]);
+  });
+  it("still has a winner when looking for confirming services fails", async () => {
+    const { merit } = setup({ geo: good });
+    const find = async (job: Parameters<Ports["find"]>[0]) => { if (job.purpose === "confirm") throw new Error("down"); return [service("geo")]; };
+    const lame = new Merit({ ports: { find, ask: async (_, input) => understand(good(input), 1) } });
+    expect(await lame.examineColumn(table, 1)).toMatchObject({ winner: { ask: { service: "geo" } }, confirm: [] });
+    expect((await merit.examineColumn(table, 1)).confirm).toEqual([]);
   });
 });
 

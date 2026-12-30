@@ -49,6 +49,47 @@ describe("Sheet", () => {
     await expect.poll(() => s.state.running).toBe(false);
     expect(s.state.without[2]).toEqual([]);
   });
+  it("lets the only service that passes be taken out, and says why the column is blank", async () => {
+    const s = start();
+    await s.run();
+    s.takeOut(1);
+    await expect.poll(() => s.state.running).toBe(false);
+    expect(s.value(3, 1)).toBe("");
+    expect(s.state.results[1]).toMatchObject({ winner: null, why: "No other service got your rows right, so this column is blank." });
+    s.bringBack(1);
+    await expect.poll(() => s.state.running).toBe(false);
+    expect(s.value(3, 1)).toBe("Nairobi");
+  });
+  it("fills cells while a backup is still being tested, then shows the backup", async () => {
+    let open = () => {};
+    const gate = new Promise<void>((done) => (open = done));
+    const one = (id: string, paid: boolean) => ({ id, name: id, asks: [{ service: id, name: id, paid, sig: "", template: { route_id: id, query: { q: "{input}" } } }] });
+    const s = start({
+      find: async (job) => (job.purpose === "confirm" ? [] : [one("geo", false), one("atlas", true)]),
+      ask: async (ask, input) => { if (ask.paid) await gate; return understand(world[ask.service]!(input), 1); },
+    });
+    s.load({ columns: [{ name: "City", from: 0 }, { name: "Country", from: 0 }], rows: [["Jaipur", "India"], ["Osaka", "Japan"], ["Lyon", "France"], ["Nairobi", ""]] });
+    const done = s.run();
+    await expect.poll(() => s.value(3, 1)).toBe("Kenya");
+    expect(s.state.results[1]).toMatchObject({ winner: { ask: { service: "geo" } }, backup: null });
+    expect(s.state.running).toBe(true);
+    open();
+    await done;
+    expect(s.state).toMatchObject({ running: false, error: null });
+    expect(s.state.results[1]!.backup!.ask.service).toBe("atlas");
+    expect(s.state.trials[1]).toHaveLength(2);
+  });
+  it("keeps a free answer when the paid limit stops the search for a backup", async () => {
+    const one = (id: string, paid: boolean) => ({ id, name: id, asks: [{ service: id, name: id, paid, sig: "", template: { route_id: id, query: { q: "{input}" } } }] });
+    const s = start({
+      find: async (job) => (job.purpose === "confirm" ? [] : [one("geo", false), one("atlas", true)]),
+      ask: async (ask, input) => { if (ask.paid) throw new Stopped("Limit reached."); return understand(world[ask.service]!(input), 1); },
+    });
+    s.load({ columns: [{ name: "City", from: 0 }, { name: "Country", from: 0 }], rows: [["Jaipur", "India"], ["Osaka", "Japan"], ["Lyon", "France"], ["Nairobi", ""]] });
+    await s.run();
+    expect(s.value(3, 1)).toBe("Kenya");
+    expect(s.state).toMatchObject({ running: false, error: null });
+  });
   it("clears what was looked up from a cell when that cell changes, and keeps typed answers", async () => {
     const s = start();
     await s.run();

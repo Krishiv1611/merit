@@ -12,6 +12,9 @@ import { kindOf, matches, mentions, plain, tidy } from "./value";
 
 /** Services that sit the exam for one column. */
 const SEATS = 4;
+/** How many should pass: one for the job, and one to step in or give a second opinion. */
+const WANTED = 2;
+const NOBODY_ELSE = "No other service got your rows right, so this column is blank.";
 /** Known rows used at most. Three are enough unless a service has no answer for one. */
 const EXAM_ROWS = 5;
 const RETRY_WAIT_MS = 1200;
@@ -78,7 +81,7 @@ export class Merit {
   }
 
   /** Asks once per question, remembers the reply, and tries again when a slower try can help. */
-  #ask(ask: Ask, input: string): Promise<Reply> {
+  #ask(ask: Ask, input: string, patient = true): Promise<Reply> {
     const id = `${JSON.stringify(ask.template)}|${input}`;
     const known = this.#replies.get(id);
     if (known) return known;
@@ -92,7 +95,7 @@ export class Merit {
       let reply = await once();
       let again = false;
       for (let n = 0; !reply.ok && reply.again; n++) {
-        const wait = reply.busy ? (this.#refusing ? undefined : BUSY_WAITS_MS[n]) : again ? undefined : RETRY_WAIT_MS;
+        const wait = reply.busy ? (this.#refusing || !patient ? undefined : BUSY_WAITS_MS[n]) : again ? undefined : RETRY_WAIT_MS;
         if (wait === undefined) break;
         if (!reply.busy) again = true;
         await this.#pause(wait);
@@ -108,14 +111,18 @@ export class Merit {
   }
 
   /** An answer to a question put in words counts only when something in the reply names the thing asked about. */
-  async #answer(ask: Ask, input: string): Promise<Reply> {
-    const reply = await this.#ask(ask, input);
+  async #answer(ask: Ask, input: string, patient = true): Promise<Reply> {
+    const reply = await this.#ask(ask, input, patient);
     if (!reply.ok || !ask.template.body || onTopic(reply.body, input)) return reply;
     return { ok: true, body: {}, note: `found no page that mentions “${input}”`, ms: reply.ms };
   }
 
-  /** Finds services and examines them. `without` lists services that were taken out. */
-  async examineColumn(table: Table, col: number, { without = [], onTrial }: { without?: string[]; onTrial?: (t: Trial) => void } = {}): Promise<ColumnResult> {
+  /**
+   * Finds services and examines them. `without` lists services that were taken out.
+   * With `later`, the result comes back as soon as somebody has the job. A paid
+   * backup is then tested behind it and written into the same result.
+   */
+  async examineColumn(table: Table, col: number, { without = [], onTrial, later }: { without?: string[]; onTrial?: (t: Trial) => void; later?: (job: Promise<void>) => void } = {}): Promise<ColumnResult> {
     const column = table.columns[col]!;
     const from = table.columns[column.from]!.name;
     const rows = knownRows(table, col).map((r) => ({ input: table.rows[r]![column.from]!, known: table.rows[r]![col]!, also: table.also?.[`${r}:${col}`] ?? [] }));
@@ -127,25 +134,32 @@ export class Merit {
     const inputs = [...new Set(table.rows.map((r) => r[column.from]?.trim()).filter((v): v is string => !!v))];
     const services = await this.#find({ purpose: "answer", column: column.name, from, inputs }, searches.join(" · "));
     const seated = services.filter((s) => s.asks.length && !without.includes(s.id)).slice(0, SEATS);
-    if (!seated.length) return none(without.length ? "No other service can be asked this." : "Produck has no service we can ask this without an account.", services);
+    if (!seated.length) return none(without.length ? NOBODY_ELSE : "Produck has no service we can ask this without an account.", services);
 
+    // Looked for alongside the exam, so that nobody waits for it. Without one, answers are only marked unconfirmed.
+    const confirmers = this.#confirmersFor(column.name, from, inputs).catch(() => [] as Service[]);
     const trials: Trial[] = [];
     const passed: Passed[] = [];
     let refused = false;
     const sit = (group: Service[]) =>
       Promise.all(
         group.map(async (service) => {
-          const { trial, pass, busy } = await this.#examineService(service, exam);
+          const { trial, pass, busy } = await this.#examineService(service, exam, !passed.length);
           refused ||= busy;
           trials.push(trial);
           if (pass) passed.push(pass);
           onTrial?.(trial);
         }),
       );
-    // Services that cost nothing go first. If one of them can do it, nobody pays for the others to try.
+    // Services that cost nothing go first. Paid ones try only until enough have passed.
     const costs = (s: Service) => s.asks.every((a) => a.paid);
     await sit(seated.filter((s) => !costs(s)));
-    if (!passed.length) await sit(seated.filter(costs));
+    const paid = seated.filter(costs);
+    const sitPaid = async () => { while (paid.length && passed.length < WANTED) await sit(paid.splice(0, WANTED - passed.length)); };
+    // Somebody already has the job, so a backup is a bonus: running into a limit must not stop the list.
+    const bonus = () => sitPaid().catch(() => this.#o.signal?.throwIfAborted());
+    const behind = !!later && passed.length === 1 && paid.length > 0;
+    if (!behind) await (passed.length ? bonus() : sitPaid());
     // Everyone here got every row right. Prefer services that cost nothing, then the faster one.
     passed.sort((a, b) => Number(a.ask.paid) - Number(b.ask.paid) || a.ms - b.ms);
     if (!passed.length) {
@@ -154,13 +168,15 @@ export class Merit {
         ? `${near.name} is close. ${near.why} Fill in one more answer you know.`
         : trials.every((t) => t.verdict === "unavailable")
           ? refused ? REFUSED : "The services didn't answer. Try again in a minute."
-          : "No service got your rows right, so this column stays blank.";
+          : without.length ? NOBODY_ELSE : "No service got your rows right, so this column stays blank.";
       return none(why, services, trials);
     }
-    return { searches, services, trials, winner: passed[0]!, backup: passed[1] ?? null, why: "" };
+    const result: ColumnResult = { searches, services, trials, winner: passed[0]!, backup: passed[1] ?? null, why: "", confirm: oneEach(await confirmers) };
+    if (behind) later(bonus().then(() => void (result.backup = passed[1] ?? null)));
+    return result;
   }
 
-  async #examineService(service: Service, rows: Row[]): Promise<{ trial: Trial; pass: Passed | null; busy: boolean }> {
+  async #examineService(service: Service, rows: Row[], patient: boolean): Promise<{ trial: Trial; pass: Passed | null; busy: boolean }> {
     let best: Trial | null = null;
     let busy = false;
     for (const ask of service.asks) {
@@ -169,7 +185,7 @@ export class Merit {
       let exam: Exam | null = null;
       let down = "";
       for (const row of rows) {
-        const reply = await this.#answer(ask, row.input);
+        const reply = await this.#answer(ask, row.input, patient);
         if (!reply.ok) {
           down = `${service.name} ${reply.why}.`;
           busy ||= !!reply.busy;
@@ -278,9 +294,9 @@ export class Merit {
       }
     }
     // Otherwise look for the answer, word for word, in what someone else says about the same thing.
-    const sources = await this.#confirmersFor(column, from, input).catch(() => [] as Service[]);
+    const sources = result.confirm?.length ? result.confirm : oneEach(await this.#confirmersFor(column, from, [input]).catch(() => []));
     const used = new Set([by.ask.service, other?.ask.service]);
-    const asks = sources.filter((s) => !used.has(s.id)).flatMap((s) => s.asks.slice(0, 1)).sort((a, b) => Number(a.paid) - Number(b.paid));
+    const asks = sources.filter((a) => !used.has(a.service));
     for (const ask of [asks.find((a) => !a.paid), asks.find((a) => a.paid)]) {
       if (!ask) continue;
       // A search can take the whole row's subject, so that "San Mateo" means the one this company is in.
@@ -293,11 +309,11 @@ export class Merit {
     return doubt;
   }
 
-  #confirmersFor(column: string, from: string, input: string): Promise<Service[]> {
+  #confirmersFor(column: string, from: string, inputs: string[]): Promise<Service[]> {
     const id = `${column}|${from}`;
     let job = this.#confirmers.get(id);
     if (!job) {
-      job = this.#find({ purpose: "confirm", column, from, inputs: [input] }, CONFIRM_SEARCHES.join(" · "));
+      job = this.#find({ purpose: "confirm", column, from, inputs }, CONFIRM_SEARCHES.join(" · "));
       this.#confirmers.set(id, job);
       job.catch(() => this.#confirmers.delete(id));
     }
@@ -329,6 +345,8 @@ export function says(body: unknown, value: string): string | null {
   }
   return null;
 }
+
+const oneEach = (services: Service[]): Ask[] => services.flatMap((s) => s.asks.slice(0, 1)).sort((a, b) => Number(a.paid) - Number(b.paid));
 
 const verdict = (check: Cell["check"]) => (check?.agrees ? `${check.name} says the same.` : check?.answer ? `${check.name} says ${check.answer}.` : "No second source backs this up.");
 

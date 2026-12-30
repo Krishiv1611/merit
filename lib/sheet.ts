@@ -51,6 +51,8 @@ export class Sheet {
   #listeners = new Set<() => void>();
   /** What each column's result was based on. A change means the exam must be taken again. */
   #basis: string[] = [];
+  /** Backups still being tested while cells already fill. */
+  #backups: Promise<void>[] = [];
 
   constructor(ports: Ports, opening?: Opening) {
     this.#ports = ports;
@@ -185,8 +187,10 @@ export class Sheet {
     this.#column("results", c, null);
     this.#column("trials", c, []);
     this.#column("stages", c, "finding");
+    const backups: Promise<void>[] = [];
     const result = await this.#merit.examineColumn(this.state.table, c, {
       without: this.state.without[c],
+      later: (job) => backups.push(job),
       onTrial: (trial) => {
         if (signal.aborted) return;
         this.#column("stages", c, "testing");
@@ -197,6 +201,11 @@ export class Sheet {
     this.#basis[c] = basis;
     this.#column("results", c, result);
     this.#column("stages", c, null);
+    for (const job of backups) {
+      const shown = job.then(() => { if (!signal.aborted) { this.#column("results", c, { ...result }); this.#column("stages", c, null); } });
+      shown.catch(() => {});
+      this.#backups.push(shown);
+    }
     return result;
   }
 
@@ -209,6 +218,7 @@ export class Sheet {
     const todo = table.rows.map((row, r) => (row[0]?.trim() && (only === undefined || only === r) ? table.columns.map((_, c) => c).filter((c) => blank(r, c)) : []));
     const columns = [...new Set(todo.flat())].sort();
     if (!columns.length) return;
+    this.#backups = [];
     this.#set({ running: true, error: null, waiting: new Set(todo.flatMap((cs, r) => cs.map((c) => at(r, c)))) });
     const place = (r: number, c: number, cell: Cell) => {
       if (signal.aborted) return;
@@ -241,6 +251,7 @@ export class Sheet {
           await Promise.all(jobs.values());
         }),
       );
+      await Promise.all(this.#backups);
     } catch (error) {
       if (signal.aborted) return;
       this.#stop.abort();

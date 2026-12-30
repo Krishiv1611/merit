@@ -25,7 +25,10 @@ export type Trial = {
   ms: number;
 };
 export type Passed = { ask: Ask; rules: Rule[]; proven: number; ms: number };
-export type ColumnResult = { searches: string[]; services: Service[]; trials: Trial[]; winner: Passed | null; backup: Passed | null; why: string };
+export type ColumnResult = { searches: string[]; services: Service[]; trials: Trial[]; winner: Passed | null; backup: Passed | null; why: string;
+  /** One way to ask each service that may back an answer up, free ones first. */
+  confirm?: Ask[];
+};
 
 export type Source = { service: string; name: string; sent: Template; words: string; where: string; ms: number };
 export type Cell = {
