@@ -15,7 +15,7 @@ export async function suggestAnswers(columns: string[], things: string[]): Promi
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) return null;
   const prompt = `Fill in this table from well-known facts. Columns to fill: ${JSON.stringify(columns)}. Rows (${JSON.stringify(columns.length)} answers each): ${JSON.stringify(things)}.
-Reply with JSON only: an array with one array per row, holding one short answer per column, in order. Use "" when you are not sure. Websites as a bare domain. Places by their common English name, with no region or country added.`;
+Reply with JSON only: an array with one array per row, holding one short answer per column, in order. Use "" when you are not sure. Websites as a bare domain. Places by their common English name, with no region or country added. Time zones like Europe/Rome.`;
   for (const model of MODELS) {
     try {
       const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
