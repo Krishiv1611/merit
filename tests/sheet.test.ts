@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { understand, type Raw } from "../lib/reply";
 import { Sheet, Stopped } from "../lib/sheet";
 import type { Table } from "../lib/table";
@@ -62,6 +62,25 @@ describe("Sheet", () => {
     expect(s.state).toMatchObject({ running: false, error: "Limit reached." });
     expect(s.state.waiting.size).toBe(0);
     expect(s.value(0, 1)).toBe("Jaipur");
+  });
+  it("still fills free columns while paid services are refused", async () => {
+    vi.useFakeTimers();
+    try {
+      const one = (id: string, paid: boolean) => [{ id, name: id, asks: [{ service: id, name: id, paid, sig: "", template: { route_id: id, query: { q: "{input}" } } }] }];
+      const s = start({
+        find: async (job) => (job.purpose === "confirm" ? [] : job.column === "City" ? one("hq", true) : one("geo", false)),
+        ask: async (ask, input) => understand(ask.paid ? { error: "out_of_credits" } : world.geo!(input), 1),
+      });
+      s.load({ columns: [{ name: "Town", from: 0 }, { name: "City", from: 0 }, { name: "Country", from: 0 }], rows: [["Jaipur", "a", "India"], ["Osaka", "b", "Japan"], ["Lyon", "c", "France"], ["Nairobi", "", ""]] });
+      const done = s.run();
+      await vi.advanceTimersByTimeAsync(60_000);
+      await done;
+      expect(s.value(3, 2)).toBe("Kenya");
+      expect(s.state.cells[3]![1]).toMatchObject({ state: "blank", why: expect.stringContaining("Produck is refusing its paid services right now.") });
+      expect(s.state.error).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("says what is missing instead of guessing when there are too few answers", async () => {
     const s = start();

@@ -6,6 +6,7 @@ import type { Cell, LogLine, Ports, Service } from "../lib/types";
 
 const service = (id: string, paid = false): Service => ({ id, name: id, asks: [{ service: id, name: id, paid, sig: "", template: { route_id: `${id}:get:/x`, query: { name: "{input}" } } }] });
 const ok = (body: unknown): Raw => ({ status: 200, body });
+const refused: Raw = { error: "out_of_credits" };
 type World = Record<string, (input: string, n: number) => Raw>;
 
 function setup(world: World, { answer = Object.keys(world), confirm = [] as string[], paid = [] as string[] } = {}) {
@@ -47,6 +48,26 @@ describe("examineColumn", () => {
     expect((await merit.examineColumn(table, 1)).winner?.ask.service).toBe("shy");
     expect(calls.filter((c) => c === "shy:Osaka")).toHaveLength(2);
   });
+  it("waits out a refusal, up to three more tries", async () => {
+    const { merit, calls } = setup({ shy: (c, n) => (c === "Osaka" && n <= 3 ? refused : good(c)) }, { paid: ["shy"] });
+    expect((await merit.examineColumn(table, 1)).winner?.ask.service).toBe("shy");
+    expect(calls.filter((c) => c === "shy:Osaka")).toHaveLength(4);
+  });
+  it("stops waiting once one call was refused every time, and says so", async () => {
+    const { merit, calls } = setup({ a: () => refused, b: () => refused, c: () => refused }, { paid: ["a", "b", "c"] });
+    const result = await merit.examineColumn(table, 1);
+    expect(calls.length).toBeLessThanOrEqual(9);
+    expect(result.why).toBe("Produck is refusing its paid services right now. It does this when it is busy or credits run out. Free services still work. Try again in a few minutes, or use your own key.");
+  });
+  it("ends a wait at once when stopped", async () => {
+    const stop = new AbortController();
+    const asked: string[] = [];
+    const ports: Ports = { find: async () => [service("a", true)], ask: async (_, input) => { asked.push(input); return understand(refused, 1); } };
+    const job = new Merit({ ports, signal: stop.signal }).examineColumn(table, 1);
+    setTimeout(() => stop.abort(), 20);
+    await expect(job).rejects.toThrow();
+    expect(asked).toHaveLength(1);
+  }, 1000);
   it("leaves out services that were taken out", async () => {
     const { merit } = setup({ geo: good, atlas: good });
     const result = await merit.examineColumn(table, 1, { without: ["geo"] });
