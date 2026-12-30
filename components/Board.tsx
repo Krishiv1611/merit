@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { board, reason } from "@/lib/board";
 import { callFor, fileFor } from "@/lib/call";
 import type { Sheet, SheetState } from "@/lib/sheet";
+import { KNOWN_NEEDED, knownRows } from "@/lib/table";
 import type { Cell } from "@/lib/types";
 
 type Props = { sheet: Sheet; state: SheetState; c: number; onColumn: (c: number) => void; onDetails: () => void; onNote: (note: string) => void };
@@ -55,7 +56,7 @@ export function Board({ sheet, state, c, onColumn, onDetails, onNote }: Props) {
       ) : (
         <div className="winner idle">
           <p className="score" role="status">
-            {stage === "finding" ? "Searching Produck for services that could know this…" : stage === "testing" ? `Testing them on your answers… ${[...out, ...quiet].filter((x) => x.of || x.said.length || x.why).length} done` : why || "Fill in three answers you know, and the audition can start."}
+            {stage === "finding" ? "Searching Produck for services that could know this…" : stage === "testing" ? `Testing them on your answers… ${[...out, ...quiet].filter((x) => x.of || x.said.length || x.why).length} done` : why || (knownRows(table, c).length < KNOWN_NEEDED ? "Fill in three answers you know, and the audition can start." : "Ready. Start it with the button under your list.")}
           </p>
           {(out.length > 0 || quiet.length > 0) && <button className="link" onClick={onDetails}>See who was tested</button>}
           {(state.without[c]?.length ?? 0) > 0 && !stage && <button className="link" onClick={() => sheet.bringBack(c)}>Bring back who you took out</button>}
