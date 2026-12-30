@@ -366,6 +366,8 @@ export class Merit {
       if (!reply.ok) continue;
       const base = { service: ask.service, name: ask.name, sent: fillTemplate(ask.template, input), ms: reply.ms };
       if (severalMeanings(reply.body)) return { ...base, words: "", agrees: false, answer: null, meanings: true };
+      // An answer about something else is no second opinion.
+      if (!onTopic(reply.body, input)) continue;
       const said = askPlace(place, reply.body, got.value);
       if (!said || samePage({ page: pageOf(reply.body, place.path) }, got.source)) continue;
       return { ...base, words: said.words.slice(0, 300), agrees: said.says === "same", answer: said.answer };
@@ -392,6 +394,7 @@ export class Merit {
           for (const row of exam) {
             const reply = await this.#ifPossible(ask, row.input);
             if (!reply.ok) return [];
+            if (!onTopic(reply.body, row.input)) return [];
             lessons.push({ ...row, body: reply.body });
           }
           const place = learnPlace(lessons, name);

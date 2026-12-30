@@ -28,7 +28,7 @@ it("never makes a country surer than the city it came from", async () => {
   const table = list([{ name: "Company", from: 0 }, { name: "City", from: 0 }, { name: "Country", from: 1 }], ["A", "B", "C"].map((c) => [c, HOME[c]!, COUNTRY[HOME[c]!]!]), ["D"]);
   const base = ports((column, input) => (column === "City" ? HOME : COUNTRY)[input]);
   const find: Ports["find"] = async (job) => (job.purpose === "confirm" && job.column === "Country" ? [{ id: "wiki", name: "wiki", asks: [{ service: "wiki", name: "wiki", paid: false, sig: "", template: { route_id: "wiki", query: { q: "{input}" } } }] }] : base.find(job));
-  const { cells } = await fillTable(table, { find, ask: async (ask, input) => (ask.service === "wiki" ? understand({ status: 200, body: { description: `City in ${COUNTRY[input]}` } }, 1) : base.ask(ask, input)) });
+  const { cells } = await fillTable(table, { find, ask: async (ask, input) => (ask.service === "wiki" ? understand({ status: 200, body: { title: input, description: `City in ${COUNTRY[input]}` } }, 1) : base.ask(ask, input)) });
   expect(cells[3]!.slice(1)).toMatchObject([{ state: "single" }, { value: "Kenya", state: "single", check: { agrees: true }, why: expect.stringContaining("Only as sure as City") }]);
 });
 it("lists what it had no time for when a wait is longer than the time left", async () => {

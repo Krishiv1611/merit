@@ -6,14 +6,15 @@ import { existsSync, readFileSync } from "node:fs";
  * Set before any run and not changed to suit a result. "" means a blank is the
  * right answer, as for a company we made up.
  *
- * `blind.json`, in the same shape, is written by someone else and run once.
+ * `blind.json` holds lists written by somebody else and committed before their first
+ * run. That run is kept as it came out, in `result-<id>-first.json`.
  */
 export type List = { id: string; columns: { name: string; from: number }[]; known: string[][]; hidden: (string | string[])[][]; also?: Record<string, string[]>; note?: string; /** What a run must reach: right cells, and right blanks. Nothing wrong may ever be confirmed, and nothing paid. */ gate?: { right: number; blank: number } };
 
 const BLIND = new URL("./blind.json", import.meta.url);
 
 export const LISTS: List[] = [
-  ...(existsSync(BLIND) ? [{ ...JSON.parse(readFileSync(BLIND, "utf8")), id: "blind" } as List] : []),
+  ...(existsSync(BLIND) ? (JSON.parse(readFileSync(BLIND, "utf8")) as { lists: List[] }).lists : []),
   {
     id: "companies-free",
     note: "Free services only. Answers written down before the first run.",

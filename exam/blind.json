@@ -1,0 +1,208 @@
+{
+ "writtenBy": [
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "particle-ai/particle-1:free"
+ ],
+ "note": "Written by two AI models that never saw Merit. Rows were kept only where both gave the same answer. Saved before the first run.",
+ "lists": [
+  {
+   "id": "blind-companies",
+   "columns": [
+    {
+     "name": "Company",
+     "from": 0
+    },
+    {
+     "name": "Headquarters city",
+     "from": 0
+    }
+   ],
+   "known": [
+    [
+     "Spotify",
+     "Stockholm"
+    ],
+    [
+     "Canva",
+     "Sydney"
+    ],
+    [
+     "Infosys",
+     "Bengaluru"
+    ]
+   ],
+   "hidden": [
+    [
+     "Delta",
+     "Atlanta"
+    ],
+    [
+     "Amazon",
+     "Seattle"
+    ],
+    [
+     "Oracle",
+     "Austin"
+    ],
+    [
+     "Virgin",
+     "London"
+    ],
+    [
+     "Sharp",
+     "Sakai"
+    ],
+    [
+     "Bosch",
+     "Gerlingen"
+    ],
+    [
+     "Nvidia",
+     "Santa Clara"
+    ],
+    [
+     "Tesco",
+     "Welwyn Garden City"
+    ],
+    [
+     "Lego",
+     "Billund"
+    ],
+    [
+     "Zara",
+     "Arteixo"
+    ],
+    [
+     "H&M",
+     "Stockholm"
+    ],
+    [
+     "Aldi",
+     "Essen"
+    ],
+    [
+     "Ferrero",
+     "Alba"
+    ],
+    [
+     "QuantumBrick Technologies",
+     ""
+    ],
+    [
+     "VelvetHammer Logistics",
+     ""
+    ],
+    [
+     "NeonCactus Industries",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "blind-cities",
+   "columns": [
+    {
+     "name": "City",
+     "from": 0
+    },
+    {
+     "name": "Time zone",
+     "from": 0
+    }
+   ],
+   "known": [
+    [
+     "Jaipur",
+     "Asia/Kolkata"
+    ],
+    [
+     "Osaka",
+     "Asia/Tokyo"
+    ],
+    [
+     "Lyon",
+     "Europe/Paris"
+    ]
+   ],
+   "hidden": [
+    [
+     "Paris",
+     "Europe/Paris"
+    ],
+    [
+     "London",
+     "Europe/London"
+    ],
+    [
+     "Frankfurt",
+     "Europe/Berlin"
+    ],
+    [
+     "Portland",
+     "America/Los_Angeles"
+    ],
+    [
+     "Richmond",
+     "America/New_York"
+    ],
+    [
+     "Manchester",
+     "Europe/London"
+    ]
+   ]
+  },
+  {
+   "id": "blind-codes",
+   "columns": [
+    {
+     "name": "Currency code",
+     "from": 0
+    },
+    {
+     "name": "Name",
+     "from": 0
+    }
+   ],
+   "known": [
+    [
+     "USD",
+     "United States Dollar"
+    ],
+    [
+     "EUR",
+     "Euro"
+    ],
+    [
+     "JPY",
+     "Japanese Yen"
+    ]
+   ],
+   "hidden": [
+    [
+     "CHF",
+     "Swiss Franc"
+    ],
+    [
+     "CAD",
+     "Canadian Dollar"
+    ],
+    [
+     "AUD",
+     "Australian Dollar"
+    ],
+    [
+     "CNY",
+     "Chinese Yuan"
+    ],
+    [
+     "BRL",
+     "Brazilian Real"
+    ],
+    [
+     "MXN",
+     "Mexican Peso"
+    ]
+   ]
+  }
+ ]
+}

@@ -147,7 +147,7 @@ describe("examineColumn", () => {
     expect((await only.examineColumn(table, 1)).why).toBe("Only services that cost credits offer this. Use your own Produck key to try them.");
   });
   it("keeps the confirming services with the result, free ones first", async () => {
-    const { merit } = setup({ geo: good, rich: good, wiki }, { answer: ["geo"], confirm: ["rich", "wiki"], paid: ["rich"] });
+    const { merit } = setup({ geo: good, rich: (c) => ok({ title: c, country: COUNTRY[c] }), wiki }, { answer: ["geo"], confirm: ["rich", "wiki"], paid: ["rich"] });
     expect((await merit.examineColumn(table, 1)).confirm?.map((c) => c.ask.service)).toEqual(["wiki", "rich"]);
   });
   it("still has a winner when looking for confirming services fails", async () => {
@@ -398,7 +398,7 @@ describe("a column fed by another column", () => {
     expect(cell).toMatchObject({ value: "Kenya", state: "single" });
   });
   const twoTowns = (state: string) => (c: string) => (c === "San Mateo" ? ok({ results: [{ country: "Philippines" }] }) : c === "San Mateo, California" ? ok({ results: [{ name: "San Mateo", admin1: state, country: "United States" }] }) : good(c));
-  const article = (c: string) => ok({ description: c.startsWith("San Mateo") ? "City in California, United States" : `City in ${COUNTRY[c]}` });
+  const article = (c: string) => ok({ title: c, description: c.startsWith("San Mateo") ? "City in California, United States" : `City in ${COUNTRY[c]}` });
   const fromHq = { origin: origin("San Mateo, California") };
   it("trusts the fuller name when the reply is about that very place and someone else agrees", async () => {
     const { merit } = setup({ geo: twoTowns("California"), article }, { answer: ["geo"], confirm: ["article"] });

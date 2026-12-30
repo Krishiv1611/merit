@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 import { describeRule, read } from "@/lib/learn";
@@ -61,7 +61,10 @@ else for (const list of LISTS.filter((l) => !only || l.id === only)) {
     }
     console.log("\nSCORE", list.id, JSON.stringify(score), "calls", JSON.stringify(counts));
     console.log("ALONE", list.id, JSON.stringify(byItself));
-    writeFileSync(here(`./result-${list.id}.json`), `${JSON.stringify({ list: list.id, note: list.note, score, alone: byItself, cells: report }, null, 1)}\n`);
+    // The first run of a blind list is the only blind one, so nothing overwrites it.
+    const first = here(`./result-${list.id}-first.json`);
+    const file = list.id.startsWith("blind") && !existsSync(first) ? first : here(`./result-${list.id}.json`);
+    writeFileSync(file, `${JSON.stringify({ list: list.id, note: list.note, score, alone: byItself, cells: report }, null, 1)}\n`);
     if (list.gate) {
       const cells = report as { mark: string }[];
       expect(cells.filter((c) => c.mark === "wrong"), "confirmed but wrong").toEqual([]);

@@ -9,7 +9,7 @@ const HOME: Record<string, string> = { A: "Jaipur", B: "Osaka", C: "Lyon", D: "N
 const ok = (body: unknown): Raw => ({ status: 200, body });
 const world: Record<string, (i: string) => Raw> = {
   geo: (i) => ok({ country: COUNTRY[i] }), atlas: (i) => ok({ land: COUNTRY[i] }), hq: (i) => ok({ city: HOME[i] }),
-  wiki: (i) => ok({ description: `Place in ${COUNTRY[i] ?? HOME[i]}` }),
+  wiki: (i) => ok({ title: i, description: `Place in ${COUNTRY[i] ?? HOME[i]}` }),
 };
 const ports = (over: Partial<Ports> = {}): Ports => ({
   find: async (job) => (job.purpose === "confirm" ? ["wiki"] : job.column === "City" ? ["hq"] : ["geo", "atlas"]).map((id) => ({ id, name: id, asks: [{ service: id, name: id, paid: false, sig: "", template: { route_id: id, query: { q: "{input}" } } }] })),
@@ -153,7 +153,7 @@ describe("Sheet", () => {
   it("puts an answer in its cell before the second opinion is in", async () => {
     let open = () => {};
     const gate = new Promise<void>((done) => (open = done));
-    const s = start({ ask: async (ask, input) => { if (ask.service === "wiki" && input === "D") await gate; return understand(ask.service === "wiki" && input === "D" ? ok({ description: "Company in Nairobi" }) : world[ask.service]!(input), 1); } });
+    const s = start({ ask: async (ask, input) => { if (ask.service === "wiki" && input === "D") await gate; return understand(ask.service === "wiki" && input === "D" ? ok({ title: "D", description: "Company in Nairobi" }) : world[ask.service]!(input), 1); } });
     const done = s.run();
     await expect.poll(() => s.state.cells[3]![1]).toMatchObject({ value: "Nairobi", state: "single" });
     expect(s.state.waiting.has("3:1")).toBe(false);
