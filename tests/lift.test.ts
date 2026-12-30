@@ -11,7 +11,7 @@ Blockers
 - A GitHub token is in commit 1a2b3c4, config.js → revoke it at GitHub
 - \`npm run check\` fails: Missing script: "check" → use npm test
 Worth fixing
-- Dead link https://example.com/this-page-does-not-exist-404 → remove it
+- Dead link https://www.iana.org/this-page-does-not-exist-404 → remove it
 - No LICENSE file → add one
 Fine
 - No tracked .env file, no large files`;
