@@ -1,12 +1,13 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { redis } from "./redis";
 
 /**
  * What the public may use. "paid" calls go to services on Produck's shared
  * accounts and cost credits; "free" ones only need protecting from floods.
  */
 const LIMITS = {
-  paid: { total: Number(process.env.PUBLIC_CALL_BUDGET ?? 80), visitor: 14 },
+  paid: { total: Number(process.env.PUBLIC_CALL_BUDGET ?? 300), visitor: 40 },
   free: { total: 20_000, visitor: 300 },
   suggest: { total: 40, visitor: 4 },
 } as const;
@@ -33,23 +34,15 @@ const refuse = (why: keyof typeof REFUSED, status: number) => Response.json({ er
 /** Returns null when the call may go ahead. No limit while developing. If the counter fails, the answer is no. */
 export async function overLimit(request: Request, use: Use): Promise<Response | null> {
   if (process.env.NODE_ENV !== "production") return null;
-  const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
   const { total, visitor } = LIMITS[use];
-  if (!url || !token || !Number.isFinite(total)) return refuse("off", 503);
+  if (!process.env.UPSTASH_REDIS_REST_URL || !token || !Number.isFinite(total)) return refuse("off", 503);
 
   // Vercel sets this header itself. Only a salted hash is stored, never the address.
   const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const who = createHash("sha256").update(`${token}:${address}`).digest("hex").slice(0, 24);
   try {
-    const response = await fetch(url, {
-      method: "POST",
-      cache: "no-store",
-      signal: AbortSignal.timeout(4000),
-      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify(["EVAL", RESERVE, "2", `merit:${use}`, `merit:${use}:${who}`, `${total}`, `${visitor}`, use === "paid" ? "0" : "1"]),
-    });
-    const { result } = await response.json();
+    const result = await redis(["EVAL", RESERVE, "2", `merit:${use}`, `merit:${use}:${who}`, `${total}`, `${visitor}`, use === "paid" ? "0" : "1"]);
     if (result === "ok") return null;
     if (result === "total" || result === "visitor") return refuse(result, 429);
   } catch (error) {

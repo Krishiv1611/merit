@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as ask } from "../app/api/ask/route";
 import { findServices, isOurs, signAsk } from "../server/find";
@@ -62,7 +63,7 @@ describe("overLimit", () => {
     vi.stubGlobal("fetch", fetch);
     expect(await overLimit(post({}), "paid")).toBeNull();
     const sent = String(fetch.mock.calls[0]![1].body);
-    expect(JSON.parse(sent).slice(3)).toEqual(["merit:paid", expect.stringMatching(/^merit:paid:[0-9a-f]{24}$/), "80", "14", "0"]);
+    expect(JSON.parse(sent).slice(3)).toEqual(["merit:paid", expect.stringMatching(/^merit:paid:[0-9a-f]{24}$/), "300", "40", "0"]);
     expect(sent).not.toContain("1.2.3.4");
   });
   it.each(["total", "visitor"])("refuses at the %s limit", async (why) => {
@@ -75,6 +76,68 @@ describe("overLimit", () => {
     expect((await overLimit(post({}), "paid"))?.status).toBe(503);
     vi.stubEnv("UPSTASH_REDIS_REST_URL", "");
     expect((await overLimit(post({}), "free"))?.status).toBe(503);
+  });
+});
+
+describe("reusing replies", () => {
+  const paid = () => signAsk({ service: "web", name: "Web", paid: true, template: { route_id: "web:post:/search", body: { query: "{input}" } } });
+  const free = () => signAsk({ service: "geo", name: "Geo", paid: false, template: { route_id: "geo:get:/x", query: { name: "{input}" } } });
+  /** Stands in for Redis and Produck, and keeps what was sent to each. */
+  const world = (raw: unknown, broken?: string) => {
+    const kept = new Map<string, string>();
+    const commands: string[][] = [];
+    const produck = vi.fn(() => Response.json({ result: { structuredContent: { result: { raw, ms: 7 } } } }));
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
+      if (!url.startsWith("https://counter.test")) return produck();
+      const command = JSON.parse(String(init.body)) as string[];
+      commands.push(command);
+      if (command[0] === broken) throw new Error("down");
+      if (command[0] === "SET") kept.set(command[1]!, command[2]!);
+      return Response.json({ result: command[0] === "GET" ? (kept.get(command[1]!) ?? null) : "ok" });
+    }));
+    const sent = (name: string) => commands.filter((c) => c[0] === name);
+    return { produck, sent };
+  };
+  const answer = { status: 200, body: { city: "Kyoto" } };
+  const send = async (a: unknown, headers = {}) => (await ask(post({ ask: a, input: "Nintendo" }, headers))).json();
+  beforeEach(() => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://counter.test");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "token");
+  });
+  it("answers the same paid question once a day without paying again", async () => {
+    const { produck, sent } = world(answer);
+    const first = await send(paid());
+    expect(first).toMatchObject({ ok: true, body: { city: "Kyoto" } });
+    expect(first.from).toBeUndefined();
+    const second = await send(paid());
+    expect(second).toMatchObject({ ok: true, body: { city: "Kyoto" } });
+    expect(Date.now() - Date.parse(second.from)).toBeLessThan(5000);
+    expect(produck).toHaveBeenCalledTimes(1);
+    expect(sent("EVAL")).toHaveLength(1);
+    expect(sent("SET")[0]!.slice(3)).toEqual(["EX", "86400"]);
+    expect(sent("SET")[0]![1]).toMatch(/^merit:reply:[0-9a-f]{64}$/);
+  });
+  it("does not remember failures, free calls, big replies or calls on a visitor's own key", async () => {
+    for (const [raw, a, headers] of [
+      [{ error: "out_of_credits" }, paid(), {}],
+      [answer, free(), {}],
+      [{ status: 200, body: { text: "x".repeat(100_001) } }, paid(), {}],
+      [answer, paid(), { "x-produck-key": "made-up-key-1234" }],
+    ] as const) {
+      const { sent } = world(raw);
+      await send(a, headers);
+      expect(sent("SET")).toHaveLength(0);
+    }
+  });
+  it.each(["GET", "SET"])("carries on when the memory is down for %s", async (broken) => {
+    world(answer, broken);
+    expect(await send(paid())).toMatchObject({ ok: true, body: { city: "Kyoto" } });
+  });
+  it("does not sign with the Produck key itself", () => {
+    const a = paid();
+    for (const n of [1, 2]) expect(a.sig).not.toBe(createHmac("sha256", "test-key-1234").update(`merit-ask-${n}:true:${JSON.stringify(a.template)}`).digest("base64url"));
+    expect(isOurs(a)).toBe(true);
   });
 });
 

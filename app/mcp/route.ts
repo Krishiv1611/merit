@@ -4,6 +4,7 @@ import type { Cell, Ports } from "@/lib/types";
 import { askService, findServices } from "@/server/find";
 import { ownKey } from "@/server/http";
 import { overLimit } from "@/server/limit";
+import { recall, remember } from "@/server/memory";
 import { ProduckError } from "@/server/produck";
 
 export const dynamic = "force-dynamic";
@@ -41,7 +42,14 @@ async function fillList(args: Args, request: Request): Promise<{ text: string; i
   };
   const ports: Ports = {
     find: async (job) => { await guard("free"); return findServices(job, key); },
-    ask: async (ask, input) => { await guard(ask.paid ? "paid" : "free"); return askService(ask, input, key); },
+    ask: async (ask, input) => {
+      const kept = key ? null : await recall(ask, input);
+      if (kept) return kept;
+      await guard(ask.paid ? "paid" : "free");
+      const reply = await askService(ask, input, key);
+      if (!key) await remember(ask, input, reply);
+      return reply;
+    },
   };
   const merit = new Merit({ ports });
   const cells: (Cell | null)[][] = table.rows.map((row) => row.map(() => null));

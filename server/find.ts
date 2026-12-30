@@ -1,5 +1,5 @@
 import "server-only";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, hkdfSync, timingSafeEqual } from "node:crypto";
 import { CONFIRM_SEARCHES, searchesFor } from "@/lib/merit";
 import { fillTemplate, planFor, type Param, type Template } from "@/lib/plan";
 import { understand, type Raw, type Reply } from "@/lib/reply";
@@ -45,12 +45,13 @@ const FIND = `async () => {
   return offers.sort((a, b) => a.place - b.place || a.n - b.n);
 }`;
 
+/** Signing uses a key of its own, made from the Produck key, so a signature says nothing about that key. */
 const secret = () => {
   const key = process.env.PRODUCK_API_KEY;
   if (!key) throw new Error("PRODUCK_API_KEY is not set on the server.");
-  return key;
+  return Buffer.from(hkdfSync("sha256", key, "", "merit-ask-signing", 32));
 };
-const signature = (t: Template, paid: boolean) => createHmac("sha256", secret()).update(`merit-ask-1:${paid}:${JSON.stringify(t)}`).digest("base64url");
+const signature = (t: Template, paid: boolean) => createHmac("sha256", secret()).update(`merit-ask-2:${paid}:${JSON.stringify(t)}`).digest("base64url");
 
 export async function findServices(job: FindJob, key?: string): Promise<Service[]> {
   const phrases = job.purpose === "answer" ? searchesFor(job.column, job.from) : CONFIRM_SEARCHES;

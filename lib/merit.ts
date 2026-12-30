@@ -225,7 +225,7 @@ export class Merit {
       const found = reply.ok ? read(service.rules, reply.body, input) : null;
       const value = found && tidy(found.value, kind);
       if (reply.ok && found && value) {
-        answered = { by: service, value, source: { service: service.ask.service, name: service.ask.name, sent: fillTemplate(service.ask.template, input), words: found.context.slice(0, 300), where: describeRule(found.rule), ms: reply.ms } };
+        answered = { by: service, value, source: { service: service.ask.service, name: service.ask.name, sent: fillTemplate(service.ask.template, input), words: found.context.slice(0, 300), where: describeRule(found.rule), ms: reply.ms, ...(reply.from && { from: reply.from }) } };
         break;
       }
       notes.push(reply.ok ? `${service.ask.name} ${reply.note ?? "had no answer"}.` : `${service.ask.name} ${reply.why}.`);
@@ -249,7 +249,7 @@ export class Merit {
         const value = found && tidy(found.value, kind);
         if (!reply.ok || !found || !value) continue;
         const why = [...notes, `“${input}” alone gave ${answered.value}. Asked again as “${fuller}”, because ${checkedBy.name} wrote “${hint.full}”.`].join(" ");
-        const source = { ...answered.source, sent: fillTemplate(answered.by.ask.template, fuller), words: found.context.slice(0, 300), where: describeRule(found.rule), ms: reply.ms };
+        const source = { service: answered.source.service, name: answered.source.name, sent: fillTemplate(answered.by.ask.template, fuller), words: found.context.slice(0, 300), where: describeRule(found.rule), ms: reply.ms, ...(reply.from && { from: reply.from }) };
         if (says(hint.full, value)) return { value, state: "confirmed", why, source, check: { ...checkedBy, agrees: true, answer: value } };
         // The fuller words don't hold the answer, but the reply is about that very place. Then anyone else may back it up.
         if (!isAbout(reply.body, found.rule, hint.full)) continue;
@@ -275,7 +275,7 @@ export class Merit {
     if (!winner || !reply?.ok || !found || !value) return null;
     const check = await this.#confirm(column, from, input, value, winner, result, subject);
     if (!check?.agrees) return null;
-    const source = { service: winner.ask.service, name: winner.ask.name, sent: fillTemplate(winner.ask.template, input), words: found.context.slice(0, 300), where: describeRule(found.rule), ms: reply.ms };
+    const source = { service: winner.ask.service, name: winner.ask.name, sent: fillTemplate(winner.ask.template, input), words: found.context.slice(0, 300), where: describeRule(found.rule), ms: reply.ms, ...(reply.from && { from: reply.from }) };
     return { value, state: "confirmed", why: `This was further down ${winner.ask.name}'s reply than usual, so it only counts because ${check.name} says the same.`, source, check };
   }
 

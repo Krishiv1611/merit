@@ -30,7 +30,7 @@ export type ColumnResult = { searches: string[]; services: Service[]; trials: Tr
   confirm?: Ask[];
 };
 
-export type Source = { service: string; name: string; sent: Template; words: string; where: string; ms: number };
+export type Source = { service: string; name: string; sent: Template; words: string; where: string; ms: number; from?: string };
 export type Cell = {
   value: string;
   state: "confirmed" | "unconfirmed" | "blank";

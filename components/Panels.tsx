@@ -68,7 +68,7 @@ export function CellPanel({ sheet, state, r, c, onColumn, onClose }: CellProps) 
             <dt>Asked</dt><dd><code>{JSON.stringify(cell.source.sent.query ?? cell.source.sent.path_params ?? cell.source.sent.body)}</code></dd>
             <dt>Route</dt><dd><code>{cell.source.sent.route_id}</code></dd>
             <dt>Read from</dt><dd>{cell.source.where}</dd>
-            <dt>Took</dt><dd>{seconds(cell.source.ms)}</dd>
+            <dt>Took</dt><dd>{cell.source.from ? `Reused a reply from ${new Date(cell.source.from).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : seconds(cell.source.ms)}</dd>
           </dl>
         </section>
       )}

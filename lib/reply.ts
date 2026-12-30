@@ -3,7 +3,7 @@ import { mentions, plain } from "./value";
 
 /** What Produck returns for one routed call. The outer HTTP status can say 200 while the service itself failed. */
 export type Raw = { status?: number; body?: unknown; body_truncated?: boolean; error?: string; errors?: unknown };
-export type Reply = { ok: true; body: unknown; note?: string; ms: number } | { ok: false; why: string; again: boolean; busy?: true; ms: number };
+export type Reply = { ok: true; body: unknown; note?: string; /** When this reply was first given, if it is being reused. */ from?: string; ms: number } | { ok: false; why: string; again: boolean; busy?: true; ms: number };
 
 const ENDING = /[\s,]+(inc|ltd|llc|pvt|plc|gmbh|corp|limited|co|sa|ag|bv)\.?$/i;
 /** Scripts that don't put spaces between words. */

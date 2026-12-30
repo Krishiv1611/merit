@@ -169,6 +169,14 @@ describe("an answer further down than usual", () => {
   });
 });
 
+it("keeps the time of a reused reply with the answer", async () => {
+  const from = "2026-12-31T08:32:00.000Z";
+  const merit = new Merit({ ports: { find: async (job) => (job.purpose === "answer" ? [service("geo")] : []), ask: async (_, input) => ({ ...understand(good(input), 1), ...(input === "Nairobi" && { from }) }) as ReturnType<typeof understand> } });
+  const result = await merit.examineColumn(table, 1);
+  expect((await merit.fillCell(table, 1, "Nairobi", result)).source?.from).toBe(from);
+  expect((await merit.fillCell(table, 1, "Bangalore", result)).source).not.toHaveProperty("from");
+});
+
 describe("a column fed by another column", () => {
   const origin = (words: string) => ({ service: "cards", name: "Cards", sent: { route_id: "c" }, words, where: "x", ms: 1 });
   const geo = (c: string) => {
