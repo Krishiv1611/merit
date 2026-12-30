@@ -28,7 +28,10 @@ const FIND = `async () => {
     const outside = (schema.parameters || []).map(follow).filter((p) => p.in === "query" || p.in === "path").map((p) => field(p.name, p.in, p.required, p.schema, p));
     const json = follow(((schema.requestBody || {}).content || {})["application/json"]?.schema);
     const inside = Object.entries(json.properties || {}).map(([name, s]) => field(name, "body", (json.required || []).includes(name), s));
-    return [...outside, ...inside].slice(0, 30);
+    // Some routes have dozens of settings. Keep the ones that decide what we can send.
+    const first = (f) => f.required || /schema$/i.test(f.name);
+    const all = [...outside, ...inside];
+    return [...all.filter(first), ...all.filter((f) => !first(f))].slice(0, 30);
   };
   const offers = [];
   const lists = await Promise.all(phrases.map((phrase) => produck.search(phrase, { limit: 6 })));
@@ -58,7 +61,7 @@ export async function findServices(job: FindJob, key?: string): Promise<Service[
     services.set(offer.id, service);
     for (const route of offer.routes) {
       if (service.asks.length >= 2 || service.asks.some((a) => a.template.route_id === route.id)) continue;
-      const template = planFor({ id: route.id, method: route.method, params: route.fields }, job.column, job.inputs);
+      const template = planFor({ id: route.id, method: route.method, params: route.fields }, job.column, job.inputs, job.purpose === "answer");
       if (!template) continue;
       const paid = route.auth !== "public";
       service.asks.push({ service: offer.id, name: offer.name, paid, template, sig: signature(template, paid) });

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as ask } from "../app/api/ask/route";
-import { isOurs, signAsk } from "../server/find";
+import { findServices, isOurs, signAsk } from "../server/find";
 import { ownKey } from "../server/http";
 import { overLimit } from "../server/limit";
 
@@ -32,6 +32,23 @@ describe("signed requests", () => {
     const paid = signAsk({ ...good(), paid: true });
     expect((await ask(post({ ask: { ...paid, paid: false }, input: "a" }))).status).toBe(400);
   });
+});
+
+it("sees the answer-shape field on a route with many fields, but only when looking for answers", async () => {
+  const many = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`extra${i}`, { type: "string" }]));
+  const properties = { ...many, outputSchema: { anyOf: [{ type: "object" }] }, query: { type: "string" } };
+  const produck = {
+    search: async (_: string, o: { provider?: string }) => (o.provider ? { candidates: [{ routeId: "s:post:/search", method: "POST", path: "/search", auth_status: "instant" }] } : { providers: [{ id: "s", name: "S" }] }),
+    getRoute: async () => ({ schema: { requestBody: { content: { "application/json": { schema: { required: ["query"], properties } } } } } }),
+  };
+  // Runs the code we send, the way Produck does.
+  vi.stubGlobal("fetch", vi.fn(async (_: string, init: RequestInit) => {
+    const { code } = JSON.parse(String(init.body)).params.arguments;
+    return Response.json({ result: { structuredContent: { result: await new Function("produck", `return (${code})()`)(produck) } } });
+  }));
+  const job = { column: "Headquarters city", from: "Company", inputs: ["Linear"] };
+  expect((await findServices({ ...job, purpose: "answer" }))[0]!.asks[0]!.template.body).toHaveProperty("outputSchema");
+  expect((await findServices({ ...job, purpose: "confirm" }))[0]!.asks[0]!.template.body).not.toHaveProperty("outputSchema");
 });
 
 describe("overLimit", () => {
