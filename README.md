@@ -9,9 +9,10 @@ You have a list of companies and need each one's website, headquarters and count
 ## See it in a minute
 
 1. Open the app. The list you see was filled in by live services, and says when.
-2. Type a company in **Add a company**. Its row fills in while you watch.
-3. Click an amber cell. You see the exact words it came from, and who doubts it.
-4. Click a column's name. You see the exam: who passed, who is out, and what they got wrong.
+2. Press **Try Cities**. It costs nothing, and the whole list fills in while you watch. One of its cities shares its name with another. See what Merit does with it.
+3. Or type a company in **Add a company**.
+4. Click an amber cell. You see the exact words it came from, and who doubts it.
+5. Look above the table. Each column shows which services tried and how many of your rows they got right. Click one for the details, or to take the winner out and see who else can do it.
 
 ## A real example
 
@@ -34,11 +35,15 @@ your list ─► search: who could fill this column? ─► the exam, on your ro
 
 **The exam.** Two of your rows teach Merit where a service keeps its answer, such as `results.0.country` or the "Headquarters:" line in a page. The rule is then fixed, and your other rows only score it. One wrong answer and the service is out. It may have no answer for one row. Being down is never counted as wrong.
 
+**One short answer.** Some search services can be told what shape their answer should have. Merit notices that from the route's own fields and asks for one short answer. That answer sits the same exam. It is thrown out if none of the pages behind it even names the thing you asked about, because a search can answer with great confidence from pages about something else.
+
+**Two should pass.** Free services go first. Paid ones then try until two have passed, so there is a backup and a second opinion. Cells fill as soon as one has the job.
+
 **The second source.** Each filled value is compared with the backup's answer, or looked for word for word in what somebody else says about the same thing. If a column is fed by another column, the first source's own words are checked too.
 
 **No service is named in the code.** You can check: search `lib`, `server`, `components` and `app` for any of them. What to send is worked out from each route's own description. The search phrases are the column's name, such as "Official website of a Company", plus two general ones: "search the web", and "look up an encyclopedia article summary" for second sources.
 
-**AI never fills a cell and never picks a service.** It has one optional job: suggesting your first few answers, which don't count until you keep them. Values are copied from a source you can read. That source may itself have been written with AI.
+**No AI of ours fills a cell or picks a service.** It has one optional job: suggesting your first few answers, which don't count until you keep them. A service may use AI to write its own answer. It still has to pass your exam, name the thing you asked about, and be backed up by someone else to count as confirmed.
 
 ## How it uses Produck
 
@@ -55,7 +60,9 @@ The server signs each request it plans. The browser can only send back signed on
 |---|---|
 | Produck says 200 but the service inside failed | Read as a failure |
 | Service down, slow or rate limited | One slower retry, then the backup |
-| "Out of credits" while credits remain, seen when calls run together | Shared-account calls run two at a time, with a retry |
+| Produck refuses paid services with "out of credits", which it also does for a while when credits remain | Up to three slower tries, then it stops waiting and says so. Free services carry on |
+| The same paid question again within a day | The earlier reply is reused, with its time shown |
+| An agent's list takes too long | It gets what is ready after 50 seconds, and a list of what wasn't reached |
 | Service needs an account | Passed over, and listed with the reason |
 | Reply cut off | Not used |
 | Nobody passes | The column stays blank and says why |
@@ -85,7 +92,7 @@ claude mcp add --transport http merit https://YOUR-MERIT-ADDRESS/mcp
 
 The agent sends rows it knows and gets the rest back with sources and a status. In our test, Claude passed on that Kochi was unconfirmed and told the user to check it.
 
-**Use in Claude** in the app also turns your finished list into a skill with the services that passed.
+**Use in Claude** in the app also turns your finished list into a skill with the services that passed. It runs on your own Produck key, without this site. A test runs its script beside the app and expects the same answers and the same doubts.
 
 ## Run it
 
@@ -104,8 +111,9 @@ pnpm test
 - It fills short facts: websites, places, numbers. Not descriptions or opinions.
 - A name that means two things can still fool it. That is what the amber cells are for.
 - Two sources can agree and both be wrong.
-- Up to 4 columns and 20 rows. Few columns end up with a backup, because few services can answer the same question without an account.
+- Up to 4 columns and 20 rows. Some columns end up without a backup, because few services can answer the same question without an account.
 - The public site has a daily limit for each visitor and a total for everyone. Your own free Produck key removes both.
+- On the public site, names you look up through paid services and their replies are kept for a day so they can be reused. Calls on your own key are never kept.
 
 ## Others in this space
 
