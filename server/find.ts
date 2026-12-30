@@ -1,7 +1,8 @@
 import "server-only";
 import { createHmac, hkdfSync, timingSafeEqual } from "node:crypto";
 import { CONFIRM_SEARCHES, searchesFor } from "@/lib/merit";
-import { fillTemplate, planFor, type Param, type Template } from "@/lib/plan";
+import { READ_PAGE } from "@/lib/page";
+import { fillTemplate, planFor, SLOT_JOINED, type Param, type Template } from "@/lib/plan";
 import { understand, type Raw, type Reply } from "@/lib/reply";
 import type { Ask, ColumnResult, FindJob, Passed, Service } from "@/lib/types";
 import { runOnProduck } from "./produck";
@@ -23,7 +24,7 @@ const FIND = `async () => {
     const field = (name, where, required, s, extra = {}) => {
       const t = follow(s);
       const example = extra.example ?? t.example;
-      return { name, in: where, required: !!required, type: typeof t.type === "string" ? t.type : undefined, choices: !!t.enum, example: example == null ? undefined : String(example).slice(0, 40) };
+      return { name, in: where, required: !!required, type: typeof t.type === "string" ? t.type : undefined, choices: !!t.enum, example: example == null ? undefined : String(example).slice(0, 40), joined: /underscores? instead of spaces/i.test(extra.description || t.description || "") || undefined };
     };
     const outside = (schema.parameters || []).map(follow).filter((p) => p.in === "query" || p.in === "path").map((p) => field(p.name, p.in, p.required, p.schema, p));
     const json = follow(((schema.requestBody || {}).content || {})["application/json"]?.schema);
@@ -94,16 +95,45 @@ export function isOurs(ask: Ask): boolean {
 /** Produck ends a run at 15 s. Giving up earlier would leave the call unfinished, which may keep its credits on hold. */
 const CALL_LIMIT_MS = 13_000;
 
+/** Runs inside Produck. Follows a page's redirect when it leads to the same name, and turns a page into its facts. */
+const ASK = `async () => {
+  const start = Date.now();
+  const readPage = READ_PAGE;
+  const request = REQUEST, slot = SLOT_NAME, given = INPUT;
+  const plain = (v) => v.normalize("NFKD").replace(/\\p{M}/gu, "").toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+  const [, name, kind] = /^(.*?)(?: \\(([^)]+)\\))?$/.exec(given);
+  const slow = new Promise((done) => setTimeout(() => done({ error: "took too long" }), LIMIT_MS));
+  const work = (async () => {
+    let r, hops = 0;
+    for (;;) {
+      r = await produck.call(request);
+      const to = slot && [301, 302, 303, 307, 308].includes(r.status) && r.headers && r.headers.location;
+      if (!to) break;
+      const next = hops++ < 2 && to.split("?")[0].split("/").map((s) => { try { return decodeURIComponent(s); } catch { return s; } }).find((s) => plain(s) === plain(name) || plain(s).startsWith(plain(name) + " "));
+      if (!next) return { status: 404 };
+      request.path_params[slot] = next;
+    }
+    const wait = r.status === 429 && r.headers ? Number(r.headers["retry-after"]) || undefined : undefined;
+    let body = r.body, several = false;
+    if (r.status === 200 && typeof body === "string" && /<[a-z!]/i.test(body.slice(0, 500))) {
+      const page = readPage(body);
+      several = !page && /\\brefers? to\\b/i.test(body.slice(0, 20000));
+      // "Beat (company)" that ends up at a record label is something else.
+      const other = page && hops && kind && !plain(page.text[0] || "").split(" ").includes(plain(kind));
+      if (!several && (!page || other)) return { status: 404 };
+      body = several ? { type: "disambiguation" } : page;
+    }
+    return { status: r.status, error: r.error, body, body_truncated: r.body_truncated, wait, several };
+  })().catch((e) => ({ error: String((e && e.message) || e).slice(0, 120) }));
+  return { raw: await Promise.race([work, slow]), ms: Date.now() - start };
+}`;
+
 export async function askService(ask: Ask, input: string, key?: string): Promise<Reply> {
-  const { raw, ms } = await runOnProduck<{ raw: Raw; ms: number }>(
-    "execute",
-    `async () => {
-      const start = Date.now();
-      const slow = new Promise((done) => setTimeout(() => done({ error: "took too long" }), ${CALL_LIMIT_MS}));
-      const call = produck.call(${JSON.stringify(fillTemplate(ask.template, input))}).catch((e) => ({ error: String((e && e.message) || e).slice(0, 120) }));
-      return { raw: await Promise.race([call, slow]), ms: Date.now() - start };
-    }`,
-    key,
-  );
-  return understand(raw, ms);
+  const slot = Object.entries(ask.template.path_params ?? {}).find(([, v]) => v === SLOT_JOINED)?.[0] ?? null;
+  const parts: Record<string, string> = { READ_PAGE, REQUEST: JSON.stringify(fillTemplate(ask.template, input)), SLOT_NAME: JSON.stringify(slot), INPUT: JSON.stringify(input), LIMIT_MS: `${CALL_LIMIT_MS}` };
+  const code = ASK.replace(/\b(READ_PAGE|REQUEST|SLOT_NAME|INPUT|LIMIT_MS)\b/g, (gap) => parts[gap]!);
+  const { raw, ms } = await runOnProduck<{ raw: Raw & { several?: boolean }; ms: number }>("execute", code, key);
+  // A free lookup that has nothing under this name has answered.
+  if (raw?.status === 404 && !ask.paid) return { ok: true, body: {}, note: `has ${slot ? "no page" : "nothing"} for “${input}”`, ms };
+  return understand(raw?.several ? { ...raw, note: `lists several things called “${input}”` } : raw, ms);
 }

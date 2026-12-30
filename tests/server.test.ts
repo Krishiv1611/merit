@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as ask } from "../app/api/ask/route";
+import { GET as health } from "../app/api/health/route";
 import { findServices, isOurs, signAsk, signResult } from "../server/find";
 import { ownKey } from "../server/http";
 import { overLimit } from "../server/limit";
@@ -57,6 +58,86 @@ it("sees the answer-shape field on a route with many fields, but only when looki
   const job = { column: "Headquarters city", from: "Company", inputs: ["Linear"] };
   expect((await findServices({ ...job, purpose: "answer" }))[0]!.asks[0]!.template.body).toHaveProperty("outputSchema");
   expect((await findServices({ ...job, purpose: "confirm" }))[0]!.asks[0]!.template.body).not.toHaveProperty("outputSchema");
+});
+
+describe("free pages", () => {
+  const page = () => signAsk({ service: "pages", name: "Pages", paid: false, template: { route_id: "pages:get:/page/html/{title}", path_params: { title: "{input_}" } } });
+  const html = (first: string) => `<html><title>T</title><table><tr><th>Headquarters</th><td>Cupertino, California</td></tr></table><p>${first}</p></html>`;
+  type Answer = { status: number; body?: unknown; headers?: Record<string, string> };
+  /** Runs the code we send, as Produck does, against pages of ours. Keeps a small Redis. */
+  const site = (pages: Record<string, Answer>, broken: string[] = []) => {
+    const kept = new Map<string, string>();
+    const commands: string[][] = [];
+    const called: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
+      if (url.startsWith("https://counter.test")) {
+        const c = JSON.parse(String(init.body)) as string[];
+        commands.push(c);
+        if (broken.includes(c[0]!)) throw new Error("down");
+        if (c[0] === "GET") return Response.json({ result: kept.get(c[1]!) ?? null });
+        if (c[0] === "DEL") { kept.delete(c[1]!); return Response.json({ result: 1 }); }
+        if (c[0] === "SET") { if (c.includes("NX") && kept.has(c[1]!)) return Response.json({ result: null }); kept.set(c[1]!, c[2]!); return Response.json({ result: "OK" }); }
+        return Response.json({ result: "ok" });
+      }
+      const { code } = JSON.parse(String(init.body)).params.arguments;
+      const produck = { call: async (r: { path_params: { title: string } }) => { called.push(r.path_params.title); await new Promise((done) => setTimeout(done, 20)); return pages[r.path_params.title] ?? { status: 404, body: "{}" }; } };
+      return Response.json({ result: { structuredContent: { result: await new Function("produck", `return (${code})()`)(produck) } } });
+    }));
+    return { called, commands, kept };
+  };
+  const send = async (input: string) => (await ask(post({ ask: page(), input }))).json();
+  beforeEach(() => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://counter.test");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "token");
+  });
+  const to = (location: string): Answer => ({ status: 301, headers: { location }, body: "" });
+  it("follows a redirect only to the same thing", async () => {
+    const { called } = site({
+      "Apple_(company)": to("/w/rest.php/v1/page/Apple_Inc./html?redirect=no"), "Apple_Inc.": { status: 200, body: html("Apple Inc. is an American multinational technology company based in Cupertino, California.") },
+      "Beat_(company)": to("/page/Beat_Records/html"), Beat_Records: { status: 200, body: html("Beat Records is a British record label that was founded by four musicians in London.") },
+      Postman: to("/page/Mail_carrier/html"), Linear: to("/page/Linearity/html"),
+      "Loop_(company)": to("/page/Loop_A/html"), Loop_A: to("/page/Loop_B/html"), Loop_B: to("/page/Loop_C/html"),
+    });
+    expect(await send("Apple (company)")).toMatchObject({ ok: true, body: { facts: { Headquarters: "Cupertino, California" } } });
+    for (const name of ["Beat (company)", "Postman", "Linear", "Loop (company)"]) expect(await send(name), name).toMatchObject({ ok: true, body: {}, note: `has no page for “${name}”` });
+    expect(called).not.toContain("Mail_carrier");
+    expect(called).not.toContain("Loop_C");
+  });
+  it("counts a missing page as no answer, not as a failure", async () => {
+    site({ Delta: { status: 200, body: "<html><title>Delta</title><p>Delta most commonly refers to:</p></html>" } });
+    expect(await send("Zyqvorn Labs")).toMatchObject({ ok: true, body: {}, note: "has no page for “Zyqvorn Labs”" });
+    expect(await send("Delta")).toMatchObject({ ok: true, body: { type: "disambiguation" }, note: "lists several things called “Delta”" });
+  });
+  const good = { "Tata_Motors": { status: 200, body: html("Tata Motors is an Indian automotive company with its main offices in Mumbai, India.") } };
+  it("fetches a page once for everyone, also when two ask at the same moment", async () => {
+    const { called, commands } = site(good);
+    const both = await Promise.all([send("Tata Motors"), send("Tata Motors")]);
+    expect(both.map((r) => r.body.facts.Headquarters)).toEqual(["Cupertino, California", "Cupertino, California"]);
+    expect(await send("Tata Motors")).toMatchObject({ ok: true, from: expect.any(String) });
+    expect(called).toEqual(["Tata_Motors"]);
+    expect(commands.find((c) => c[0] === "SET" && c[1]!.startsWith("merit:reply:"))!.slice(3)).toEqual(["EX", "86400"]);
+  });
+  it("shares one visitor's wait with everyone", async () => {
+    const { called } = site({ A: { status: 429, headers: { "retry-after": "13" }, body: "slow down" }, B: { status: 200, body: html("B is a company with a long enough first paragraph to be read as text here.") } });
+    expect(await send("A")).toMatchObject({ ok: false, again: true, wait: 13, why: "asked us to wait 13 s" });
+    const next = await send("B");
+    expect(next).toMatchObject({ ok: false, again: true });
+    expect(next.wait).toBeGreaterThan(0);
+    expect(next.wait).toBeLessThanOrEqual(13);
+    expect(called).toEqual(["A"]);
+  });
+  it.each([["GET"], ["SET"]])("still asks when the shared memory fails for %s", async (command) => {
+    site(good, [command]);
+    expect(await send("Tata Motors")).toMatchObject({ ok: true, body: { facts: { Headquarters: "Cupertino, California" } } });
+  });
+  it("limits the health check like any other free call", async () => {
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "");
+    const { called } = site({});
+    expect((await health(post({}))).status).toBe(503);
+    expect(called).toEqual([]);
+    expect(vi.mocked(fetch)).not.toHaveBeenCalled();
+  });
 });
 
 describe("overLimit", () => {

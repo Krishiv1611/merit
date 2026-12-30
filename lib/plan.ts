@@ -1,10 +1,13 @@
 /** Works out what to send a route from its own description. Nothing here knows any service. */
-export type Param = { name: string; in: "query" | "path" | "body"; required: boolean; type?: string; example?: string; choices?: boolean };
+export type Param = { name: string; in: "query" | "path" | "body"; required: boolean; type?: string; example?: string; choices?: boolean; /** Its description asks for underscores instead of spaces. */ joined?: boolean };
 export type Route = { id: string; method: string; params: Param[] };
 export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 export type Template = { route_id: string; query?: Record<string, string>; path_params?: Record<string, string>; body?: Record<string, Json> };
 
 export const SLOT = "{input}";
+/** The same, with underscores for spaces. A route that wants its names so is looking up a page by its title. */
+export const SLOT_JOINED = "{input_}";
+export const isPage = (template: Template): boolean => Object.values(template.path_params ?? {}).includes(SLOT_JOINED);
 
 /** "filter[entity.legalName]" -> ["filter", "entity", "legal", "name"] */
 const words = (name: string) => name.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z]+/).filter(Boolean);
@@ -55,7 +58,7 @@ export function planFor({ id, method, params }: Route, column: string, inputs: s
   const asksInWords = method === "POST" && main.in === "body";
   const form = asksInWords ? params.find((p) => p.in === "body" && SHAPE.test(p.name)) : undefined;
   // A search box posted to a service takes a question; a lookup takes just the name.
-  put(main, asksInWords ? `${SLOT} ${column}` : SLOT);
+  put(main, asksInWords ? `${SLOT} ${column}` : main.joined ? SLOT_JOINED : SLOT);
   if (form && shape) template.body![form.name] = { type: "object", required: ["answer"], properties: { answer: { type: "string", description: column } } };
   for (const p of required) {
     if (p === main || (p === form && shape)) continue;
@@ -69,7 +72,7 @@ export function planFor({ id, method, params }: Route, column: string, inputs: s
 
 export function fillTemplate(template: Template, input: string): Template {
   const fill = (v: Json): Json => {
-    if (typeof v === "string") return v.split(SLOT).join(input);
+    if (typeof v === "string") return v.split(SLOT).join(input).split(SLOT_JOINED).join(input.trim().replace(/\s+/g, "_"));
     if (Array.isArray(v)) return v.map(fill);
     return v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x)])) : v;
   };

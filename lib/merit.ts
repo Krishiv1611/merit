@@ -5,7 +5,7 @@
  */
 import { askPlace, learnPlace, pageOf, samePlaceName, severalMeanings } from "./evidence";
 import { describeRule, examine, leaves, read, type Exam, type Lesson, type Rule } from "./learn";
-import { fillTemplate } from "./plan";
+import { fillTemplate, isPage } from "./plan";
 import { onTopic, type Reply } from "./reply";
 import { knownRows, KNOWN_NEEDED, type Table } from "./table";
 import { Stopped } from "./stopped";
@@ -23,6 +23,9 @@ const EXAM_ROWS = 5;
 const RETRY_WAIT_MS = 1200;
 /** Produck can refuse its paid services for a while. */
 const BUSY_WAITS_MS = [1500, 4000, 8000];
+/** A free service may ask us to wait, this many times and this long at most. */
+const WAITS = 3;
+const LONGEST_WAIT_S = 25;
 const REFUSED = "Produck is refusing its paid services right now. It is busy, or this account's credits are used up or on hold. Free services still work. Try again in a few minutes, or use your own key.";
 
 export const searchesFor = (column: string, from: string) => [`${column} of a ${from}`, "search the web"];
@@ -62,6 +65,8 @@ export class Merit {
   #refusing = false;
   /** Paid services that failed. Each failure can tie up credits for a day, so they aren't asked again. */
   #dropped = new Set<string>();
+  /** Free services that asked us to slow down are asked one thing at a time. */
+  #slowed = new Map<string, ReturnType<typeof gate>>();
   #replies = new Map<string, Promise<Reply>>();
   #confirmers = new Map<string, Promise<Confirmer[]>>();
 
@@ -113,14 +118,20 @@ export class Merit {
     };
     const job = (ask.paid ? this.#paid : this.#free)(async (): Promise<Reply> => {
       if (ask.paid && this.#dropped.has(ask.service)) return { ok: false, why: "failed earlier in this list, so it isn't asked again", again: false, ms: 0 };
-      let reply = await once();
+      const send = () => (this.#slowed.get(ask.service) ?? ((job: () => Promise<Reply>) => job()))(once);
+      let reply = await send();
       let again = false;
-      for (let n = 0; !reply.ok && reply.again; n++) {
+      for (let waits = 0; !reply.ok && reply.wait && !ask.paid && waits < WAITS; waits++) {
+        if (!this.#slowed.has(ask.service)) this.#slowed.set(ask.service, gate(1));
+        await this.#pause(Math.min(reply.wait, LONGEST_WAIT_S) * 1000);
+        reply = await send();
+      }
+      for (let n = 0; !reply.ok && reply.again && !reply.wait; n++) {
         const wait = reply.busy ? (this.#refusing || !patient ? undefined : BUSY_WAITS_MS[n]) : again || ask.paid ? undefined : RETRY_WAIT_MS;
         if (wait === undefined) break;
         if (!reply.busy) again = true;
         await this.#pause(wait);
-        reply = await once();
+        reply = await send();
       }
       if (ask.paid && !reply.ok && reply.stuck) this.#dropped.add(ask.service);
       if (ask.paid) this.#refusing = !reply.ok && !!reply.busy;
@@ -137,6 +148,18 @@ export class Merit {
     const reply = await this.#ask(ask, input, patient);
     if (!reply.ok || !ask.template.body || onTopic(reply.body, input)) return reply;
     return { ok: true, body: {}, note: `found no page that mentions “${input}”`, ms: reply.ms };
+  }
+
+  /**
+   * The same, and when a page isn't about the right thing, tries the name with its
+   * kind: "Apple" is a fruit, "Apple (company)" isn't. Says under which name it asked.
+   */
+  async #lookUp(ask: Ask, input: string, kind: string, fits: (reply: Extract<Reply, { ok: true }>, as: string) => boolean, patient = true): Promise<{ reply: Reply; as: string }> {
+    const reply = await this.#answer(ask, input, patient);
+    if (!isPage(ask.template) || !reply.ok || fits(reply, input) || /\)$/.test(input)) return { reply, as: input };
+    const as = `${input} (${kind.toLowerCase()})`;
+    const again = await this.#answer(ask, as, patient);
+    return again.ok && fits(again, as) ? { reply: again, as } : { reply, as: input };
   }
 
   /**
@@ -167,7 +190,7 @@ export class Merit {
     const sit = (group: Service[]) =>
       Promise.all(
         group.map(async (service) => {
-          const { trial, pass, busy, held } = await this.#examineService(service, exam, !passed.length);
+          const { trial, pass, busy, held } = await this.#examineService(service, exam, from, !passed.length);
           refused ||= busy;
           paused ||= held;
           trials.push(trial);
@@ -202,7 +225,7 @@ export class Merit {
     return result;
   }
 
-  async #examineService(service: Service, rows: Row[], patient: boolean): Promise<{ trial: Trial; pass: Passed | null; busy: boolean; held: boolean }> {
+  async #examineService(service: Service, rows: Row[], kind: string, patient: boolean): Promise<{ trial: Trial; pass: Passed | null; busy: boolean; held: boolean }> {
     let best: Trial | null = null;
     let busy = false;
     let held = false;
@@ -212,7 +235,7 @@ export class Merit {
       let exam: Exam | null = null;
       let down = "";
       for (const row of rows) {
-        const reply = await this.#answer(ask, row.input, patient);
+        const { reply } = await this.#lookUp(ask, row.input, kind, ({ body }) => [row.known, ...row.also].some((k) => says(body, k)), patient);
         if (!reply.ok) {
           down = `${service.name} ${reply.why}.`;
           busy ||= !!reply.busy;
@@ -259,8 +282,8 @@ export class Merit {
     let got: Got | null = null;
     for (const service of [result.winner, result.backup]) {
       if (!service || got) continue;
-      const reply = await this.#answer(service.ask, input);
-      got = reply.ok ? readFrom(service, reply, input, kind) : null;
+      const { reply, as } = await this.#lookUp(service.ask, input, table.columns[column.from]!.name, (r, name) => !!readFrom(service, r, name, kind));
+      got = reply.ok ? readFrom(service, reply, as, kind) : null;
       if (got) by = service;
       else notes.push(reply.ok ? `${service.ask.name} ${reply.note ?? "had no answer"}.` : `${service.ask.name} ${reply.why}.`);
     }

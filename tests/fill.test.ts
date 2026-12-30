@@ -31,6 +31,13 @@ it("never makes a country surer than the city it came from", async () => {
   const { cells } = await fillTable(table, { find, ask: async (ask, input) => (ask.service === "wiki" ? understand({ status: 200, body: { description: `City in ${COUNTRY[input]}` } }, 1) : base.ask(ask, input)) });
   expect(cells[3]!.slice(1)).toMatchObject([{ state: "single" }, { value: "Kenya", state: "single", check: { agrees: true }, why: expect.stringContaining("Only as sure as City") }]);
 });
+it("lists what it had no time for when a wait is longer than the time left", async () => {
+  const start = Date.now();
+  const base = ports((_, city) => COUNTRY[city]);
+  const { unfinished } = await fillTable(places(["Country"]), { ...base, ask: async (ask, input) => (input === "Quito" ? understand({ status: 429, wait: 13 }, 1) : base.ask(ask, input)) }, { deadlineMs: 200 });
+  expect(Date.now() - start).toBeLessThan(700);
+  expect(unfinished).toEqual([{ row: "Quito", column: "Country" }]);
+});
 it("fills a column from another column", async () => {
   const table = list([{ name: "Company", from: 0 }, { name: "City", from: 0 }, { name: "Country", from: 1 }], ["A", "B", "C"].map((c) => [c, HOME[c]!, COUNTRY[HOME[c]!]!]), ["D"]);
   const { cells, results, unfinished } = await fillTable(table, ports((column, input) => (column === "City" ? HOME : COUNTRY)[input]));

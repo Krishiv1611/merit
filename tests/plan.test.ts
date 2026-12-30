@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fillTemplate, planFor, type Param, type Route } from "../lib/plan";
+import { fillTemplate, isPage, planFor, type Param, type Route } from "../lib/plan";
 
 const p = (name: string, more: Partial<Param> = {}): Param => ({ name, in: "query", required: true, type: "string", ...more });
 const get = (...params: Param[]) => ({ id: "made-up:get:/x", method: "GET", params });
@@ -31,6 +31,13 @@ describe("planFor", () => {
     expect(t.body).toEqual({ query: "{input} Headquarters city", outputSchema: shape });
     expect(fillTemplate(t, "Linear").body).toEqual({ query: "Linear Headquarters city", outputSchema: shape });
     expect(planFor(search, "Headquarters city", ["Linear"], false)!.body).toEqual({ query: "{input} Headquarters city" });
+  });
+  it("writes a name the way the route's own description asks for", () => {
+    const route: Route = { id: "w:get:/page/{title}", method: "GET", params: [p("title", { in: "path", joined: true })] };
+    const t = planFor(route, "Headquarters", ["Tata Motors"])!;
+    expect(t).toEqual({ route_id: "w:get:/page/{title}", path_params: { title: "{input_}" } });
+    expect(fillTemplate(t, "Tata Motors").path_params).toEqual({ title: "Tata_Motors" });
+    expect([isPage(t), isPage({ route_id: "x", query: { name: "{input}" } })]).toEqual([true, false]);
   });
   it("ignores a key field, because Produck signs in for us", () => {
     const works: Route = { id: "w:get:/works", method: "GET", params: [p("api_key"), p("search", { required: false })] };

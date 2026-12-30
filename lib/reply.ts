@@ -2,8 +2,8 @@ import { leaves } from "./learn";
 import { mentions, plain } from "./value";
 
 /** What Produck returns for one routed call. The outer HTTP status can say 200 while the service itself failed. */
-export type Raw = { status?: number; body?: unknown; body_truncated?: boolean; error?: string; errors?: unknown };
-export type Reply = { ok: true; body: unknown; note?: string; /** When this reply was first given, if it is being reused. */ from?: string; ms: number } | { ok: false; why: string; again: boolean; busy?: true; stuck?: true; paused?: true; ms: number };
+export type Raw = { status?: number; body?: unknown; body_truncated?: boolean; error?: string; errors?: unknown; note?: string; /** Seconds the service asks us to wait. */ wait?: number };
+export type Reply = { ok: true; body: unknown; note?: string; /** When this reply was first given, if it is being reused. */ from?: string; ms: number } | { ok: false; why: string; again: boolean; busy?: true; stuck?: true; paused?: true; wait?: number; ms: number };
 
 const ENDING = /[\s,]+(inc|ltd|llc|pvt|plc|gmbh|corp|limited|co|sa|ag|bv)\.?$/i;
 /** Scripts that don't put spaces between words. */
@@ -33,8 +33,8 @@ export function understand(raw: Raw | null | undefined, ms: number): Reply {
   if (raw.error === "out_of_credits") return { ...fail("was refused by Produck, because credits are used up or on hold", true), busy: true } as Reply;
   if (raw.error === "preflight_failed") return fail("did not accept what we sent", false);
   if (raw.error) return failed(String(raw.error).slice(0, 80), true);
-  if (raw.status === 429) return failed("asked us to slow down", true);
+  if (raw.status === 429) return raw.wait ? { ok: false, why: `asked us to wait ${raw.wait} s`, again: true, stuck: true, wait: raw.wait, ms } : failed("asked us to slow down", true);
   if (raw.status !== 200) return failed(`answered ${raw.status ?? "nothing"}`, (raw.status ?? 500) >= 500);
   if (raw.body_truncated || typeof raw.body === "string") return fail("sent a reply that was cut off", false);
-  return { ok: true, body: raw.body, ms };
+  return { ok: true, body: raw.body, ...(raw.note && { note: raw.note }), ms };
 }

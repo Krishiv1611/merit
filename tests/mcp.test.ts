@@ -12,7 +12,7 @@ const world = (offers: unknown[], { failures = 0, limit = "ok" } = {}) => {
     if (url.startsWith("https://counter.test")) return Response.json({ result: body[0] === "ZCOUNT" ? failures : body[0] === "GET" ? null : limit });
     const { name, arguments: { code } } = body.params;
     if (name === "search") return Response.json({ result: { structuredContent: { result: code.includes("encyclopedia") ? [] : offers } } });
-    const asked = JSON.parse(/produck\.call\((\{.*?\})\)\.catch/.exec(code)![1]!);
+    const asked = JSON.parse(/const request = (\{.*?\}), slot/.exec(code)![1]!);
     sent.push(asked.route_id);
     return Response.json({ result: { structuredContent: { result: { raw: { status: 200, body: { country: COUNTRY[asked.query.name] } }, ms: 1 } } } });
   }));

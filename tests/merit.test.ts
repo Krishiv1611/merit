@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Merit, pickRows, says, settleRow } from "../lib/merit";
 import { understand, type Raw } from "../lib/reply";
 import type { Table } from "../lib/table";
@@ -202,6 +202,57 @@ describe("a second source", () => {
     expect((await fill(world, "Nairobi", from, { parent: { state: "single", name: "Headquarters city" } })).cell).toMatchObject({ state: "single", why: expect.stringContaining("Only as sure as Headquarters city") });
     expect((await fill(world, "Nairobi", from, { parent: { state: "doubted", name: "Headquarters city" } })).cell.state).toBe("doubted");
     expect((await fill(world, "Nairobi", from, { parent: { state: "confirmed", name: "Headquarters city" } })).cell.state).toBe("confirmed");
+  });
+});
+
+describe("a service that reads pages", () => {
+  const pages: Service = { id: "pages", name: "Pages", asks: [{ service: "pages", name: "Pages", paid: false, sig: "", template: { route_id: "pages:get:/{title}", path_params: { title: "{input_}" } } }] };
+  const firms: Table = { columns: [{ name: "Company", from: 0 }, { name: "Headquarters", from: 0 }], rows: [["Spotify", "Stockholm"], ["Canva", "Sydney"], ["Shopify", "Ottawa"], ["Apple", ""]] };
+  const HQ: Record<string, string> = { Spotify: "Stockholm, Sweden", Canva: "Sydney, Australia", Shopify: "Ottawa, Canada", "Apple (company)": "Cupertino, California" };
+  const read = (input: string) => ok(input === "Apple" ? { facts: { Family: "Rosaceae" } } : { facts: { Headquarters: HQ[input] } });
+  const on = (ask: Ports["ask"], more: Partial<ConstructorParameters<typeof Merit>[0]> = {}) => new Merit({ ports: { find: async (job) => (job.purpose === "answer" ? [pages] : []), ask }, ...more });
+  it("tries the name with its kind when the plain name isn't it", async () => {
+    const asked: string[] = [];
+    const merit = on(async (_, input) => { asked.push(input); return understand(read(input), 1); });
+    const cell = await merit.fillCell(firms, 1, "Apple", await merit.examineColumn(firms, 1));
+    expect(cell).toMatchObject({ value: "Cupertino", source: { sent: { path_params: { title: "Apple_(company)" } } } });
+    expect(asked.filter((i) => i.startsWith("Apple"))).toEqual(["Apple", "Apple (company)"]);
+  });
+  it("waits as long as a free service asks, then carries on, and stops at once when told to", async () => {
+    vi.useFakeTimers();
+    try {
+      let asked = 0;
+      const lines: string[] = [];
+      const limited = on(async (_, input) => { asked++; return asked === 2 ? understand({ status: 429, wait: 13 }, 1) : understand(read(input), 1); }, { log: (l) => lines.push(l.note) });
+      const job = limited.examineColumn(firms, 1);
+      await vi.advanceTimersByTimeAsync(12_900);
+      expect(asked).toBe(2);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect((await job).winner?.ask.service).toBe("pages");
+      expect(lines).toContain("asked us to wait 13 s");
+      const stop = new AbortController();
+      const stopped = on(async () => understand({ status: 429, wait: 13 }, 1), { signal: stop.signal }).examineColumn(firms, 1);
+      const ended = expect(stopped).rejects.toThrow();
+      await vi.advanceTimersByTimeAsync(100);
+      stop.abort();
+      await ended;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("asks one thing at a time after the service asked us to slow down", async () => {
+    let now = 0, most = 0, first = true;
+    const merit = on(async (_, input) => {
+      now++; most = Math.max(most, now);
+      await new Promise((done) => setTimeout(done, 5));
+      now--;
+      if (input === "Spotify" && first) { first = false; return understand({ status: 429, wait: 1 }, 1); }
+      return understand(read(input), 1);
+    }, { retryWaitMs: 0 });
+    const result = await merit.examineColumn(firms, 1);
+    most = 0;
+    await Promise.all(["Spotify", "Canva", "Shopify", "Apple", "A", "B", "C"].map((i) => merit.fillCell(firms, 1, i, result)));
+    expect(most).toBe(1);
   });
 });
 

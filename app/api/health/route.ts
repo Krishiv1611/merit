@@ -1,9 +1,12 @@
+import { overLimit } from "@/server/limit";
 import { runOnProduck, ProduckError } from "@/server/produck";
 
 export const dynamic = "force-dynamic";
 
 /** Proves the server can use both Produck tools without revealing the key. */
-export async function GET() {
+export async function GET(request: Request) {
+  const refused = await overLimit(request, "free");
+  if (refused) return refused;
   try {
     const [services, sum] = await Promise.all([
       runOnProduck<number>("search", "async () => services.length"),
