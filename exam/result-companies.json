@@ -1,0 +1,157 @@
+{
+ "list": "companies",
+ "score": {
+  "right": 4,
+  "flaggedRight": 0,
+  "flaggedWrong": 0,
+  "blank": 8,
+  "wrong": 0
+ },
+ "cells": [
+  {
+   "row": "Zerodha",
+   "column": "Official website",
+   "value": "zerodha.com",
+   "want": [
+    "zerodha.com"
+   ],
+   "mark": "right",
+   "by": "Exa",
+   "checkedBy": "Tavily",
+   "why": "Tavily says the same."
+  },
+  {
+   "row": "Zerodha",
+   "column": "Headquarters city",
+   "value": "",
+   "want": [
+    "Bangalore",
+    "Bengaluru"
+   ],
+   "mark": "blank",
+   "by": null,
+   "checkedBy": null,
+   "why": "No service passed for this column."
+  },
+  {
+   "row": "Zerodha",
+   "column": "Country",
+   "value": "",
+   "want": [
+    "India"
+   ],
+   "mark": "blank",
+   "by": null,
+   "checkedBy": null,
+   "why": "Needs Headquarters city first."
+  },
+  {
+   "row": "Safaricom",
+   "column": "Official website",
+   "value": "safaricom.co.ke",
+   "want": [
+    "safaricom.co.ke"
+   ],
+   "mark": "right",
+   "by": "Exa",
+   "checkedBy": "Tavily",
+   "why": "Tavily says the same."
+  },
+  {
+   "row": "Safaricom",
+   "column": "Headquarters city",
+   "value": "",
+   "want": [
+    "Nairobi"
+   ],
+   "mark": "blank",
+   "by": null,
+   "checkedBy": null,
+   "why": "No service passed for this column."
+  },
+  {
+   "row": "Safaricom",
+   "column": "Country",
+   "value": "",
+   "want": [
+    "Kenya"
+   ],
+   "mark": "blank",
+   "by": null,
+   "checkedBy": null,
+   "why": "Needs Headquarters city first."
+  },
+  {
+   "row": "Linear",
+   "column": "Official website",
+   "value": "linear.app",
+   "want": [
+    "linear.app"
+   ],
+   "mark": "right",
+   "by": "Exa",
+   "checkedBy": "Tavily",
+   "why": "Tavily says the same."
+  },
+  {
+   "row": "Linear",
+   "column": "Headquarters city",
+   "value": "",
+   "want": [
+    "San Francisco"
+   ],
+   "mark": "blank",
+   "by": null,
+   "checkedBy": null,
+   "why": "No service passed for this column."
+  },
+  {
+   "row": "Linear",
+   "column": "Country",
+   "value": "",
+   "want": [
+    "United States"
+   ],
+   "mark": "blank",
+   "by": null,
+   "checkedBy": null,
+   "why": "Needs Headquarters city first."
+  },
+  {
+   "row": "Freshworks",
+   "column": "Official website",
+   "value": "freshworks.com",
+   "want": [
+    "freshworks.com"
+   ],
+   "mark": "right",
+   "by": "Exa",
+   "checkedBy": "Tavily",
+   "why": "Tavily says the same."
+  },
+  {
+   "row": "Freshworks",
+   "column": "Headquarters city",
+   "value": "",
+   "want": [
+    "San Mateo"
+   ],
+   "mark": "blank",
+   "by": null,
+   "checkedBy": null,
+   "why": "No service passed for this column."
+  },
+  {
+   "row": "Freshworks",
+   "column": "Country",
+   "value": "",
+   "want": [
+    "United States"
+   ],
+   "mark": "blank",
+   "by": null,
+   "checkedBy": null,
+   "why": "Needs Headquarters city first."
+  }
+ ]
+}

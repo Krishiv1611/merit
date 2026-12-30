@@ -7,6 +7,7 @@
 /council/
 /MASTER-PLAN.md
 /WINNING-PLAN.md
+/FINAL-PLAN.md
 
 # build output
 node_modules/
@@ -18,3 +19,6 @@ playwright-report/
 *.tsbuildinfo
 next-env.d.ts
 .claude/settings.local.json
+
+# saved replies hold other sites' text
+/exam/replies-*.json

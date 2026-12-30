@@ -18,8 +18,7 @@ export class ProduckError extends Error {
 type Tool = "search" | "execute";
 
 /** Calls one of Produck's two MCP tools with a JavaScript function and returns its result. */
-export async function runOnProduck<T>(tool: Tool, code: string): Promise<T> {
-  const key = process.env.PRODUCK_API_KEY;
+export async function runOnProduck<T>(tool: Tool, code: string, key = process.env.PRODUCK_API_KEY): Promise<T> {
   if (!key) throw new ProduckError("no_key", "PRODUCK_API_KEY is not set on the server.");
 
   let response: Response;

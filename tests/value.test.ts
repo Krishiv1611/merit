@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { hostOf, kindOf, matches, mentions, tidy } from "../lib/value";
+
+describe("matches", () => {
+  it.each([
+    ["https://www.notion.com/", "notion.com", true],
+    ["notionpress.com", "notion.com", false],
+    ["San Francisco", "san  francisco", true],
+    ["São Paulo", "Sao Paulo", true],
+    ["Indian", "India", false],
+    ["93.6", "93.5", true],
+    ["95", "93.5", false],
+    ["2010", "2019", false],
+    [2019, "2019", true],
+    ["2019-06-12", "2019", false],
+    [null, "x", false],
+    [{}, "x", false],
+  ])("%s against %s is %s", (got, known, want) => expect(matches(got, known)).toBe(want));
+});
+
+describe("mentions", () => {
+  it("needs whole words", () => {
+    expect(mentions("the southern Indian state of Karnataka", "India")).toBe(false);
+    expect(mentions("Capital of Karnataka, India", "India")).toBe(true);
+  });
+  it("finds a website but not a lookalike", () => {
+    expect(mentions("See https://www.linear.app/about.", "linear.app")).toBe(true);
+    expect(mentions("our site is linear.app.", "linear.app")).toBe(true);
+    expect(mentions("mylinear.app and linear.app.evil.io", "linear.app")).toBe(false);
+  });
+});
+
+describe("kindOf and tidy", () => {
+  it("keeps answers to the same kind of thing", () => {
+    expect([kindOf("linear.app"), kindOf("₹93.5"), kindOf("Kyoto")]).toEqual(["website", "number", "text"]);
+    expect(tidy("https://bolt.eu/en/", "website")).toBe("bolt.eu");
+    expect(tidy("not a site", "website")).toBeNull();
+    expect(tidy("93.51234", "number")).toBe("93.51");
+    expect(tidy("x".repeat(200), "text")).toBeNull();
+    expect(hostOf("St. Louis")).toBeNull();
+  });
+});

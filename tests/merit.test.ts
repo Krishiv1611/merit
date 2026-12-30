@@ -1,0 +1,156 @@
+import { describe, expect, it } from "vitest";
+import { Merit, pickRows, says, settleRow } from "../lib/merit";
+import { understand, type Raw } from "../lib/reply";
+import type { Table } from "../lib/table";
+import type { Cell, LogLine, Ports, Service } from "../lib/types";
+
+const service = (id: string, paid = false): Service => ({ id, name: id, asks: [{ service: id, name: id, paid, sig: "", template: { route_id: `${id}:get:/x`, query: { name: "{input}" } } }] });
+const ok = (body: unknown): Raw => ({ status: 200, body });
+type World = Record<string, (input: string, n: number) => Raw>;
+
+function setup(world: World, { answer = Object.keys(world), confirm = [] as string[], paid = [] as string[] } = {}) {
+  const calls: string[] = [];
+  const log: LogLine[] = [];
+  const ports: Ports = {
+    find: async (job) => (job.purpose === "answer" ? answer : confirm).map((id) => service(id, paid.includes(id))),
+    ask: async (ask, input) => {
+      const id = `${ask.service}:${input}`;
+      calls.push(id);
+      return understand(world[ask.service]!(input, calls.filter((c) => c === id).length), 5);
+    },
+  };
+  return { merit: new Merit({ ports, log: (l) => log.push(l), retryWaitMs: 0 }), calls, log };
+}
+
+const COUNTRY: Record<string, string> = { Jaipur: "India", Osaka: "Japan", Lyon: "France", Nairobi: "Kenya", Bangalore: "Pakistan" };
+const table: Table = { columns: [{ name: "City", from: 0 }, { name: "Country", from: 0 }], rows: [["Jaipur", "India"], ["Osaka", "Japan"], ["Lyon", "France"], ["Nairobi", ""], ["Bangalore", ""]] };
+const good = (c: string) => ok({ results: [{ country: COUNTRY[c] }] });
+const wiki = (c: string) => ok({ extract: c === "Bangalore" ? "Bengaluru is the capital of Karnataka, India." : `${c} is a city in ${COUNTRY[c]}.` });
+
+describe("examineColumn", () => {
+  it("seats services, drops the wrong one early, and keeps a winner and backup", async () => {
+    const { merit, calls } = setup({ geo: good, atlas: good, liar: (c) => ok({ country: c === "Lyon" ? "Monaco" : COUNTRY[c] }), chat: () => ok({ text: "hello" }) });
+    const result = await merit.examineColumn(table, 1);
+    expect([result.winner?.ask.service, result.backup?.ask.service].sort()).toEqual(["atlas", "geo"]);
+    expect(result.winner?.proven).toBe(1);
+    expect(result.trials.find((t) => t.service === "liar")).toMatchObject({ verdict: "wrong", why: "Said Monaco for Lyon. You said France." });
+    expect(calls.filter((c) => c.startsWith("chat"))).toHaveLength(2);
+  });
+  it("never calls a service that is down wrong", async () => {
+    const { merit } = setup({ down: () => ({ status: 502, body: { error: "tool_failed" } }) });
+    const result = await merit.examineColumn(table, 1);
+    expect(result.trials[0]).toMatchObject({ verdict: "unavailable" });
+    expect(result).toMatchObject({ winner: null, why: "The services didn't answer. Try again in a minute." });
+  });
+  it("gives a false out_of_credits one slower retry", async () => {
+    const { merit, calls } = setup({ shy: (c, n) => (c === "Osaka" && n === 1 ? { error: "out_of_credits" } : good(c)) });
+    expect((await merit.examineColumn(table, 1)).winner?.ask.service).toBe("shy");
+    expect(calls.filter((c) => c === "shy:Osaka")).toHaveLength(2);
+  });
+  it("leaves out services that were taken out", async () => {
+    const { merit } = setup({ geo: good, atlas: good });
+    const result = await merit.examineColumn(table, 1, { without: ["geo"] });
+    expect(result).toMatchObject({ winner: { ask: { service: "atlas" } }, backup: null });
+  });
+  it("prefers a free service to a paid one when both pass", async () => {
+    const { merit } = setup({ rich: good, open: good }, { paid: ["rich"] });
+    expect((await merit.examineColumn(table, 1)).winner?.ask.service).toBe("open");
+  });
+});
+
+describe("accepting another spelling", () => {
+  it("lets a good service back in when the user says its answer counts", async () => {
+    const city = { ...table, rows: table.rows.map((r) => (r[0] === "Osaka" ? ["Osaka", "Nippon"] : r)) };
+    expect((await setup({ geo: good }).merit.examineColumn(city, 1)).winner).toBeNull();
+    expect((await setup({ geo: good }).merit.examineColumn({ ...city, also: { "1:1": ["Japan"] } }, 1)).winner?.ask.service).toBe("geo");
+  });
+});
+
+describe("fillCell", () => {
+  it("confirms an answer that a second source states, and flags one it doesn't", async () => {
+    const { merit } = setup({ geo: good, wiki }, { answer: ["geo"], confirm: ["wiki"] });
+    const result = await merit.examineColumn(table, 1);
+    expect(await merit.fillCell(table, 1, "Nairobi", result)).toMatchObject({ value: "Kenya", state: "confirmed", source: { name: "geo", where: "results.0.country" }, check: { name: "wiki", words: "Nairobi is a city in Kenya." } });
+    expect(await merit.fillCell(table, 1, "Bangalore", result)).toMatchObject({ value: "Pakistan", state: "unconfirmed", why: "No second source backs this up." });
+  });
+  it("uses the backup as the second opinion and shows a disagreement", async () => {
+    const { merit } = setup({ geo: good, atlas: (c) => (c === "Bangalore" ? ok({ results: [{ country: "India" }] }) : good(c)) });
+    const result = await merit.examineColumn(table, 1);
+    const cell = await merit.fillCell(table, 1, "Bangalore", result);
+    expect(cell.state).toBe("unconfirmed");
+    expect(cell.why).toMatch(/says (India|Pakistan)\./);
+  });
+  it("moves to the backup when the winner fails, and says so", async () => {
+    const { merit } = setup({ geo: (c) => (c === "Nairobi" ? { error: "boom" } : good(c)), atlas: good }, { paid: ["atlas"] });
+    const result = await merit.examineColumn(table, 1);
+    expect(result.winner?.ask.service).toBe("geo");
+    expect(await merit.fillCell(table, 1, "Nairobi", result)).toMatchObject({ value: "Kenya", source: { service: "atlas" }, why: expect.stringContaining("geo boom.") });
+  });
+  it("leaves a blank, with the reason, rather than the wrong kind of answer", async () => {
+    const { merit } = setup({ geo: (c) => (c === "Nairobi" ? ok({ results: [{ country: null }] }) : good(c)) });
+    const result = await merit.examineColumn(table, 1);
+    expect(await merit.fillCell(table, 1, "Nairobi", result)).toMatchObject({ value: "", state: "blank", why: "geo had no answer." });
+    expect(await merit.fillCell(table, 1, "", result)).toMatchObject({ state: "blank", why: "Needs City first." });
+  });
+});
+
+describe("a column fed by another column", () => {
+  const origin = (words: string) => ({ service: "cards", name: "Cards", sent: { route_id: "c" }, words, where: "x", ms: 1 });
+  const geo = (c: string) => {
+    if (c === "San Mateo") return ok({ results: [{ country: "Philippines" }] });
+    if (c === "San Mateo, United States") return ok({ results: [{ country: "United States" }] });
+    return good(c);
+  };
+  it("asks again with the source's own words when the bare name means somewhere else", async () => {
+    const { merit } = setup({ geo });
+    const result = await merit.examineColumn(table, 1);
+    const cell = await merit.fillCell(table, 1, "San Mateo", result, { subject: "Freshworks", origin: origin("Headquarters: San Mateo, California, United States") });
+    expect(cell).toMatchObject({ value: "United States", state: "confirmed" });
+    expect(cell.why).toBe("“San Mateo” alone gave Philippines. Asked again as “San Mateo, United States”, because Cards wrote “San Mateo, California, United States”.");
+  });
+  it("flags an answer that the row's own source contradicts", async () => {
+    const { merit } = setup({ geo: good, wiki: () => ok({ x: "Bangalore Town is in Pakistan." }) }, { answer: ["geo"], confirm: ["wiki"] });
+    const result = await merit.examineColumn(table, 1);
+    expect(await merit.fillCell(table, 1, "Bangalore", result, { origin: origin("Headquarters: Bangalore, Karnataka, India") })).toMatchObject({ value: "Pakistan", state: "unconfirmed", why: "Cards wrote “Bangalore, Karnataka, India”, which doesn't say Pakistan." });
+  });
+  it("confirms from the source's own words without another call", async () => {
+    const { merit, calls } = setup({ geo });
+    const result = await merit.examineColumn(table, 1);
+    const before = calls.length;
+    expect(await merit.fillCell(table, 1, "Nairobi", result, { origin: origin("Headquarters: Nairobi, Nairobi County, Kenya") })).toMatchObject({ value: "Kenya", state: "confirmed" });
+    expect(calls.length).toBe(before + 1);
+  });
+  it("does not accept a second source that is about somewhere else", async () => {
+    const { merit } = setup({ geo, web: () => ok({ results: [{ content: "Manila is in the Philippines." }] }) }, { answer: ["geo"], confirm: ["web"] });
+    const result = await merit.examineColumn(table, 1);
+    expect((await merit.fillCell(table, 1, "San Mateo", result, { subject: "Freshworks" })).state).toBe("unconfirmed");
+  });
+});
+
+describe("settleRow", () => {
+  const cell = (state: Cell["state"], input: string, body: boolean): Cell => ({
+    value: "x", state, why: "", source: { service: "geo", name: "geo", sent: { route_id: "g", query: { name: input } }, words: "", where: "", ms: 1 },
+    check: { service: "w", name: "w", sent: body ? { route_id: "w", body: { query: "q" } } : { route_id: "w", query: { q: "q" } }, words: "", ms: 1, agrees: true, answer: "x" },
+  });
+  it("doubts an answer from the same reply as a doubted one, unless a lookup confirmed it", () => {
+    const doubted = { ...cell("unconfirmed", "Kochi", false), check: null };
+    const states = (cells: (Cell | null)[]) => settleRow(cells, ["City", "Country", "Time zone"]).map((c) => c?.state);
+    expect(states([null, doubted, cell("confirmed", "Kochi", true)])).toEqual([undefined, "unconfirmed", "unconfirmed"]);
+    expect(states([null, doubted, cell("confirmed", "Kochi", false)])[2]).toBe("confirmed");
+    expect(states([null, doubted, cell("confirmed", "Perth", true)])[2]).toBe("confirmed");
+  });
+});
+
+describe("pickRows", () => {
+  it("asks for three answers that aren't all the same", () => {
+    const r = (known: string, input = known) => ({ input, known, also: [] });
+    expect(pickRows([r("a"), r("b")])).toBe("Fill in 1 more answer you know.");
+    expect(pickRows([r("India", "1"), r("india", "2"), r("India", "3")])).toMatch(/all the same/);
+    expect(pickRows([r("India", "1"), r("India", "2"), r("Japan", "3")])).toMatchObject([{ input: "1" }, { input: "3" }, { input: "2" }]);
+  });
+});
+
+it("says quotes the sentence that states the value", () => {
+  expect(says({ a: "One. Kyoto is in Japan. Two." }, "Japan")).toBe("Kyoto is in Japan.");
+  expect(says({ query: "Japan" }, "Japan")).toBeNull();
+});

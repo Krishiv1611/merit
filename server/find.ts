@@ -1,0 +1,95 @@
+import "server-only";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { CONFIRM_SEARCHES, searchesFor } from "@/lib/merit";
+import { fillTemplate, planFor, type Param, type Template } from "@/lib/plan";
+import { understand, type Raw, type Reply } from "@/lib/reply";
+import type { Ask, FindJob, Service } from "@/lib/types";
+import { runOnProduck } from "./produck";
+
+/** What Produck tells us about a route, trimmed inside Produck so only this travels. */
+type Offer = { id: string; name: string; usable: number; routes: { id: string; method: string; auth: string; fields: Param[] }[] };
+
+/**
+ * Runs inside Produck's `search` tool. Collects the services offered for each
+ * phrase, in Produck's order, with the input fields of routes that only read
+ * and that this account can use.
+ */
+const FIND = `async () => {
+  const phrases = PHRASES;
+  // A POST is only safe when its address says that it looks something up.
+  const reads = (c) => c.method === "GET" || (c.method === "POST" && ["search", "query", "lookup"].includes(c.path.split("/").pop().toLowerCase()));
+  const fieldsOf = ({ schema = {} }) => {
+    const follow = (s) => (s && s.$ref ? (schema.references || {})[s.$ref] || {} : s || {});
+    const field = (name, where, required, s, extra = {}) => {
+      const t = follow(s);
+      const example = extra.example ?? t.example;
+      return { name, in: where, required: !!required, type: typeof t.type === "string" ? t.type : undefined, choices: !!t.enum, example: example == null ? undefined : String(example).slice(0, 40) };
+    };
+    const outside = (schema.parameters || []).map(follow).filter((p) => p.in === "query" || p.in === "path").map((p) => field(p.name, p.in, p.required, p.schema, p));
+    const json = follow(((schema.requestBody || {}).content || {})["application/json"]?.schema);
+    const inside = Object.entries(json.properties || {}).map(([name, s]) => field(name, "body", (json.required || []).includes(name), s));
+    return [...outside, ...inside].slice(0, 30);
+  };
+  const offers = [];
+  const lists = await Promise.all(phrases.map((phrase) => produck.search(phrase, { limit: 6 })));
+  await Promise.all(lists.map(async (list, n) => Promise.all((list.providers || []).map(async (p, place) => {
+    const { candidates = [] } = await produck.search(phrases[n], { provider: p.id, limit: 10 });
+    const usable = candidates.filter((c) => reads(c) && c.auth_status !== "connect_required").slice(0, 2);
+    offers.push({ n, place, id: p.id, name: p.name, usable: usable.length, locked: candidates.some((c) => c.auth_status === "connect_required"),
+      routes: await Promise.all(usable.map(async (c) => ({ id: c.routeId, method: c.method, auth: c.auth_status, fields: fieldsOf(await produck.getRoute(c.routeId)) }))) });
+  }))));
+  // Alternate between the phrases so that neither fills every seat.
+  return offers.sort((a, b) => a.place - b.place || a.n - b.n);
+}`;
+
+const secret = () => {
+  const key = process.env.PRODUCK_API_KEY;
+  if (!key) throw new Error("PRODUCK_API_KEY is not set on the server.");
+  return key;
+};
+const signature = (t: Template, paid: boolean) => createHmac("sha256", secret()).update(`merit-ask-1:${paid}:${JSON.stringify(t)}`).digest("base64url");
+
+export async function findServices(job: FindJob, key?: string): Promise<Service[]> {
+  const phrases = job.purpose === "answer" ? searchesFor(job.column, job.from) : CONFIRM_SEARCHES;
+  const offers = await runOnProduck<Offer[]>("search", FIND.replace("PHRASES", () => JSON.stringify(phrases)), key);
+  const services = new Map<string, Service>();
+  for (const offer of offers) {
+    const service = services.get(offer.id) ?? { id: offer.id, name: offer.name, asks: [] };
+    services.set(offer.id, service);
+    for (const route of offer.routes) {
+      if (service.asks.length >= 2 || service.asks.some((a) => a.template.route_id === route.id)) continue;
+      const template = planFor({ id: route.id, method: route.method, params: route.fields }, job.column, job.inputs);
+      if (!template) continue;
+      const paid = route.auth !== "public";
+      service.asks.push({ service: offer.id, name: offer.name, paid, template, sig: signature(template, paid) });
+    }
+    service.passedOver = service.asks.length ? undefined : offer.routes.length ? "its form asks for something else" : "needs an account for this";
+  }
+  return [...services.values()];
+}
+
+export function isOurs(ask: Ask): boolean {
+  try {
+    const given = Buffer.from(String(ask.sig));
+    const ours = Buffer.from(signature(ask.template, ask.paid === true));
+    return given.length === ours.length && timingSafeEqual(given, ours);
+  } catch {
+    return false;
+  }
+}
+
+const CALL_LIMIT_MS = 9000;
+
+export async function askService(ask: Ask, input: string, key?: string): Promise<Reply> {
+  const { raw, ms } = await runOnProduck<{ raw: Raw; ms: number }>(
+    "execute",
+    `async () => {
+      const start = Date.now();
+      const slow = new Promise((done) => setTimeout(() => done({ error: "took too long" }), ${CALL_LIMIT_MS}));
+      const call = produck.call(${JSON.stringify(fillTemplate(ask.template, input))}).catch((e) => ({ error: String((e && e.message) || e).slice(0, 120) }));
+      return { raw: await Promise.race([call, slow]), ms: Date.now() - start };
+    }`,
+    key,
+  );
+  return understand(raw, ms);
+}

@@ -1,0 +1,110 @@
+{
+ "list": "companies-accepted",
+ "note": "Second try, after the first left cities blank. The user counted Surry Hills as right for Canva, since it is part of Sydney, and added a fourth known row because Tavily had no answer for Nintendo.",
+ "score": {
+  "right": 3,
+  "flaggedRight": 2,
+  "flaggedWrong": 1,
+  "blank": 2,
+  "wrong": 0
+ },
+ "cells": [
+  {
+   "row": "Zerodha",
+   "column": "Headquarters city",
+   "value": "Bangalore",
+   "want": [
+    "Bangalore",
+    "Bengaluru"
+   ],
+   "mark": "flaggedRight",
+   "by": "Tavily",
+   "checkedBy": null,
+   "why": "No second source backs this up."
+  },
+  {
+   "row": "Zerodha",
+   "column": "Country",
+   "value": "Pakistan",
+   "want": [
+    "India"
+   ],
+   "mark": "flaggedWrong",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": "Tavily",
+   "why": "Tavily wrote “Bangalore, Karnataka, India”, which doesn't say Pakistan."
+  },
+  {
+   "row": "Safaricom",
+   "column": "Headquarters city",
+   "value": "Nairobi",
+   "want": [
+    "Nairobi"
+   ],
+   "mark": "right",
+   "by": "Tavily",
+   "checkedBy": "Wikipedia",
+   "why": "Wikipedia says the same."
+  },
+  {
+   "row": "Safaricom",
+   "column": "Country",
+   "value": "Kenya",
+   "want": [
+    "Kenya"
+   ],
+   "mark": "right",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": "Tavily",
+   "why": "Tavily wrote “Nairobi, Nairobi, Kenya”."
+  },
+  {
+   "row": "Linear",
+   "column": "Headquarters city",
+   "value": "",
+   "want": [
+    "San Francisco"
+   ],
+   "mark": "blank",
+   "by": null,
+   "checkedBy": null,
+   "why": "Tavily had no answer."
+  },
+  {
+   "row": "Linear",
+   "column": "Country",
+   "value": "",
+   "want": [
+    "United States"
+   ],
+   "mark": "blank",
+   "by": null,
+   "checkedBy": null,
+   "why": "Needs Headquarters city first."
+  },
+  {
+   "row": "Freshworks",
+   "column": "Headquarters city",
+   "value": "San Mateo",
+   "want": [
+    "San Mateo"
+   ],
+   "mark": "flaggedRight",
+   "by": "Tavily",
+   "checkedBy": null,
+   "why": "No second source backs this up."
+  },
+  {
+   "row": "Freshworks",
+   "column": "Country",
+   "value": "United States",
+   "want": [
+    "United States"
+   ],
+   "mark": "right",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": "Tavily",
+   "why": "“San Mateo” alone gave Philippines. Asked again as “San Mateo, United States”, because Tavily wrote “San Mateo, California, United States”."
+  }
+ ]
+}

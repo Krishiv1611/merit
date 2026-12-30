@@ -1,23 +1,39 @@
-import type { Grade } from "./grade";
+import type { Reply } from "./reply";
+import type { Template } from "./plan";
+import type { Mark, Rule } from "./learn";
 
-export type Outcome = "tries_out" | "needs_account" | "not_for_this_job" | "bench" | "taken_out";
+/** One way to ask one service. The server signs it, so only routes it planned itself can be called. */
+export type Ask = { service: string; name: string; paid: boolean; template: Template; sig: string };
+export type Service = { id: string; name: string; asks: Ask[]; passedOver?: string };
+export type FindJob = { purpose: "answer" | "confirm"; column: string; from: string; inputs: string[] };
 
-export type Candidate = { id: string; name: string; category: string; routes: string[]; outcome: Outcome };
-
-export type Attempt = Grade & {
-  service: string;
-  name: string;
-  routeId: string;
-  request: Record<string, unknown>;
-  /** The service's own status, which can differ from Produck's outer 200. */
-  status: number | string;
-  ms: number;
-  tries: number;
+/** The two things the outside world does for us. The app, the agent endpoint and the tests each supply their own. */
+export type Ports = {
+  find(job: FindJob, signal?: AbortSignal): Promise<Service[]>;
+  ask(ask: Ask, input: string, signal?: AbortSignal): Promise<Reply>;
 };
 
-/** One line of the stream the screen reads. */
-export type RunEvent =
-  | { type: "search"; searches: string[]; candidates: Candidate[]; ms: number }
-  | { type: "attempt"; attempt: Attempt }
-  | { type: "done"; winner: string | null; backup: string | null; accountProblem: boolean; ms: number }
-  | { type: "error"; message: string };
+export type Trial = {
+  service: string;
+  name: string;
+  route: string;
+  verdict: "passed" | "wrong" | "unproven" | "unavailable";
+  why: string;
+  marks: Mark[];
+  /** Rows it got right without having learned from them. */
+  proven: number;
+  ms: number;
+};
+export type Passed = { ask: Ask; rules: Rule[]; proven: number; ms: number };
+export type ColumnResult = { searches: string[]; services: Service[]; trials: Trial[]; winner: Passed | null; backup: Passed | null; why: string };
+
+export type Source = { service: string; name: string; sent: Template; words: string; where: string; ms: number };
+export type Cell = {
+  value: string;
+  state: "confirmed" | "unconfirmed" | "blank";
+  why: string;
+  source: Source | null;
+  check: (Omit<Source, "where"> & { agrees: boolean; answer: string | null }) | null;
+};
+
+export type LogLine = { at: number; kind: "search" | "call"; what: string; service?: string; ok: boolean; note: string; ms: number; paid?: boolean };

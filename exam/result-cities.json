@@ -1,0 +1,157 @@
+{
+ "list": "cities",
+ "score": {
+  "right": 9,
+  "flaggedRight": 1,
+  "flaggedWrong": 2,
+  "blank": 0,
+  "wrong": 0
+ },
+ "cells": [
+  {
+   "row": "Nairobi",
+   "column": "Country",
+   "value": "Kenya",
+   "want": [
+    "Kenya"
+   ],
+   "mark": "right",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": "Wikipedia",
+   "why": "Wikipedia says the same."
+  },
+  {
+   "row": "Nairobi",
+   "column": "Time zone",
+   "value": "Africa/Nairobi",
+   "want": [
+    "Africa/Nairobi"
+   ],
+   "mark": "right",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": "Tavily",
+   "why": "Tavily says the same."
+  },
+  {
+   "row": "Quito",
+   "column": "Country",
+   "value": "Ecuador",
+   "want": [
+    "Ecuador"
+   ],
+   "mark": "right",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": "Wikipedia",
+   "why": "Wikipedia says the same."
+  },
+  {
+   "row": "Quito",
+   "column": "Time zone",
+   "value": "America/Guayaquil",
+   "want": [
+    "America/Guayaquil"
+   ],
+   "mark": "right",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": "Tavily",
+   "why": "Tavily says the same."
+  },
+  {
+   "row": "Tampere",
+   "column": "Country",
+   "value": "Finland",
+   "want": [
+    "Finland"
+   ],
+   "mark": "right",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": "Wikipedia",
+   "why": "Wikipedia says the same."
+  },
+  {
+   "row": "Tampere",
+   "column": "Time zone",
+   "value": "Europe/Helsinki",
+   "want": [
+    "Europe/Helsinki"
+   ],
+   "mark": "right",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": "Tavily",
+   "why": "Tavily says the same."
+  },
+  {
+   "row": "Hanoi",
+   "column": "Country",
+   "value": "Vietnam",
+   "want": [
+    "Vietnam"
+   ],
+   "mark": "right",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": "Wikipedia",
+   "why": "Wikipedia says the same."
+  },
+  {
+   "row": "Hanoi",
+   "column": "Time zone",
+   "value": "Asia/Bangkok",
+   "want": [
+    "Asia/Bangkok",
+    "Asia/Ho_Chi_Minh"
+   ],
+   "mark": "flaggedRight",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": null,
+   "why": "No second source backs this up."
+  },
+  {
+   "row": "Kochi",
+   "column": "Country",
+   "value": "Japan",
+   "want": [
+    "India"
+   ],
+   "mark": "flaggedWrong",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": null,
+   "why": "No second source backs this up."
+  },
+  {
+   "row": "Kochi",
+   "column": "Time zone",
+   "value": "Asia/Tokyo",
+   "want": [
+    "Asia/Kolkata"
+   ],
+   "mark": "flaggedWrong",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": "Tavily",
+   "why": "Comes from the same reply as Country, which is in doubt."
+  },
+  {
+   "row": "Perth",
+   "column": "Country",
+   "value": "Australia",
+   "want": [
+    "Australia"
+   ],
+   "mark": "right",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": "Wikipedia",
+   "why": "Wikipedia says the same."
+  },
+  {
+   "row": "Perth",
+   "column": "Time zone",
+   "value": "Australia/Perth",
+   "want": [
+    "Australia/Perth"
+   ],
+   "mark": "right",
+   "by": "Open-Meteo Geocoding",
+   "checkedBy": "Tavily",
+   "why": "Tavily says the same."
+  }
+ ]
+}
