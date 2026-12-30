@@ -27,6 +27,8 @@ claude mcp add --transport http merit https://merit-theta-six.vercel.app/mcp
 
 Two [workflows](workflows) for coding agents come with it: [replace a broken or paid lookup](workflows/replace-a-lookup.md), and [check that a repository is ready to submit](workflows/ready-to-submit.md).
 
+We tested the second one in 12 runs, six with it and six without. It saved no time (middle run 34.5 seconds with it, 32 without). Read by hand, it helped find 16 of 18 planted problems instead of 14. Our automatic grader failed all 12, partly because the test itself had faults. [Every run, and what was wrong with the test](https://merit-theta-six.vercel.app/proof), is published, with the [full answers](workflows/lift/results.json).
+
 ## How it works
 
 **The audition.** Merit asks Produck who could answer your question, reads what each route needs from its own description, and asks about the rows you know. Your answers teach it where a service keeps the answer, such as `results.0.timezone`, or "Headquarters" on a web page. Then every row is checked with a rule learned **only from the other rows**, so no row vouches for itself. One wrong answer and the service is out. Being down is never counted as wrong.

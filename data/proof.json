@@ -144,5 +144,176 @@
   "broken": 192,
   "confirmed": 264,
   "wrongConfirmed": 0
+ },
+ "lift": {
+  "file": "workflows/lift/results.json",
+  "model": "claude-sonnet-5-6",
+  "date": "2026-12-30",
+  "cold": {
+   "runs": 6,
+   "passed": 0,
+   "found": 15,
+   "foundByHand": 14,
+   "planted": 18,
+   "falseAlarms": 14,
+   "turns": 5,
+   "seconds": 32
+  },
+  "workflow": {
+   "runs": 6,
+   "passed": 0,
+   "found": 16,
+   "foundByHand": 16,
+   "planted": 18,
+   "falseAlarms": 12,
+   "turns": 5,
+   "seconds": 34.5
+  },
+  "runs": [
+   {
+    "arm": "cold",
+    "round": 1,
+    "repo": "alpha",
+    "pass": false,
+    "found": 4,
+    "foundByHand": 4,
+    "planted": 4,
+    "falseAlarms": 2,
+    "turns": 5,
+    "seconds": 22
+   },
+   {
+    "arm": "workflow",
+    "round": 1,
+    "repo": "alpha",
+    "pass": false,
+    "found": 4,
+    "foundByHand": 4,
+    "planted": 4,
+    "falseAlarms": 1,
+    "turns": 5,
+    "seconds": 23
+   },
+   {
+    "arm": "cold",
+    "round": 1,
+    "repo": "beta",
+    "pass": false,
+    "found": 3,
+    "foundByHand": 3,
+    "planted": 5,
+    "falseAlarms": 1,
+    "turns": 6,
+    "seconds": 37
+   },
+   {
+    "arm": "workflow",
+    "round": 1,
+    "repo": "beta",
+    "pass": false,
+    "found": 4,
+    "foundByHand": 4,
+    "planted": 5,
+    "falseAlarms": 1,
+    "turns": 4,
+    "seconds": 39
+   },
+   {
+    "arm": "cold",
+    "round": 1,
+    "repo": "gamma",
+    "pass": false,
+    "found": 0,
+    "foundByHand": 0,
+    "planted": 0,
+    "falseAlarms": 4,
+    "turns": 4,
+    "seconds": 44
+   },
+   {
+    "arm": "workflow",
+    "round": 1,
+    "repo": "gamma",
+    "pass": false,
+    "found": 0,
+    "foundByHand": 0,
+    "planted": 0,
+    "falseAlarms": 3,
+    "turns": 5,
+    "seconds": 48
+   },
+   {
+    "arm": "cold",
+    "round": 2,
+    "repo": "alpha",
+    "pass": false,
+    "found": 4,
+    "foundByHand": 4,
+    "planted": 4,
+    "falseAlarms": 2,
+    "turns": 5,
+    "seconds": 32
+   },
+   {
+    "arm": "workflow",
+    "round": 2,
+    "repo": "alpha",
+    "pass": false,
+    "found": 4,
+    "foundByHand": 4,
+    "planted": 4,
+    "falseAlarms": 2,
+    "turns": 5,
+    "seconds": 31
+   },
+   {
+    "arm": "cold",
+    "round": 2,
+    "repo": "beta",
+    "pass": false,
+    "found": 4,
+    "foundByHand": 3,
+    "planted": 5,
+    "falseAlarms": 2,
+    "turns": 4,
+    "seconds": 23
+   },
+   {
+    "arm": "workflow",
+    "round": 2,
+    "repo": "beta",
+    "pass": false,
+    "found": 4,
+    "foundByHand": 4,
+    "planted": 5,
+    "falseAlarms": 2,
+    "turns": 4,
+    "seconds": 28
+   },
+   {
+    "arm": "cold",
+    "round": 2,
+    "repo": "gamma",
+    "pass": false,
+    "found": 0,
+    "foundByHand": 0,
+    "planted": 0,
+    "falseAlarms": 3,
+    "turns": 5,
+    "seconds": 32
+   },
+   {
+    "arm": "workflow",
+    "round": 2,
+    "repo": "gamma",
+    "pass": false,
+    "found": 0,
+    "foundByHand": 0,
+    "planted": 0,
+    "falseAlarms": 3,
+    "turns": 5,
+    "seconds": 38
+   }
+  ]
  }
 }

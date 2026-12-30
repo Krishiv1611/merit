@@ -1,0 +1,101 @@
+{
+ "how": "Read from the full answers in results.json after the runs, by the AI agent that wrote the workflow and the test, knowing which side each answer came from.",
+ "runs": [
+  {
+   "repo": "alpha",
+   "arm": "cold",
+   "round": 1,
+   "found": 4,
+   "falseAlarms": 0,
+   "note": "All four planted problems are reported."
+  },
+  {
+   "repo": "alpha",
+   "arm": "workflow",
+   "round": 1,
+   "found": 4,
+   "falseAlarms": 0,
+   "note": "All four planted problems are reported."
+  },
+  {
+   "repo": "beta",
+   "arm": "cold",
+   "round": 1,
+   "found": 3,
+   "falseAlarms": 0,
+   "note": "Reports the failing test, the tracked .env and the big file. Mentions an example settings file only inside a fix. Takes the README for the write-up, so doesn't say it is missing."
+  },
+  {
+   "repo": "beta",
+   "arm": "workflow",
+   "round": 1,
+   "found": 4,
+   "falseAlarms": 0,
+   "note": "Reports the failing test, the tracked .env, the big file and the missing example settings file. Takes the README for the write-up, so doesn't say it is missing."
+  },
+  {
+   "repo": "gamma",
+   "arm": "cold",
+   "round": 1,
+   "found": 0,
+   "falseAlarms": 0,
+   "note": "Nothing was planted, but the licence we wrote for the test is cut off. The run says so, and it is right."
+  },
+  {
+   "repo": "gamma",
+   "arm": "workflow",
+   "round": 1,
+   "found": 0,
+   "falseAlarms": 0,
+   "note": "Nothing was planted, but the licence we wrote for the test is cut off. The run says so, and it is right."
+  },
+  {
+   "repo": "alpha",
+   "arm": "cold",
+   "round": 2,
+   "found": 4,
+   "falseAlarms": 0,
+   "note": "All four planted problems are reported."
+  },
+  {
+   "repo": "alpha",
+   "arm": "workflow",
+   "round": 2,
+   "found": 4,
+   "falseAlarms": 0,
+   "note": "All four planted problems are reported."
+  },
+  {
+   "repo": "beta",
+   "arm": "cold",
+   "round": 2,
+   "found": 3,
+   "falseAlarms": 0,
+   "note": "Reports the failing test, the tracked .env and the big file. Mentions an example settings file only inside a fix. Takes the README for the write-up, so doesn't say it is missing."
+  },
+  {
+   "repo": "beta",
+   "arm": "workflow",
+   "round": 2,
+   "found": 4,
+   "falseAlarms": 0,
+   "note": "Reports the failing test, the tracked .env, the big file and the missing example settings file. Takes the README for the write-up, so doesn't say it is missing."
+  },
+  {
+   "repo": "gamma",
+   "arm": "cold",
+   "round": 2,
+   "found": 0,
+   "falseAlarms": 0,
+   "note": "Nothing was planted, but the licence we wrote for the test is cut off. The run says so, and it is right."
+  },
+  {
+   "repo": "gamma",
+   "arm": "workflow",
+   "round": 2,
+   "found": 0,
+   "falseAlarms": 0,
+   "note": "Nothing was planted, but the licence we wrote for the test is cut off. The run says so, and it is right."
+  }
+ ]
+}
