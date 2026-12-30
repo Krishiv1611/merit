@@ -5,7 +5,7 @@
  */
 import { describeRule, examine, leaves, read, readFurther, type Exam, type Lesson } from "./learn";
 import { fillTemplate } from "./plan";
-import type { Reply } from "./reply";
+import { onTopic, type Reply } from "./reply";
 import { knownRows, KNOWN_NEEDED, type Table } from "./table";
 import type { Ask, Cell, ColumnResult, LogLine, Passed, Ports, Service, Source, Trial } from "./types";
 import { kindOf, matches, mentions, plain, tidy } from "./value";
@@ -107,6 +107,13 @@ export class Merit {
     return job;
   }
 
+  /** An answer to a question put in words counts only when something in the reply names the thing asked about. */
+  async #answer(ask: Ask, input: string): Promise<Reply> {
+    const reply = await this.#ask(ask, input);
+    if (!reply.ok || !ask.template.body || onTopic(reply.body, input)) return reply;
+    return { ok: true, body: {}, note: `found no page that mentions “${input}”`, ms: reply.ms };
+  }
+
   /** Finds services and examines them. `without` lists services that were taken out. */
   async examineColumn(table: Table, col: number, { without = [], onTrial }: { without?: string[]; onTrial?: (t: Trial) => void } = {}): Promise<ColumnResult> {
     const column = table.columns[col]!;
@@ -162,7 +169,7 @@ export class Merit {
       let exam: Exam | null = null;
       let down = "";
       for (const row of rows) {
-        const reply = await this.#ask(ask, row.input);
+        const reply = await this.#answer(ask, row.input);
         if (!reply.ok) {
           down = `${service.name} ${reply.why}.`;
           busy ||= !!reply.busy;
@@ -198,14 +205,14 @@ export class Merit {
     let answered: { by: Passed; value: string; source: Source } | null = null;
     for (const service of [result.winner, result.backup]) {
       if (!service) continue;
-      const reply = await this.#ask(service.ask, input);
+      const reply = await this.#answer(service.ask, input);
       const found = reply.ok ? read(service.rules, reply.body, input) : null;
       const value = found && tidy(found.value, kind);
       if (reply.ok && found && value) {
         answered = { by: service, value, source: { service: service.ask.service, name: service.ask.name, sent: fillTemplate(service.ask.template, input), words: found.context.slice(0, 300), where: describeRule(found.rule), ms: reply.ms } };
         break;
       }
-      notes.push(reply.ok ? `${service.ask.name} had no answer.` : `${service.ask.name} ${reply.why}.`);
+      notes.push(reply.ok ? `${service.ask.name} ${reply.note ?? "had no answer"}.` : `${service.ask.name} ${reply.why}.`);
     }
     if (!answered) {
       const further = await this.#further(column.name, table.columns[column.from]!.name, input, kind, result, row.subject);
@@ -221,7 +228,7 @@ export class Merit {
         return { value: answered.value, state: "confirmed", why: [...notes, `${checkedBy.name} wrote “${hint.full}”.`].join(" "), source: answered.source, check: { ...checkedBy, agrees: true, answer: answered.value } };
       }
       for (const fuller of hint.asks) {
-        const reply = await this.#ask(answered.by.ask, fuller);
+        const reply = await this.#answer(answered.by.ask, fuller);
         const found = reply.ok ? read(answered.by.rules, reply.body, fuller) : null;
         const value = found && tidy(found.value, kind);
         if (!reply.ok || !found || !value || !says(hint.full, value)) continue;
@@ -246,7 +253,7 @@ export class Merit {
   /** Last resort: an answer lower in the winner's reply, kept only if somebody else says the same. */
   async #further(column: string, from: string, input: string, kind: ReturnType<typeof kindOf>, result: ColumnResult, subject?: string): Promise<Cell | null> {
     const { winner } = result;
-    const reply = winner && (await this.#ask(winner.ask, input));
+    const reply = winner && (await this.#answer(winner.ask, input));
     const found = reply?.ok ? readFurther(winner!.rules, reply.body, input) : null;
     const value = found && tidy(found.value, kind);
     if (!winner || !reply?.ok || !found || !value) return null;
@@ -261,7 +268,7 @@ export class Merit {
     // Another service that passed the same exam is the best second opinion.
     const other = [result.winner, result.backup].find((p) => p && p.ask.service !== by.ask.service);
     if (other) {
-      const reply = await this.#ask(other.ask, input);
+      const reply = await this.#answer(other.ask, input);
       const found = reply.ok ? read(other.rules, reply.body, input) : null;
       if (reply.ok && found) {
         const answer = tidy(found.value, kindOf(value));

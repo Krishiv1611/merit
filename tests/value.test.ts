@@ -39,4 +39,8 @@ describe("kindOf and tidy", () => {
     expect(tidy("x".repeat(200), "text")).toBeNull();
     expect(hostOf("St. Louis")).toBeNull();
   });
+  it("does not take a shrug for an answer", () => {
+    for (const v of ["Unknown", "N/A", "Not specified", "not found", "None", "null", "-", "Unknown."]) expect(tidy(v, "text"), v).toBeNull();
+    expect(tidy("Noneville", "text")).toBe("Noneville");
+  });
 });

@@ -57,4 +57,18 @@ describe("examine", () => {
     // Both fields fit the first two rows. The simplest is fixed, then fails the third, even though the other would pass.
     expect(examine([row("1", "Red", two("Red", "Red")), row("2", "Blue", two("Blue", "Blue")), row("3", "Green", two("Pink", "Green"))]).verdict).toBe("wrong");
   });
+  const said = (answer: string) => ({ output: { content: { answer } } });
+  const lesson = (input: string, known: string, answer = known) => row(input, known, said(answer));
+  it("keeps answers in the form the user writes them", () => {
+    const short = examine([lesson("Spotify", "Stockholm"), lesson("Canva", "Sydney"), lesson("Nintendo", "Kyoto")]);
+    expect(read(short.rules, said("San Mateo, California"), "Freshworks")).toMatchObject({ value: "San Mateo", context: "San Mateo, California" });
+    const long = examine([lesson("A", "Bengaluru, India"), lesson("B", "Kyoto, Japan"), lesson("C", "Lyon, France")]);
+    expect(read(long.rules, said("Quito, Ecuador"), "D")?.value).toBe("Quito, Ecuador");
+    const number = examine([lesson("A", "93500", "93,500"), lesson("B", "12000", "12,000"), lesson("C", "4100", "4,100")]);
+    expect(read(number.rules, said("7,250"), "D")?.value).toBe("7,250");
+  });
+  it("counts a shrug as no answer, not as a wrong one", () => {
+    const exam = examine([lesson("Spotify", "Stockholm"), lesson("Canva", "Sydney"), lesson("Postman", "San Francisco"), lesson("Nintendo", "Kyoto", "Unknown")]);
+    expect(exam).toMatchObject({ verdict: "passed", why: "Had no answer for Nintendo." });
+  });
 });

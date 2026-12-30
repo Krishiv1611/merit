@@ -2,7 +2,7 @@
  * Works out where a service keeps its answer, from replies about things the
  * user already knows. Plain code: no AI, and no knowledge of any service.
  */
-import { kindOf, matches, plain, tidy } from "./value";
+import { isShrug, kindOf, matches, plain, tidy } from "./value";
 
 export type Rule = {
   /** Keys to follow into the reply. "{input}" stands for the thing that was looked up. */
@@ -69,6 +69,7 @@ export function readRule(rule: Rule, body: unknown, input: string): Found | null
   }
   if (at === null || at === undefined || typeof at === "object" || typeof at === "boolean") return null;
   const text = String(at).trim();
+  if (isShrug(text)) return null;
   if (!rule.label) return text ? { value: rule.first ? beforeComma(text) : text, context: text } : null;
   for (const line of text.split("\n")) {
     const m = LINE.exec(line);
@@ -81,7 +82,10 @@ export function readRule(rule: Rule, body: unknown, input: string): Found | null
 export function read(rules: Rule[], body: unknown, input: string): (Found & { rule: Rule }) | null {
   for (const rule of rules) {
     const found = readRule(rule, body, input);
-    if (found) return { ...found, rule };
+    if (!found) continue;
+    // Say "up to the comma" only where there was one.
+    const { first, ...whole } = rule;
+    return { ...found, rule: first && found.context.includes(",") ? rule : whole };
   }
   return null;
 }
@@ -140,10 +144,13 @@ function teach(a: Lesson, b: Lesson): Rule[] | null {
  */
 export function examine(lessons: Lesson[]): Exam {
   const differ = (a: Lesson, b: Lesson) => plain(a.known) !== plain(b.known);
+  const short = lessons.every((l) => [l.known, ...(l.also ?? [])].every((k) => kindOf(k) === "text" && !k.includes(",")));
   for (let j = 1; j < lessons.length; j++) {
     for (let i = 0; i < j; i++) {
-      const rules = differ(lessons[i]!, lessons[j]!) ? teach(lessons[i]!, lessons[j]!) : null;
-      if (!rules) continue;
+      const taught = differ(lessons[i]!, lessons[j]!) ? teach(lessons[i]!, lessons[j]!) : null;
+      if (!taught) continue;
+      // The user writes "Kyoto", never "Kyoto, Japan", so an answer with more after a comma is cut to match.
+      const rules = short ? taught.map((r): Rule => ({ ...r, first: true })) : taught;
       const marks = lessons.map((l) => mark(rules, l));
       const proven = marks.filter((m, n) => m.right && n !== i && n !== j).length;
       const wrong = marks.find((m) => !m.right && m.answer !== null);

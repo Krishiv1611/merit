@@ -41,6 +41,9 @@ export function matches(got: unknown, known: string): boolean {
   return text !== "" && text === plain(known);
 }
 
+/** What services write when they don't know. None of it is an answer. */
+export const isShrug = (v: string) => /^(unknown|n\/?a|none|null|undefined|unspecified|[-–—?.]+|not (known|found|available|specified|stated|applicable|provided|disclosed))\.?$/i.test(v.trim());
+
 /** The value as it goes in the table, or null when it isn't the same kind of thing as the user's own answers. */
 export function tidy(value: string, kind: Kind): string | null {
   if (kind === "website") return hostOf(value);
@@ -48,7 +51,7 @@ export function tidy(value: string, kind: Kind): string | null {
     const n = toNumber(value);
     return n === null ? null : String(Math.abs(n) >= 1 ? Math.round(n * 100) / 100 : n);
   }
-  return value.length <= 80 ? value : null;
+  return value.length <= 80 && !isShrug(value) ? value : null;
 }
 
 /** Whether a piece of text states the value, as whole words, so "Indian" does not count as "India". */

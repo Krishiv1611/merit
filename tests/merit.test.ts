@@ -118,6 +118,27 @@ describe("fillCell", () => {
   });
 });
 
+describe("a service that is asked in words", () => {
+  const asker = (posted: string[], world: World) => {
+    const made = setup(world);
+    const words = (id: string): Service => ({ ...service(id), asks: [{ ...service(id).asks[0]!, template: { route_id: `${id}:post:/search`, body: { query: "{input} Country" } } }] });
+    const ports: Ports = { find: async (job) => (job.purpose === "answer" ? ["asker"] : ["web"].filter((id) => id in world)).map((id) => (posted.includes(id) ? words(id) : service(id))), ask: async (ask, input) => understand(world[ask.service]!(input, 1), 5) };
+    return { ...made, merit: new Merit({ ports, retryWaitMs: 0 }) };
+  };
+  const written = (answer: string, title: string) => ok({ output: { content: { answer } }, results: [{ title }] });
+  it("gets no credit for an answer when none of its pages name the thing", async () => {
+    const { merit } = asker(["asker"], { asker: (c) => (c === "Zyqvorn Labs" ? written("Pune, India", "zyvor") : written(COUNTRY[c]!, `${c} facts`)) });
+    const result = await merit.examineColumn(table, 1);
+    expect(await merit.fillCell(table, 1, "Zyqvorn Labs", result)).toMatchObject({ value: "", state: "blank", why: "asker found no page that mentions “Zyqvorn Labs”." });
+  });
+  it("can still be backed up by a search that was also told whose row it is", async () => {
+    const world: World = { asker: (c) => written(COUNTRY[c]!, `${c} facts`), web: () => ok({ results: [{ content: "Nairobi is in Kenya." }] }) };
+    const { merit } = asker(["asker", "web"], world);
+    const result = await merit.examineColumn(table, 1);
+    expect(await merit.fillCell(table, 1, "Nairobi", result, { subject: "Safaricom" })).toMatchObject({ value: "Kenya", state: "confirmed" });
+  });
+});
+
 describe("an answer further down than usual", () => {
   const cards = (c: string) => (c === "Nairobi" || c === "Quito" ? ok({ results: [{ content: "News" }, { content: `Country: ${c === "Nairobi" ? "Kenya" : "Peru"}` }] }) : ok({ results: [{ content: `Country: ${COUNTRY[c]}` }] }));
   it("counts only when a second source says the same", async () => {
