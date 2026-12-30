@@ -62,8 +62,8 @@ export async function findServices(job: FindJob, key?: string): Promise<Service[
     const service: Service = services.get(offer.id) ?? { id: offer.id, name: offer.name, asks: [] };
     if (offer.n === 0 && job.purpose === "answer") service.fits = true;
     services.set(offer.id, service);
-    // A whole page holds more than its summary, so it is asked first.
-    const whole = (id: string) => Number(/\bhtml\b/.test(id));
+    // A whole page holds more than its summary, so it is asked first for answers.
+    const whole = (id: string) => Number(job.purpose === "answer" && /\bhtml\b/.test(id));
     for (const route of offer.routes.toSorted((a, b) => whole(b.id) - whole(a.id))) {
       if (service.asks.length >= 3 || service.asks.some((a) => a.template.route_id === route.id)) continue;
       const template = planFor({ id: route.id, method: route.method, params: route.fields }, job.column, job.inputs, job.purpose === "answer");

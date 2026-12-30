@@ -59,6 +59,7 @@ export function CellPanel({ sheet, state, r, c, onColumn, onClose }: CellProps) 
       <h2>{cell.value || "Not found"}</h2>
       <p className="state" data-state={cell.state}>{SAID[cell.state]}</p>
       <p>{cell.why}</p>
+      {cell.rejected && <p className="hint">So {cell.rejected} is not shown as the answer.</p>}
       {cell.source && (
         <section>
           <h3>{cell.source.name} said</h3>
@@ -152,13 +153,13 @@ export function ColumnPanel({ sheet, state, c }: { sheet: Sheet; state: SheetSta
   );
 }
 
-export function LogPanel({ log }: { log: LogLine[] }) {
-  const paid = log.filter((l) => l.kind === "call" && l.paid).length;
+export function LogPanel({ log, hasKey, onKey }: { log: LogLine[]; hasKey: boolean; onKey: () => void }) {
   return (
     <>
       <p className="over">Activity</p>
       <h2>{log.length ? `${log.filter((l) => l.kind === "call").length} calls, ${log.filter((l) => l.kind === "search").length} searches` : "Nothing yet"}</h2>
-      <p>{log.length ? `${paid} went to services on Produck's shared accounts, which use credits.` : "Every search and call Merit makes through Produck appears here as it happens."}</p>
+      <p>{log.length ? "Every search and call went through Produck, newest first." : "Every search and call Merit makes through Produck appears here as it happens."} {hasKey ? "Your own key is on, so paid services may be asked too." : "Only free services are asked."}</p>
+      <button className="link" onClick={onKey}>{hasKey ? "Change or remove your key" : "Use your own Produck key, to include paid services"}</button>
       <ol className="log">
         {log.toReversed().map((l, i) => (
           <li key={log.length - i} data-ok={l.ok}>
@@ -177,7 +178,7 @@ export function KeyPanel({ has, onKey }: { has: boolean; onKey: (key: string) =>
     <>
       <p className="over">Produck key</p>
       <h2>Run on your own key</h2>
-      <p>Merit&rsquo;s shared runs are limited. With your own free key there is no limit from us. It stays in this tab, is sent only with your requests, and is gone when you close it.</p>
+      <p>With your own key there is no limit from us, and services that cost credits may be asked too. Produck can hold 25 of your credits for a day when a paid call fails. It stays in this tab, is sent only with your requests, and is gone when you close it.</p>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); if (key.trim()) onKey(key.trim()); }}>
         <input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Paste your Produck key" aria-label="Produck key" autoComplete="off" />
         <button className="primary" disabled={key.trim().length < 10}>Use this key</button>
@@ -197,11 +198,11 @@ export function TakePanel({ onNote }: { onNote: (note: string) => void }) {
   };
   return (
     <>
-      <p className="over">Use in Claude</p>
-      <h2>Take it with you</h2>
+      <p className="over">Use in your agent</p>
+      <h2>Let your agent hold the audition</h2>
       <section>
-        <h3>Any list, from any agent</h3>
-        <p>Give Claude the whole of Merit. It sends rows you know, and gets the rest back with sources.</p>
+        <h3>Two tools, no account</h3>
+        <p><b>audition</b> takes a question and three answers you know. It returns the service that got them right, with a call that works. <b>fill_list</b> fills the blanks in a list.</p>
         <pre tabIndex={0}>{install}</pre>
         <button className="secondary" onClick={() => void copy(install, "Copied. Run it in your terminal.")}>Copy the command</button>
       </section>

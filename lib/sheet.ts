@@ -172,11 +172,11 @@ export class Sheet {
   }
 
   /** Asks the winner about something it hasn't seen. Nothing is searched for again, and the list stays as it is. */
-  async tryOne(c: number, input: string): Promise<Cell> {
+  async tryOne(c: number, input: string, first?: (cell: Cell) => void): Promise<Cell> {
     const { table, results } = this.state;
     const result = results[c];
     if (!result?.winner || !input.trim()) return { value: "", state: "blank", why: result?.why || "No service passed for this column.", source: null, check: null };
-    return this.#merit.fillCell(table, c, input.trim(), result);
+    return this.#merit.fillCell(table, c, input.trim(), result, first && { first });
   }
 
   /** Empties what Merit filled in a column and in every column fed by it. The user's own answers stay. */
@@ -261,7 +261,7 @@ export class Sheet {
               const result = await results.get(c)!;
               const input = table.rows[r]![from]!.trim() || upstream?.value || this.state.cells[r]![from]?.value || "";
               const source = from && !table.rows[r]![from]!.trim() ? (upstream ?? this.state.cells[r]![from]) : null;
-              const cell = result.winner ? await this.#merit.fillCell(table, c, input, result, source ? { origin: source.source, parent: { state: source.state, name: table.columns[from]!.name } } : {}) : { value: "", state: "blank" as const, why: result.why, source: null, check: null };
+              const cell = result.winner ? await this.#merit.fillCell(table, c, input, result, { first: (early) => place(r, c, early), ...(source && { origin: source.source, parent: { state: source.state, name: table.columns[from]!.name } }) }) : { value: "", state: "blank" as const, why: result.why, source: null, check: null };
               place(r, c, cell);
               return cell;
             })();

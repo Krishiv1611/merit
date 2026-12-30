@@ -4,7 +4,8 @@ import { fetchSuggestions, serverPorts } from "@/lib/client";
 import { Sheet, at, type Opening } from "@/lib/sheet";
 import { KNOWN_NEEDED, knownRows, toCsv, toTsv } from "@/lib/table";
 import { STARTS } from "@/data/starts";
-import { ExamStrip } from "./ExamStrip";
+import { board } from "@/lib/board";
+import { Board } from "./Board";
 import { Grid } from "./Grid";
 import { NewList } from "./NewList";
 import { CellPanel, ColumnPanel, KeyPanel, LogPanel, Panel, TakePanel } from "./Panels";
@@ -21,7 +22,9 @@ export function App({ opening }: { opening: Opening }) {
   const [note, setNote] = useState("");
   const [thinking, setThinking] = useState(false);
   /** The ready list on screen. Null once the user makes a list of their own, which a ready one must not replace. */
-  const [ready, setReady] = useState<{ note: string } | null>({ note: "" });
+  const [ready, setReady] = useState<{ note: string } | null>({ note: "Zyqvorn Labs is made up. The right answer for it is no answer." });
+  /** The question the board shows. At first, one where a service got a known answer wrong. */
+  const [asked, setAsked] = useState(() => Math.max(1, opening.table.columns.findIndex((_, c) => c > 0 && board(sheet.state, c).out.length > 0)));
 
   useEffect(() => {
     if (!note) return;
@@ -30,6 +33,7 @@ export function App({ opening }: { opening: Opening }) {
   }, [note]);
 
   const { table } = state;
+  const shown = Math.min(asked, table.columns.length - 1);
   const things = table.rows.filter((row) => row[0]?.trim());
   const blanks = things.length > 0 && table.rows.some((row, r) => row[0]?.trim() && row.some((_, c) => c > 0 && !sheet.value(r, c)));
   const untried = table.rows.some((row, r) => row[0]?.trim() && row.some((v, c) => c > 0 && !v.trim() && !state.cells[r]?.[c]));
@@ -68,6 +72,7 @@ export function App({ opening }: { opening: Opening }) {
   const tryOne = (start: (typeof STARTS)[number]) => {
     setOpen(null);
     setReady(start);
+    setAsked(1);
     sheet.load(start.table);
     void sheet.run();
   };
@@ -78,20 +83,22 @@ export function App({ opening }: { opening: Opening }) {
         <span className="brand">Merit</span>
         <nav aria-label="List">
           <button onClick={() => setMaking(true)}>New list</button>
-          <button onClick={() => void copy()}>Copy</button>
           <button onClick={download}>Download</button>
-          <button onClick={() => setOpen({ kind: "take" })}>Use in Claude</button>
+          <button onClick={() => setOpen({ kind: "take" })}>Use in your agent</button>
           <button onClick={() => setOpen({ kind: "log" })}>Activity</button>
-          <button onClick={() => setOpen({ kind: "key" })}>{hasKey ? "Your key is on" : "Use your key"}</button>
         </nav>
       </header>
 
       <main>
         <div className="intro">
-          <h1>Show it three. It fills in the rest.</h1>
-          <p>
-            Merit searches <b>Produck</b> for services, tests them on the rows you know (<b className="yours">blue</b>), and lets only the ones that get them right fill in the rest.
-          </p>
+          <h1>Which API can your agent trust?</h1>
+          <p>Show it three answers you know. Merit finds services on Produck, tests them on your answers, and gives you the one that gets them right.</p>
+          <div className="questions">
+            {STARTS.map((start) => (
+              <button key={start.ask} className="secondary" onClick={() => tryOne(start)} disabled={state.running}>{start.ask}</button>
+            ))}
+            <button className="link" onClick={() => setMaking(true)}>Ask your own</button>
+          </div>
         </div>
 
         {state.error && (
@@ -102,7 +109,9 @@ export function App({ opening }: { opening: Opening }) {
           </div>
         )}
 
-        <ExamStrip state={state} onOpen={setOpen} />
+        <Board sheet={sheet} state={state} c={shown} onColumn={setAsked} onDetails={() => setOpen({ kind: "column", c: shown })} onNote={setNote} />
+
+        <h2 className="then">Now it fills in the rest</h2>
         <Grid sheet={sheet} state={state} open={open} onOpen={setOpen} />
 
         <div className="foot">
@@ -115,19 +124,11 @@ export function App({ opening }: { opening: Opening }) {
             {!state.running && short.length > 0 && things.length >= KNOWN_NEEDED && !pending && (
               <button className="secondary" onClick={() => void suggest()} disabled={thinking}>{thinking ? "Thinking…" : "Suggest answers to check"}</button>
             )}
+            <button className="link" onClick={() => void copy()}>Copy the list</button>
             {pending > 0 && <span className="hint">{pending} {pending === 1 ? "suggestion" : "suggestions"} to check. Keep the ones that are right.</span>}
           </div>
-          {state.recordedAt && !state.log.length && <p className="hint">This list was filled in by live services on <When iso={state.recordedAt} />. Add a company to see it work now.</p>}
-          {ready && (
-            <div className="starts">
-              <span className="hint">{ready.note || "Or watch a whole list being filled in:"}</span>
-              <div className="actions">
-                {STARTS.map((s) => (
-                  <button key={s.name} className="secondary" onClick={() => tryOne(s)} disabled={state.running}>Try {s.name}</button>
-                ))}
-              </div>
-            </div>
-          )}
+          {ready?.note && <p className="hint">{ready.note}</p>}
+          {state.recordedAt && !state.log.length && <p className="hint">This list was filled in by live services on <When iso={state.recordedAt} />, without spending anything. Everything on this page is free to try.</p>}
         </div>
       </main>
 
@@ -135,12 +136,12 @@ export function App({ opening }: { opening: Opening }) {
         <Panel onClose={() => setOpen(null)} label={open.kind}>
           {open.kind === "cell" && <CellPanel sheet={sheet} state={state} r={open.r} c={open.c} onColumn={() => setOpen({ kind: "column", c: open.c })} onClose={() => setOpen(null)} />}
           {open.kind === "column" && <ColumnPanel sheet={sheet} state={state} c={open.c} />}
-          {open.kind === "log" && <LogPanel log={state.log} />}
+          {open.kind === "log" && <LogPanel log={state.log} hasKey={hasKey} onKey={() => setOpen({ kind: "key" })} />}
           {open.kind === "take" && <TakePanel onNote={setNote} />}
           {open.kind === "key" && <KeyPanel has={hasKey} onKey={(key) => { ownKey.current = key; setHasKey(!!key); sheet.usePaid(!!key); sheet.dismiss(); setOpen(null); setNote(key ? "Your key is on. It stays in this tab." : "Your key was removed."); }} />}
         </Panel>
       )}
-      {making && <NewList onClose={() => setMaking(false)} onMake={(t) => { sheet.load(t); setReady(null); setMaking(false); setOpen(null); }} />}
+      {making && <NewList onClose={() => setMaking(false)} onMake={(t) => { sheet.load(t); setReady(null); setAsked(1); setMaking(false); setOpen(null); }} />}
       <div className="toast" role="status" data-on={note ? "" : undefined}>{note}</div>
     </div>
   );

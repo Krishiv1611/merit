@@ -82,6 +82,9 @@ it("knows who was found for the question itself, and reads whole pages first", a
   const found = await findServices({ purpose: "answer", column: "Name", from: "Company", inputs: ["Shopify"] });
   expect(found.map((s) => [s.id, !!s.fits])).toEqual(expect.arrayContaining([["exact", true], ["wide", false]]));
   expect(found.find((s) => s.id === "wide")!.asks.map((a) => a.template.route_id)).toEqual(["wide:get:/html/{title}", "wide:get:/summary/{title}"]);
+  // Someone who only has to agree or disagree is asked for the short version.
+  const check = await findServices({ purpose: "confirm", column: "Name", from: "Company", inputs: ["Shopify"] });
+  expect(check[0]!.asks[0]!.template.route_id).toMatch(/summary/);
 });
 
 describe("free pages", () => {

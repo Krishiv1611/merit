@@ -50,20 +50,32 @@ h1 { font-size: clamp(2.125rem, 4.6vw, 3rem); line-height: 1.08; }
 .yours { color: var(--blue); font-weight: 600; }
 
 /* The list */
-.exam { margin-bottom: 1.5rem; }
-.exam ul { list-style: none; padding: 0; margin-top: .25rem; }
-.exam li + li { border-top: 1px solid var(--line); }
-.exam li button { display: grid; grid-template-columns: 11rem 1fr; align-items: center; gap: .25rem 1rem; width: 100%; min-height: 2.75rem; padding: .375rem 0; text-align: left; }
-.exam li button:hover .what { color: var(--blue); }
-.what { font-size: .9375rem; font-weight: 500; }
-.chips { display: flex; flex-wrap: wrap; gap: .375rem; }
-.chip { padding: .125rem .625rem; border-radius: 1rem; box-shadow: inset 0 0 0 1px var(--line); font-size: .875rem; color: var(--soft); white-space: nowrap; animation: settle .32s var(--ease) both; }
-.chip b { font-weight: 500; }
-.chip[data-job="winner"] { background: var(--button); box-shadow: none; color: #fff; }
-.chip[data-job="backup"], .chip[data-job="passed"] { box-shadow: inset 0 0 0 1px var(--button); color: var(--blue); }
-.chip[data-job="wrong"] b { text-decoration: line-through; }
-.chip[data-job="busy"] { box-shadow: none; padding-left: 0; }
-.starts { display: grid; gap: .625rem; margin-top: .75rem; }
+.questions { display: flex; flex-wrap: wrap; align-items: center; gap: .625rem; margin-top: 1.5rem; }
+.questions .link { padding: 0 .75rem; min-height: 2.75rem; }
+.board { margin-bottom: 3rem; }
+.board h2, .then { font-size: 1.5rem; line-height: 1.2; margin-bottom: 1rem; }
+.board .segments { width: fit-content; max-width: 100%; overflow-x: auto; scrollbar-width: none; margin-bottom: 1.25rem; }
+.board .segments button { flex: 0 0 auto; padding: 0 1rem; white-space: nowrap; }
+.won { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2rem; align-items: start; }
+.winner { padding: 1.5rem; border-radius: 1.375rem; background: var(--raised); }
+.winner.idle { min-height: 6rem; display: grid; align-content: center; }
+.who { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 600; letter-spacing: -.022em; line-height: 1.15; }
+.score { margin-top: .25rem; color: var(--soft); }
+.score b { color: var(--green); font-weight: 600; }
+.try { margin: 1.25rem 0 1rem; }
+.try form { display: flex; gap: .5rem; }
+.try input { flex: 1; min-width: 0; min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--line); border-radius: 1.375rem; background: var(--sheet); }
+.answer { min-height: 3rem; margin-top: .75rem; padding: 0 .25rem; }
+.answer b { display: block; font-size: 1.25rem; font-weight: 600; }
+.answer span { font-size: .9375rem; color: var(--soft); }
+.answer[data-state="doubted"] span { color: var(--amber); }
+.winner .secondary { background: var(--sheet); }
+.quiet { color: var(--soft); font-size: .9375rem; }
+.others { padding-top: 1.5rem; }
+.wrong { font-size: 1.1875rem; line-height: 1.42; text-wrap: pretty; }
+.wrong s { color: var(--red); text-decoration-thickness: .1em; }
+.group th { height: 2.25rem; padding: 0 1rem; font-size: .8125rem; font-weight: 500; color: var(--soft); background: var(--raised); }
+tr.group th:first-child { min-width: 0; max-width: none; }
 
 .sheet { border-radius: 1.125rem; background: var(--sheet); box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
 .scroll { position: relative; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
@@ -175,8 +187,8 @@ summary { min-height: 2.75rem; display: flex; align-items: center; color: var(--
 
 @media (min-width: 70rem) {
   .panel { top: 4.25rem; }
-  .exam, .sheet, .foot { transition: margin-right .35s var(--ease); }
-  .app[data-panel] :is(.exam, .sheet, .foot) { margin-right: max(0rem, calc(var(--panel) + 1.75rem - (100vw - 74rem) / 2 - 1.5rem)); }
+  .board, .sheet, .foot { transition: margin-right .35s var(--ease); }
+  .app[data-panel] :is(.board, .sheet, .foot) { margin-right: max(0rem, calc(var(--panel) + 1.75rem - (100vw - 74rem) / 2 - 1.5rem)); }
   .app[data-panel] :is(th, td):not(:first-child, .end) { min-width: 9.5rem; }
   .app[data-panel] .status { overflow: hidden; text-overflow: ellipsis; max-width: 9.5rem; }
 }
@@ -185,7 +197,9 @@ summary { min-height: 2.75rem; display: flex; align-items: center; color: var(--
   main { padding: 1.75rem 1rem 5rem; }
   .intro { margin-bottom: 1.75rem; }
   .intro p { font-size: 1.0625rem; }
-  .exam li button { grid-template-columns: 1fr; padding: .625rem 0; }
+  .won { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .winner { padding: 1.25rem; }
+  .questions .secondary { width: 100%; }
   th:first-child, td:first-child { position: sticky; left: 0; z-index: 1; min-width: 8.25rem; max-width: 8.25rem; background: var(--sheet); box-shadow: 1px 0 0 var(--line); }
   td:first-child .typed { font-size: 1rem; padding-right: .25rem; }
   .remove { opacity: .6; }

@@ -5,8 +5,8 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--inter" });
 
 export const metadata: Metadata = {
-  title: "Merit",
-  description: "Show Merit three rows you know. It finds the services that get them right, fills in the rest, and flags what it can't back up.",
+  title: "Merit: which API can your agent trust?",
+  description: "Show Merit three answers you know. It finds services on Produck, tests them on your answers, and gives you the one that gets them right, ready to call.",
 };
 export const viewport: Viewport = {
   width: "device-width",

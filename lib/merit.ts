@@ -26,7 +26,7 @@ const RETRY_WAIT_MS = 1200;
 const BUSY_WAITS_MS = [1500, 4000, 8000];
 /** A free service may ask us to wait this many times. One that asks for longer than this is left out. */
 const WAITS = 3;
-const LONGEST_WAIT_S = 40;
+const LONGEST_WAIT_S = 60;
 const REFUSED = "Produck is refusing its paid services right now. It is busy, or this account's credits are used up or on hold. Free services still work. Try again in a few minutes, or use your own key.";
 
 export const searchesFor = (column: string, from: string) => [`${column} of a ${from}`, "look up an encyclopedia article", "search the web"];
@@ -240,7 +240,8 @@ export class Merit {
       let exam: Exam | null = null;
       let down = "";
       for (const row of rows) {
-        const { reply } = await this.#lookUp(ask, row.input, kind, ({ body }) => [row.known, ...row.also].some((k) => says(body, k)), patient);
+        // Only when there is no page under the plain name. A page that merely lacks the answer is what the exam is about.
+        const { reply } = await this.#lookUp(ask, row.input, kind, ({ note }) => !note, patient);
         if (!reply.ok) {
           down = `${service.name} ${reply.why}.`;
           busy ||= !!reply.busy;
@@ -263,12 +264,14 @@ export class Merit {
       // A route that couldn't be asked might have been the right one, so the service isn't called wrong.
       const rank = { passed: 3, unproven: 2, unavailable: 1, wrong: 0 };
       if (!best || rank[trial.verdict] > rank[best.verdict]) best = trial;
+      // The whole page didn't have it, so its summary won't either. Page services tire quickly.
+      if (isPage(ask.template) && trial.verdict === "wrong" && lessons.some((l) => leaves(l.body).next().value)) break;
     }
     return { trial: best!, pass: null, busy, held };
   }
 
   /** Fills one blank from the winner, or the backup if the winner can't, then lets a second source answer too. */
-  async fillCell(table: Table, col: number, input: string, result: ColumnResult, row: { origin?: Source | null; parent?: Parent } = {}): Promise<Cell> {
+  async fillCell(table: Table, col: number, input: string, result: ColumnResult, row: { origin?: Source | null; parent?: Parent; /** Gets the answer as soon as it is there, before anyone is asked for a second opinion. */ first?: (cell: Cell) => void } = {}): Promise<Cell> {
     const cell = await this.#fill(table, col, input, result, row);
     // A country looked up from a city is only as sure as the city.
     const { parent } = row;
@@ -277,7 +280,7 @@ export class Merit {
     return cell.state === "confirmed" ? { ...cell, state: "single", why: `${cell.why} Only as sure as ${parent.name}, which has one source.` } : cell;
   }
 
-  async #fill(table: Table, col: number, input: string, result: ColumnResult, row: { origin?: Source | null }): Promise<Cell> {
+  async #fill(table: Table, col: number, input: string, result: ColumnResult, row: { origin?: Source | null; first?: (cell: Cell) => void }): Promise<Cell> {
     const column = table.columns[col]!;
     const kind = kindOf(table.rows[knownRows(table, col)[0]!]![col]!);
     const blank = (why: string): Cell => ({ value: "", state: "blank", why, source: null, check: null });
@@ -299,6 +302,7 @@ export class Merit {
     // "San Mateo, California, United States". It is about this very row.
     const hint = wider(row.origin, input);
     if (!hint) {
+      row.first?.({ value: got.value, state: "single", why: "Asking a second source…", source: got.source, check: null });
       const check = await this.#confirm(table, col, input, got, by, result);
       return { value: got.value, state: stateOf(check), why: [...notes, verdict(check, input)].join(" "), source: got.source, check };
     }

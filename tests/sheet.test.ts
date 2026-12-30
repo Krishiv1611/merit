@@ -150,6 +150,17 @@ describe("Sheet", () => {
       vi.useRealTimers();
     }
   });
+  it("puts an answer in its cell before the second opinion is in", async () => {
+    let open = () => {};
+    const gate = new Promise<void>((done) => (open = done));
+    const s = start({ ask: async (ask, input) => { if (ask.service === "wiki" && input === "D") await gate; return understand(ask.service === "wiki" && input === "D" ? ok({ description: "Company in Nairobi" }) : world[ask.service]!(input), 1); } });
+    const done = s.run();
+    await expect.poll(() => s.state.cells[3]![1]).toMatchObject({ value: "Nairobi", state: "single" });
+    expect(s.state.waiting.has("3:1")).toBe(false);
+    open();
+    await done;
+    expect(s.state.cells[3]![1]).toMatchObject({ value: "Nairobi", state: "confirmed" });
+  });
   it("tries the winner on something new without searching again or adding a row", async () => {
     let finds = 0;
     const asked: string[] = [];

@@ -250,13 +250,32 @@ describe("a service that reads pages", () => {
       vi.useRealTimers();
     }
   });
+  it("doesn't tire a page service with questions it already failed", async () => {
+    const asked: string[] = [];
+    const two: Service = { ...pages, asks: [pages.asks[0]!, { ...pages.asks[0]!, template: { route_id: "pages:get:/short/{title}", path_params: { title: "{input_}" } } }] };
+    const merit = new Merit({ ports: { find: async (job) => (job.purpose === "answer" ? [two] : []), ask: async (ask, input) => { asked.push(`${ask.template.route_id} ${input}`); return understand(ok({ facts: { Kind: "Firm" } }), 1); } } });
+    expect((await merit.examineColumn(firms, 1)).winner).toBeNull();
+    expect(asked).toEqual(["pages:get:/{title} Spotify", "pages:get:/{title} Canva"]);
+  });
+  it("shows an answer before the second opinion is in", async () => {
+    let open = () => {};
+    const gate = new Promise<void>((done) => (open = done));
+    let slow = false;
+    const merit = new Merit({ ports: { find: async (job) => [service(job.purpose === "answer" ? "geo" : "wiki")], ask: async (ask, input) => { if (slow && ask.service === "wiki") await gate; return understand(ask.service === "geo" ? good(input) : wiki(input), 1); } } });
+    const result = await merit.examineColumn(table, 1);
+    slow = true;
+    const early: Cell[] = [];
+    const job = merit.fillCell(table, 1, "Nairobi", result, { first: (cell) => { early.push(cell); open(); } });
+    expect(await job).toMatchObject({ value: "Kenya", state: "confirmed" });
+    expect(early).toMatchObject([{ value: "Kenya", state: "single", why: "Asking a second source…" }]);
+  });
   it("takes a page of meanings for no answer", async () => {
     const merit = on(async (_, input) => understand(input.startsWith("Apple") ? ok({ type: "disambiguation", facts: { Headquarters: "Apple" } }) : read(input), 1));
     expect(await merit.fillCell(firms, 1, "Apple", await merit.examineColumn(firms, 1))).toMatchObject({ value: "", state: "blank", why: "Pages lists several things called “Apple”." });
   });
   it("says a service was busy, not wrong, when one of its routes couldn't be asked", async () => {
     const two: Service = { ...pages, asks: [pages.asks[0]!, { ...pages.asks[0]!, template: { route_id: "pages:get:/full/{title}", path_params: { title: "{input_}" } } }] };
-    const merit = new Merit({ retryWaitMs: 0, ports: { find: async (job) => (job.purpose === "answer" ? [two] : []), ask: async (ask) => understand(ask.template.route_id.includes("full") ? { status: 500 } : ok({ title: "x" }), 1) } });
+    const merit = new Merit({ retryWaitMs: 0, ports: { find: async (job) => (job.purpose === "answer" ? [two] : []), ask: async (ask) => understand(ask.template.route_id.includes("full") ? { status: 500 } : ok({}), 1) } });
     expect((await merit.examineColumn(firms, 1)).trials[0]).toMatchObject({ verdict: "unavailable", why: "Pages answered 500." });
   });
   it("prefers a service found for the question itself over a general one", async () => {

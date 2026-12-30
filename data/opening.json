@@ -1,5 +1,5 @@
 {
- "recordedAt": "2026-12-30T21:02:14.008Z",
+ "recordedAt": "2026-12-30T21:13:50.804Z",
  "table": {
   "columns": [
    {
@@ -77,6 +77,7 @@
      "id": "firecrawl",
      "name": "Firecrawl",
      "asks": [],
+     "fits": true,
      "passedOver": "needs an account for this"
     },
     {
@@ -88,7 +89,7 @@
        "name": "Wikipedia",
        "paid": false,
        "template": {
-        "route_id": "wikipedia:get:/page/summary/{title}",
+        "route_id": "wikipedia:get:/page/html/{title}",
         "path_params": {
          "title": "{input_}"
         }
@@ -100,7 +101,7 @@
        "name": "Wikipedia",
        "paid": false,
        "template": {
-        "route_id": "wikipedia:get:/page/html/{title}",
+        "route_id": "wikipedia:get:/page/summary/{title}",
         "path_params": {
          "title": "{input_}"
         }
@@ -110,15 +111,16 @@
      ]
     },
     {
-     "id": "tavily",
-     "name": "Tavily",
+     "id": "spotify",
+     "name": "Spotify Web API",
      "asks": [],
-     "passedOver": "costs credits"
+     "passedOver": "needs an account for this"
     },
     {
      "id": "companyenrich",
      "name": "CompanyEnrich",
      "asks": [],
+     "fits": true,
      "passedOver": "costs credits"
     },
     {
@@ -140,34 +142,30 @@
      ]
     },
     {
-     "id": "spotify",
-     "name": "Spotify Web API",
+     "id": "tavily",
+     "name": "Tavily",
      "asks": [],
-     "passedOver": "needs an account for this"
+     "passedOver": "costs credits"
     },
     {
      "id": "apollo",
      "name": "Apollo",
      "asks": [],
+     "fits": true,
      "passedOver": "needs an account for this"
-    },
-    {
-     "id": "finnhub",
-     "name": "Finnhub",
-     "asks": [],
-     "passedOver": "needs an account for this"
-    },
-    {
-     "id": "coingecko",
-     "name": "CoinGecko",
-     "asks": [],
-     "passedOver": "its form asks for something else"
     },
     {
      "id": "exa",
      "name": "Exa",
      "asks": [],
      "passedOver": "costs credits"
+    },
+    {
+     "id": "finnhub",
+     "name": "Finnhub",
+     "asks": [],
+     "fits": true,
+     "passedOver": "its form asks for something else"
     },
     {
      "id": "gleif",
@@ -185,7 +183,20 @@
        },
        "sig": ""
       }
-     ]
+     ],
+     "fits": true
+    },
+    {
+     "id": "parallel",
+     "name": "Parallel",
+     "asks": [],
+     "passedOver": "its form asks for something else"
+    },
+    {
+     "id": "coingecko",
+     "name": "CoinGecko",
+     "asks": [],
+     "passedOver": "its form asks for something else"
     },
     {
      "id": "perplexity",
@@ -269,12 +280,25 @@
      "service": "openalex",
      "name": "OpenAlex",
      "route": "openalex:get:/works",
-     "verdict": "unavailable",
-     "why": "OpenAlex asked us to wait 8 h.",
-     "marks": [],
+     "verdict": "wrong",
+     "why": "Its replies don't contain your answers.",
+     "marks": [
+      {
+       "input": "Spotify",
+       "known": "spotify.com",
+       "answer": null,
+       "right": false
+      },
+      {
+       "input": "Canva",
+       "known": "canva.com",
+       "answer": null,
+       "right": false
+      }
+     ],
      "checks": [],
      "proven": 0,
-     "ms": 0
+     "ms": 616
     }
    ],
    "winner": {
@@ -295,7 +319,8 @@
       "path": [
        "facts",
        "Website"
-      ]
+      ],
+      "fresh": true
      }
     ],
     "proven": 3,
@@ -319,6 +344,7 @@
      "id": "companyenrich",
      "name": "CompanyEnrich",
      "asks": [],
+     "fits": true,
      "passedOver": "costs credits"
     },
     {
@@ -330,7 +356,7 @@
        "name": "Wikipedia",
        "paid": false,
        "template": {
-        "route_id": "wikipedia:get:/page/summary/{title}",
+        "route_id": "wikipedia:get:/page/html/{title}",
         "path_params": {
          "title": "{input_}"
         }
@@ -342,7 +368,7 @@
        "name": "Wikipedia",
        "paid": false,
        "template": {
-        "route_id": "wikipedia:get:/page/html/{title}",
+        "route_id": "wikipedia:get:/page/summary/{title}",
         "path_params": {
          "title": "{input_}"
         }
@@ -352,15 +378,16 @@
      ]
     },
     {
-     "id": "tavily",
-     "name": "Tavily",
+     "id": "spotify",
+     "name": "Spotify Web API",
      "asks": [],
-     "passedOver": "costs credits"
+     "passedOver": "needs an account for this"
     },
     {
      "id": "apollo",
      "name": "Apollo",
      "asks": [],
+     "fits": true,
      "passedOver": "needs an account for this"
     },
     {
@@ -382,22 +409,23 @@
      ]
     },
     {
-     "id": "spotify",
-     "name": "Spotify Web API",
+     "id": "tavily",
+     "name": "Tavily",
      "asks": [],
-     "passedOver": "needs an account for this"
+     "passedOver": "costs credits"
     },
     {
      "id": "finnhub",
      "name": "Finnhub",
      "asks": [],
-     "passedOver": "needs an account for this"
+     "fits": true,
+     "passedOver": "its form asks for something else"
     },
     {
-     "id": "firecrawl",
-     "name": "Firecrawl",
+     "id": "exa",
+     "name": "Exa",
      "asks": [],
-     "passedOver": "needs an account for this"
+     "passedOver": "costs credits"
     },
     {
      "id": "gleif",
@@ -415,25 +443,27 @@
        },
        "sig": ""
       }
-     ]
+     ],
+     "fits": true
+    },
+    {
+     "id": "parallel",
+     "name": "Parallel",
+     "asks": [],
+     "passedOver": "its form asks for something else"
+    },
+    {
+     "id": "hubspot",
+     "name": "HubSpot CRM Contacts",
+     "asks": [],
+     "fits": true,
+     "passedOver": "needs an account for this"
     },
     {
      "id": "coingecko",
      "name": "CoinGecko",
      "asks": [],
      "passedOver": "its form asks for something else"
-    },
-    {
-     "id": "exa",
-     "name": "Exa",
-     "asks": [],
-     "passedOver": "costs credits"
-    },
-    {
-     "id": "hubspot",
-     "name": "HubSpot CRM Contacts",
-     "asks": [],
-     "passedOver": "needs an account for this"
     },
     {
      "id": "perplexity",
@@ -443,36 +473,6 @@
     }
    ],
    "trials": [
-    {
-     "service": "gleif",
-     "name": "GLEIF",
-     "route": "gleif:get:/lei-records",
-     "verdict": "wrong",
-     "why": "Said Hannut for Canva. You said Sydney.",
-     "marks": [
-      {
-       "input": "Spotify",
-       "known": "Stockholm",
-       "answer": "Stockholm",
-       "right": true
-      },
-      {
-       "input": "Canva",
-       "known": "Sydney",
-       "answer": "Hannut",
-       "right": false
-      },
-      {
-       "input": "Infosys",
-       "known": "Bengaluru",
-       "answer": "SAMANA",
-       "right": false
-      }
-     ],
-     "checks": [],
-     "proven": 0,
-     "ms": 881
-    },
     {
      "service": "wikipedia",
      "name": "Wikipedia",
@@ -523,12 +523,61 @@
      "service": "openalex",
      "name": "OpenAlex",
      "route": "openalex:get:/works",
-     "verdict": "unavailable",
-     "why": "OpenAlex asked us to wait 8 h.",
-     "marks": [],
+     "verdict": "wrong",
+     "why": "Its replies don't contain your answers.",
+     "marks": [
+      {
+       "input": "Spotify",
+       "known": "Stockholm",
+       "answer": null,
+       "right": false
+      },
+      {
+       "input": "Canva",
+       "known": "Sydney",
+       "answer": null,
+       "right": false
+      },
+      {
+       "input": "Infosys",
+       "known": "Bengaluru",
+       "answer": null,
+       "right": false
+      }
+     ],
      "checks": [],
      "proven": 0,
-     "ms": 0
+     "ms": 593
+    },
+    {
+     "service": "gleif",
+     "name": "GLEIF",
+     "route": "gleif:get:/lei-records",
+     "verdict": "wrong",
+     "why": "Said Hannut for Canva. You said Sydney.",
+     "marks": [
+      {
+       "input": "Spotify",
+       "known": "Stockholm",
+       "answer": "Stockholm",
+       "right": true
+      },
+      {
+       "input": "Canva",
+       "known": "Sydney",
+       "answer": "Hannut",
+       "right": false
+      },
+      {
+       "input": "Infosys",
+       "known": "Bengaluru",
+       "answer": "SAMANA",
+       "right": false
+      }
+     ],
+     "checks": [],
+     "proven": 0,
+     "ms": 881
     }
    ],
    "winner": {
@@ -551,7 +600,8 @@
        "Headquarters"
       ],
       "first": true,
-      "words": true
+      "words": true,
+      "fresh": true
      }
     ],
     "proven": 3,
@@ -587,7 +637,8 @@
        },
        "sig": ""
       }
-     ]
+     ],
+     "fits": true
     },
     {
      "id": "wikipedia",
@@ -598,7 +649,7 @@
        "name": "Wikipedia",
        "paid": false,
        "template": {
-        "route_id": "wikipedia:get:/page/summary/{title}",
+        "route_id": "wikipedia:get:/page/html/{title}",
         "path_params": {
          "title": "{input_}"
         }
@@ -610,7 +661,7 @@
        "name": "Wikipedia",
        "paid": false,
        "template": {
-        "route_id": "wikipedia:get:/page/html/{title}",
+        "route_id": "wikipedia:get:/page/summary/{title}",
         "path_params": {
          "title": "{input_}"
         }
@@ -662,10 +713,22 @@
      "passedOver": "costs credits"
     },
     {
-     "id": "coingecko",
-     "name": "CoinGecko",
-     "asks": [],
-     "passedOver": "its form asks for something else"
+     "id": "gleif",
+     "name": "GLEIF",
+     "asks": [
+      {
+       "service": "gleif",
+       "name": "GLEIF",
+       "paid": false,
+       "template": {
+        "route_id": "gleif:get:/lei-records",
+        "query": {
+         "filter[entity.legalName]": "{input}"
+        }
+       },
+       "sig": ""
+      }
+     ]
     },
     {
      "id": "parallel",
@@ -674,10 +737,10 @@
      "passedOver": "its form asks for something else"
     },
     {
-     "id": "finnhub",
-     "name": "Finnhub",
+     "id": "coingecko",
+     "name": "CoinGecko",
      "asks": [],
-     "passedOver": "needs an account for this"
+     "passedOver": "its form asks for something else"
     },
     {
      "id": "perplexity",
@@ -780,47 +843,67 @@
      "ms": 547
     },
     {
+     "service": "gleif",
+     "name": "GLEIF",
+     "route": "gleif:get:/lei-records",
+     "verdict": "wrong",
+     "why": "Its replies don't contain your answers.",
+     "marks": [
+      {
+       "input": "Stockholm",
+       "known": "Sweden",
+       "answer": null,
+       "right": false
+      },
+      {
+       "input": "Sydney",
+       "known": "Australia",
+       "answer": null,
+       "right": false
+      },
+      {
+       "input": "Bengaluru",
+       "known": "India",
+       "answer": null,
+       "right": false
+      }
+     ],
+     "checks": [],
+     "proven": 0,
+     "ms": 820
+    },
+    {
      "service": "openalex",
      "name": "OpenAlex",
      "route": "openalex:get:/works",
-     "verdict": "unavailable",
-     "why": "OpenAlex asked us to wait 8 h.",
-     "marks": [],
+     "verdict": "wrong",
+     "why": "Its replies don't contain your answers.",
+     "marks": [
+      {
+       "input": "Stockholm",
+       "known": "Sweden",
+       "answer": null,
+       "right": false
+      },
+      {
+       "input": "Sydney",
+       "known": "Australia",
+       "answer": null,
+       "right": false
+      },
+      {
+       "input": "Bengaluru",
+       "known": "India",
+       "answer": null,
+       "right": false
+      }
+     ],
      "checks": [],
      "proven": 0,
-     "ms": 0
+     "ms": 671
     }
    ],
    "winner": {
-    "ask": {
-     "service": "wikipedia",
-     "name": "Wikipedia",
-     "paid": false,
-     "template": {
-      "route_id": "wikipedia:get:/page/html/{title}",
-      "path_params": {
-       "title": "{input_}"
-      }
-     },
-     "sig": ""
-    },
-    "rules": [
-     {
-      "path": [
-       "facts",
-       "Country"
-      ],
-      "first": true,
-      "words": true
-     }
-    ],
-    "proven": 3,
-    "ms": 547,
-    "want": "Country",
-    "of": "Headquarters city",
-    "gives": "text"
-   },
-   "backup": {
     "ask": {
      "service": "open-meteo-geocoding",
      "name": "Open-Meteo Geocoding",
@@ -841,11 +924,42 @@
        "country"
       ],
       "first": true,
-      "words": true
+      "words": true,
+      "fresh": true
      }
     ],
     "proven": 3,
     "ms": 686,
+    "want": "Country",
+    "of": "Headquarters city",
+    "gives": "text"
+   },
+   "backup": {
+    "ask": {
+     "service": "wikipedia",
+     "name": "Wikipedia",
+     "paid": false,
+     "template": {
+      "route_id": "wikipedia:get:/page/html/{title}",
+      "path_params": {
+       "title": "{input_}"
+      }
+     },
+     "sig": ""
+    },
+    "rules": [
+     {
+      "path": [
+       "facts",
+       "Country"
+      ],
+      "first": true,
+      "words": true,
+      "fresh": true
+     }
+    ],
+    "proven": 3,
+    "ms": 547,
     "want": "Country",
     "of": "Headquarters city",
     "gives": "text"
@@ -936,21 +1050,34 @@
    {
     "value": "India",
     "state": "single",
-    "why": "Wikipedia wrote “Bengaluru, Karnataka, India”, but that is the same source.",
+    "why": "Wikipedia wrote “Bengaluru, Karnataka, India”. Only as sure as Headquarters city, which has one source.",
     "source": {
+     "service": "open-meteo-geocoding",
+     "name": "Open-Meteo Geocoding",
+     "sent": {
+      "route_id": "open-meteo-geocoding:get:/v1/search",
+      "query": {
+       "name": "Bengaluru"
+      }
+     },
+     "words": "India",
+     "where": "results.0.country",
+     "ms": 682
+    },
+    "check": {
      "service": "wikipedia",
      "name": "Wikipedia",
      "sent": {
       "route_id": "wikipedia:get:/page/html/{title}",
       "path_params": {
-       "title": "Bengaluru"
+       "title": "Zerodha"
       }
      },
-     "words": "India",
-     "where": "facts.Country",
-     "ms": 546
-    },
-    "check": null
+     "words": "Bengaluru, Karnataka, India",
+     "ms": 0,
+     "agrees": true,
+     "answer": "India"
+    }
    }
   ],
   [
@@ -996,21 +1123,34 @@
    {
     "value": "Canada",
     "state": "single",
-    "why": "Wikipedia wrote “Ottawa, Ontario, Canada”, but that is the same source.",
+    "why": "Wikipedia wrote “Ottawa, Ontario, Canada”. Only as sure as Headquarters city, which has one source.",
     "source": {
+     "service": "open-meteo-geocoding",
+     "name": "Open-Meteo Geocoding",
+     "sent": {
+      "route_id": "open-meteo-geocoding:get:/v1/search",
+      "query": {
+       "name": "Ottawa"
+      }
+     },
+     "words": "Canada",
+     "where": "results.0.country",
+     "ms": 671
+    },
+    "check": {
      "service": "wikipedia",
      "name": "Wikipedia",
      "sent": {
       "route_id": "wikipedia:get:/page/html/{title}",
       "path_params": {
-       "title": "Ottawa"
+       "title": "Shopify"
       }
      },
-     "words": "Canada",
-     "where": "facts.Country",
-     "ms": 554
-    },
-    "check": null
+     "words": "Ottawa, Ontario, Canada",
+     "ms": 0,
+     "agrees": true,
+     "answer": "Canada"
+    }
    }
   ],
   [
@@ -1056,7 +1196,7 @@
    {
     "value": "United States",
     "state": "single",
-    "why": "Wikipedia had no answer. “San Mateo” alone gave Philippines. Asked again as “San Mateo, California”, because Wikipedia wrote “San Mateo, California, United States”. Only as sure as Headquarters city, which has one source.",
+    "why": "“San Mateo” alone gave Philippines. Asked again as “San Mateo, California”, because Wikipedia wrote “San Mateo, California, United States”. Only as sure as Headquarters city, which has one source.",
     "source": {
      "service": "open-meteo-geocoding",
      "name": "Open-Meteo Geocoding",
