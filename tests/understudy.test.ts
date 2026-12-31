@@ -54,6 +54,13 @@ it("asks a busy understudy once more, after the wait it asked for, and not when 
   await expect(understudy({ main: breaks("Main"), standIn: slow })("x")).rejects.toThrow("Nobody could answer");
   expect(slow.get).toHaveBeenCalledTimes(1);
 });
+it("goes back to the main service after its wait, when the understudy is down", async () => {
+  let asked = 0;
+  const main = source("Main", async () => { if (++asked === 1) throw new Failed("is busy", 0.05); return 7; });
+  const standIn = breaks("Second");
+  expect(await understudy({ main, standIn })("x")).toMatchObject({ value: 7, by: "main", why: ["Main is busy", "Second is down"] });
+  expect(standIn.get).toHaveBeenCalledTimes(1);
+});
 it("reads the wait a service asks for", () => {
   try { readReply({ status: 429, headers: { "retry-after": "3" }, body: {} }); expect.unreachable(); } catch (error) { expect(error).toMatchObject({ waitSeconds: 3 }); }
 });

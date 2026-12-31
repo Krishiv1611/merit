@@ -14,6 +14,8 @@
 // - One change to the grading: Produck itself went down while the first five programs were being graded. A case in
 //   which something broke that we didn't break is now asked again, for both sides. All twelve were then graded from the
 //   start. The interrupted grading is kept in results.json under "interrupted".
+// - Between writing and grading, understudy.mjs learned to go back to a main service that only asked for a moment, when
+//   its understudy is down. No program was changed.
 // - grade.mjs decides. All 12 runs are published. We claim a saving only if the middle time and the middle number of
 //   turns both fall by half or more, and the workflow side passes at least as many cases.
 import { spawn } from "node:child_process";

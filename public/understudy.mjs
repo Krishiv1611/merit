@@ -39,26 +39,27 @@ export function understudy({ main, standIn, valid = (value) => value !== null &&
   return async (input) => {
     const key = JSON.stringify(input) ?? "";
     const why = [];
-    const cast = [["main", main], ["understudy", standIn]].filter(([, source]) => source);
-    for (const [n, [by, source]] of cast.entries()) {
-      for (let again = false; ; again = true) {
-        const at = new Date(now()).toISOString();
-        try {
-          const value = await within(timeoutMs, (signal) => source.get(input, signal));
-          if (!valid(value, input)) throw new Failed("gave an answer that can't be right");
-          const old = await kept(key);
-          if (keep && !(old?.at > at)) await within(storeMs, () => keep.set(key, { value, service: source.name, at })).catch(() => {});
-          return { value, by, service: source.name, at, why };
-        } catch (error) {
-          const wait = error?.waitSeconds;
-          // Only the last one in line is worth waiting for, and only once.
-          if (!again && n === cast.length - 1 && wait > 0 && wait <= longestWaitSeconds) { await sleep(wait * 1000); continue; }
-          why.push(`${source.name} ${error instanceof Failed ? error.message : String(error?.message ?? error).slice(0, 160)}`);
-          // The question itself has no single answer. Asking someone else would only hide that.
-          if (error?.final) throw new NobodyAnswered(why);
-          break;
-        }
+    const ask = async ([by, source]) => {
+      const at = new Date(now()).toISOString();
+      const value = await within(timeoutMs, (signal) => source.get(input, signal));
+      if (!valid(value, input)) throw new Failed("gave an answer that can't be right");
+      const old = await kept(key);
+      if (keep && !(old?.at > at)) await within(storeMs, () => keep.set(key, { value, service: source.name, at })).catch(() => {});
+      return { value, by, service: source.name, at, why };
+    };
+    const waiting = [];
+    for (const part of [["main", main], ["understudy", standIn]].filter(([, source]) => source)) {
+      try { return await ask(part); } catch (error) {
+        why.push(`${part[1].name} ${error instanceof Failed ? error.message : String(error?.message ?? error).slice(0, 160)}`);
+        // The question itself has no single answer. Asking someone else would only hide that.
+        if (error?.final) throw new NobodyAnswered(why);
+        if (error?.waitSeconds > 0 && error.waitSeconds <= longestWaitSeconds) waiting.push({ part, until: Date.now() + error.waitSeconds * 1000 });
       }
+    }
+    // Nobody else is left. Those who only asked for a moment are asked once more, the soonest first.
+    for (const { part, until } of waiting.sort((a, b) => a.until - b.until)) {
+      await sleep(Math.max(0, until - Date.now()) + 20);
+      try { return await ask(part); } catch {}
     }
     const old = await kept(key);
     if (old) return { value: old.value, by: "last good reply", service: old.service, at: old.at, why };
