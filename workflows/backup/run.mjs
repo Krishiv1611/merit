@@ -11,6 +11,9 @@
 // - The workflow isn't saved in Produck yet, so this is "with our workflow's instructions", not a Produck replay.
 // - One change after the first run: this file cut a program out of its answer wrongly when the answer had a second code
 //   block. Runs lost that way, on either side, are kept in results.json under "lost" and were repeated once.
+// - One change to the grading: Produck itself went down while the first five programs were being graded. A case in
+//   which something broke that we didn't break is now asked again, for both sides. All twelve were then graded from the
+//   start. The interrupted grading is kept in results.json under "interrupted".
 // - grade.mjs decides. All 12 runs are published. We claim a saving only if the middle time and the middle number of
 //   turns both fall by half or more, and the workflow side passes at least as many cases.
 import { spawn } from "node:child_process";
@@ -90,8 +93,8 @@ if (process.argv[2] === "write") {
       try {
         writeFileSync(join(folder, `${app}.mjs`), run.program);
         if (run.arm === "workflow") for (const file of ["understudy.mjs", "pairs.mjs"]) copyFileSync(`public/${file}`, join(folder, file));
-        const { passed, of, rows } = await grade(folder, app, { pauseMs: 5000, ...(app === "rate" && { truth: rates }) });
-        Object.assign(run, { passed, of, rows });
+        const { passed, of, rows, repeated } = await grade(folder, app, { pauseMs: 5000, ...(app === "rate" && { truth: rates }) });
+        Object.assign(run, { passed, of, rows, repeated });
         save(data);
         console.log(app, run.arm, run.round, `${passed} of ${of}`, JSON.stringify(Object.fromEntries(Object.entries(rows).filter(([, r]) => !/^right(,(?! but)| to)/.test(r)))));
       } finally { rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 400 }); }

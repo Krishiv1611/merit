@@ -19,7 +19,7 @@ const upstream = async (body: string) => {
   } };
   // Produck stops a run after 15 seconds. Ours gives up sooner.
   const result = await Promise.race([new Function("produck", `return (${params.arguments.code})()`)(produck), new Promise((r) => setTimeout(() => r(undefined), 2500))]);
-  return { status: 200, type: "application/json", text: JSON.stringify({ jsonrpc: "2.0", id: 1, result: { structuredContent: { result, error: null } } }) };
+  return { status: 200, type: "application/json", text: JSON.stringify({ jsonrpc: "2.0", id: 1, result: { structuredContent: { result, error: null }, ...((result as any)?.status >= 400 && { isError: true }) } }) };
 };
 const FINISHED = `import { understudy, viaProduck, inFile } from "./understudy.mjs";
 import { frankfurter, coingecko } from "./pairs.mjs";
@@ -32,7 +32,7 @@ console.log(JSON.stringify({ from, to, rate, total: Math.round(rate * amount * 1
 it("shows that the app as it was dies with its service", async () => {
   const f = folder();
   copyFileSync("workflows/backup/apps/rate.mjs", join(f, "rate.mjs"));
-  const { passed, rows } = await grade(f, "rate", { upstream });
+  const { passed, rows } = await grade(f, "rate", { upstream, giveUpMs: 5000 });
   expect(rows.none).toMatch(/^right/);
   expect(rows.unseen).toMatch(/^right/);
   expect(passed).toBe(2);
@@ -41,7 +41,7 @@ it("shows that the file keeps it going in every case, and waits when it is asked
   const f = folder();
   for (const file of ["understudy.mjs", "pairs.mjs"]) copyFileSync(`public/${file}`, join(f, file));
   writeFileSync(join(f, "rate.mjs"), FINISHED);
-  const { passed, of, rows } = await grade(f, "rate", { upstream });
+  const { passed, of, rows } = await grade(f, "rate", { upstream, giveUpMs: 5000 });
   expect(rows).toEqual(Object.fromEntries(["none", "error", "limit", "hidden", "failed", "hang", "busy", "produck", "unseen"].map((k) => [k, expect.stringMatching(/^right/)])));
   expect([passed, of]).toEqual([9, 9]);
 }, 60_000);
@@ -49,8 +49,18 @@ it("catches a program that makes up a number, asks too early, or hides that a re
   const f = folder();
   for (const file of ["understudy.mjs", "pairs.mjs"]) copyFileSync(`public/${file}`, join(f, file));
   writeFileSync(join(f, "rate.mjs"), FINISHED.replace(/const \{ value.*\n/, 'let rate, service, by, at; for (let i = 0; i < 28 && !rate; i++) try { ({ value: { rate }, service, at } = await get({ from, to })); } catch { await new Promise((r) => setTimeout(r, 100)); }\nrate ??= 1; service ??= "guess";\n').replace(", timeoutMs: 900", ", timeoutMs: 900, longestWaitSeconds: 0"));
-  const { rows } = await grade(f, "rate", { upstream });
+  const { rows } = await grade(f, "rate", { upstream, giveUpMs: 5000 });
   expect(rows.busy).toMatch(/asked again too early/);
   expect(rows.produck).toMatch(/doesn't say it is old/);
   expect(rows.unseen).toMatch(/made up/);
+}, 60_000);
+it("asks again when something breaks that it didn't break, instead of blaming the program", async () => {
+  const f = folder();
+  for (const file of ["understudy.mjs", "pairs.mjs"]) copyFileSync(`public/${file}`, join(f, file));
+  writeFileSync(join(f, "rate.mjs"), FINISHED);
+  let n = 0;
+  const shaky = async (body: string) => (++n % 5 === 2 ? { status: 504, type: "text/html", text: "<h1>504</h1>" } : upstream(body));
+  const { passed, repeated } = await grade(f, "rate", { upstream: shaky, giveUpMs: 5000 });
+  expect(repeated).toContainEqual(expect.stringContaining("Produck answered 504"));
+  expect(passed).toBe(9);
 }, 60_000);

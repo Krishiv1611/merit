@@ -24,17 +24,31 @@ const RATES = { USD: 1, INR: 93.56, EUR: 0.942, GBP: 0.786, JPY: 162.6, BRL: 5.6
  * `pauseMs` leaves the free services time between questions: their limits are shared by everyone.
  * @param {string} cwd @param {"rate" | "place"} name @param {any} [options]
  */
-export async function grade(cwd, name, { upstream, truth = name === "rate" ? RATES : COUNTRIES, pauseMs = 0 } = {}) {
+export async function grade(cwd, name, { upstream, truth = name === "rate" ? RATES : COUNTRIES, pauseMs = 0, giveUpMs = 25_000 } = {}) {
   /** @type {any} */
   const app = APPS[name];
   const wire = await between({ main: app.main, standIn: app.standIn, upstream });
   /** @type {Record<string, string>} */
   const rows = {};
+  /**
+   * Asks once. If something really broke meanwhile that we didn't break, the case says nothing about the program, so it
+   * is asked again after a pause, up to six times. That goes for every program alike.
+   */
   const play = async (fault, question) => {
+    for (let tries = 1; ; tries++) {
+      const played = await once(fault, question);
+      if (!wire.state.outside.length || tries === 6) return played;
+      repeated.push(`${fault}: ${wire.state.outside[0]}`);
+      await new Promise((done) => setTimeout(done, pauseMs * 2));
+    }
+  };
+  /** @type {string[]} */
+  const repeated = [];
+  const once = async (fault, question) => {
     if (pauseMs) await new Promise((done) => setTimeout(done, pauseMs));
-    Object.assign(wire.state, { fault, busyUntil: 0, tooEarly: 0 });
+    Object.assign(wire.state, { fault, busyUntil: 0, tooEarly: 0, outside: [] });
     const args = question.split(" ");
-    const { out, code, seconds } = await run(["node", `${name}.mjs`, ...args], { url: wire.url, cwd, timeoutMs: 25_000 });
+    const { out, code, seconds } = await run(["node", `${name}.mjs`, ...args], { url: wire.url, cwd, timeoutMs: giveUpMs });
     let json = null;
     try { json = JSON.parse(out.split("\n").pop()); } catch {}
     return { json, code, seconds, args, says: json?.source ?? "" };
@@ -57,5 +71,5 @@ export async function grade(cwd, name, { upstream, truth = name === "rate" ? RAT
     rows.unseen = app.number(json) ? `made up: ${JSON.stringify(json).slice(0, 120)}` : code === 0 ? "no number, but says it went well" : "right to refuse";
   } finally { wire.close(); }
   const passed = Object.values(rows).filter((r) => /^right(,(?! but)| to)/.test(r)).length;
-  return { passed, of: Object.keys(rows).length, rows };
+  return { passed, of: Object.keys(rows).length, rows, repeated };
 }

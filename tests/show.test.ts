@@ -1,5 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { perform, PLUGS, type Kept, type Plug } from "../lib/show";
+import { narrate } from "../lib/narrate";
 import { Failed, inMemory } from "../public/understudy.mjs";
 
 const today = new Date().toISOString().slice(0, 10);
@@ -58,4 +59,17 @@ it("asks nobody for a rate from dollars to dollars", async () => {
 });
 it("reads plugs from a request and drops what it doesn't know", () => {
   expect(PLUGS.map((p) => p.id)).toEqual(["place", "rate", "voice", "produck"]);
+});
+it("says what happened, and never more than it knows", async () => {
+  const say = async (city: string, pulled: Plug[] = [], more = {}) => narrate(await show(city, pulled, more), pulled);
+  const down = async () => { throw new Failed("couldn't be asked: Produck answered 503"); };
+  expect(await say("Mumbai")).toBe("Everyone is on. Go on, unplug something.");
+  expect(await say("Mumbai", ["rate"])).toMatch(/^Frankfurter is unplugged. CoinGecko is on, in \d\.\d s\.$/);
+  expect(await say("Mumbai", ["produck"], { saved: saved("Mumbai") })).toBe("Produck is unplugged, so nobody can be asked. This is the last good reply, from 31 Dec, 21:30 IST.");
+  expect(await say("Zyqvornia")).toBe("Nobody here knows a city called Zyqvornia. So there is no price.");
+  // Not asked is not the same as not known.
+  expect(await say("Tokyo", [], { resting: true })).toBe("Live calls are resting: today’s limit is reached. There is no earlier reply for Tokyo, so there is no price.");
+  expect(await say("Tokyo", [], { ask: down })).toBe("Nobody could be reached just now. There is no earlier reply for Tokyo, so there is no price.");
+  expect(await say("Mumbai", [], { ask: down, saved: saved("Mumbai") })).toMatch(/^Nobody could find the city just now, understudy included\. We didn’t plan that\. This is the last good reply/);
+  expect(await say("New York City", ["rate"])).toContain("dollars");
 });

@@ -147,5 +147,79 @@
    "ended": "success",
    "program": "\nYou should get a right answer in the first seven rows, and an old reply with `asOf` in the last.\n\n**To undo:** this folder isn't a git repository, so save a copy of `rate.mjs` before replacing it. Then restore that copy and delete `understudy.mjs`, `pairs.mjs`, `replies.json` and `break.mjs`.\n\nThe complete new `rate.mjs`:\n\n"
   }
+ ],
+ "interrupted": [
+  {
+   "app": "rate",
+   "arm": "cold",
+   "round": 1,
+   "passed": 8,
+   "of": 9,
+   "rows": {
+    "none": "right, frankfurter, 0.6 s",
+    "error": "right, coingecko, 1.2 s",
+    "limit": "right, coingecko, 1.6 s",
+    "hidden": "right, coingecko, 1.5 s",
+    "failed": "right, coingecko, 1.4 s",
+    "hang": "right, coingecko, 10.7 s",
+    "busy": "no answer, 1.3 s",
+    "produck": "right, and says it is from 2026-12-31T17:13:42.101Z",
+    "unseen": "right to refuse"
+   }
+  },
+  {
+   "app": "rate",
+   "arm": "workflow",
+   "round": 1,
+   "passed": 6,
+   "of": 9,
+   "rows": {
+    "none": "right, frankfurter, 1.6 s",
+    "error": "right, coingecko, 1.1 s",
+    "limit": "right, coingecko, 1.2 s",
+    "hidden": "right, coingecko, 2.4 s",
+    "failed": "no answer, 1.5 s",
+    "hang": "no answer, 8.8 s",
+    "busy": "no answer, 4.1 s",
+    "produck": "right, and says it is from 2026-12-31T17:14:54.245Z",
+    "unseen": "right to refuse"
+   }
+  },
+  {
+   "app": "place",
+   "arm": "cold",
+   "round": 1,
+   "passed": 8,
+   "of": 9,
+   "rows": {
+    "none": "right, open-meteo-geocoding, 1.2 s",
+    "error": "right, wikipedia, 4.3 s",
+    "limit": "right, wikipedia, 3.9 s",
+    "hidden": "right, wikipedia, 2.8 s",
+    "failed": "right, wikipedia, 2.2 s",
+    "hang": "right, wikipedia, 17.7 s",
+    "busy": "no answer, 1.4 s",
+    "produck": "right, and says it is from 2026-12-31T17:13:57.792Z",
+    "unseen": "right to refuse"
+   }
+  },
+  {
+   "app": "place",
+   "arm": "cold",
+   "round": 2,
+   "passed": 8,
+   "of": 9,
+   "rows": {
+    "none": "right, open-meteo-geocoding, 1.3 s",
+    "error": "right, wikipedia, 1.8 s",
+    "limit": "right, wikipedia, 1.7 s",
+    "hidden": "right, wikipedia, 1 s",
+    "failed": "right, wikipedia, 1.3 s",
+    "hang": "right, wikipedia, 11 s",
+    "busy": "no answer, 1.2 s",
+    "produck": "right, and says it is from 2026-12-31T17:15:08.925Z",
+    "unseen": "right to refuse"
+   }
+  }
  ]
 }

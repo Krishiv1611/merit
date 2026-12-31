@@ -5,7 +5,9 @@ description: Give a project's Produck call a tested backup, so the app keeps ans
 
 # Add a backup to a service your app depends on
 
-You end with one changed call, two new files, and a table that shows what the app does when the service breaks in eight ways.
+You end with one changed call, two new files, and a table that shows what the app does when the service breaks in seven ways.
+
+For JavaScript and TypeScript, Node 22 or newer. In another language, port `understudy.mjs`: it is under 150 lines, and the order it asks in is the whole idea. `break.mjs` works with any program that reads Produck's address from `PRODUCK_URL`.
 
 ## Inputs
 
@@ -30,5 +32,5 @@ You end with one changed call, two new files, and a table that shows what the ap
    - It throws when nobody could answer. Handle that as the app handled a failure before.
    - `inFile` needs a disk that stays. On a hosted app use `inRedis({ url, token })` instead. Never `inMemory` there: it forgets.
 5. **Break it.** Download `https://merit-theta-six.vercel.app/break.mjs` and run `node break.mjs <main> <stand-in> -- <run>`. The names are the first part of each route id.
-   *Check:* a right answer in the first seven rows, and an old reply with its date in the last.
+   *Check:* a right answer in every row. In the last one, an old reply with its date.
 6. **Report** the table, the files you added, and how to undo it: `git checkout -- <file>` and delete the new files.

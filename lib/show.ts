@@ -46,11 +46,11 @@ export async function perform({ city, pulled, ask, keep, saved, resting = false 
     }
   };
 
-  const place = await part<Place>(() => understudy<string, Place>({ main: cut("place", geocoding(reach)), standIn: wikipedia(reach), valid: validPlace, keep: shelf("place"), timeoutMs: 4000 })(city));
+  const place = await part<Place>(() => understudy<string, Place>({ main: cut("place", geocoding(reach)), standIn: wikipedia(reach), valid: validPlace, keep: shelf("place"), timeoutMs: 3500 })(city));
   if ("error" in place) return { city, place, rate: null, price: null, currency: null };
   const currency = (currencies as Record<string, string>)[place.value.code] ?? null;
   if (!currency || currency === "USD") return { city, place, rate: null, price: currency ? DOLLARS : null, currency };
-  const rate = await part<Rate>(() => understudy<{ from: string; to: string }, Rate>({ main: cut("rate", frankfurter(reach)), standIn: coingecko(reach), valid: okRate, keep: shelf("rate"), timeoutMs: 4000, longestWaitSeconds: 4 })({ from: "USD", to: currency }));
+  const rate = await part<Rate>(() => understudy<{ from: string; to: string }, Rate>({ main: cut("rate", frankfurter(reach)), standIn: coingecko(reach), valid: okRate, keep: shelf("rate"), timeoutMs: 3500, longestWaitSeconds: 4 })({ from: "USD", to: currency }));
   return { city, place, rate, price: "error" in rate ? null : rate.value.rate * DOLLARS, currency };
 }
 

@@ -15,10 +15,10 @@ import { pathToFileURL } from "node:url";
 const PRODUCK = "https://agentic.tryproduck.com/mcp";
 /** What the main service sends for each fault. */
 const REPLY = {
-  error: '{ status: 500, headers: {}, body: { error: "internal" } }',
-  limit: '{ status: 429, headers: { "retry-after": "60" }, body: { error: "rate limited" } }',
+  error: '{ status: 500, headers: { "x-broken-by": "break.mjs" }, body: { error: "internal" } }',
+  limit: '{ status: 429, headers: { "retry-after": "60", "x-broken-by": "break.mjs" }, body: { error: "rate limited" } }',
   hidden: '{ status: 200, headers: {}, body: { message: "Service temporarily unavailable" } }',
-  failed: '{ status: 502, headers: {}, body: { error: "composio_tool_failed" } }',
+  failed: '{ status: 502, headers: { "x-broken-by": "break.mjs" }, body: { error: "composio_tool_failed" } }',
 };
 export const FAULTS = {
   none: "nothing is broken",
@@ -34,7 +34,8 @@ const BUSY_MS = 2000;
 
 /** Stands between a program and Produck. `fault` can be changed while it runs. */
 export async function between({ main, standIn, upstream }) {
-  const state = { fault: "none", busyUntil: 0, tooEarly: 0 };
+  /** `outside` lists trouble that we didn't cause: Produck really down, or a real service busy with other people. */
+  const state = { fault: "none", busyUntil: 0, tooEarly: 0, outside: [] };
   const pass = upstream ?? (async (body, auth) => { const r = await fetch(PRODUCK, { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: auth }, body }); return { status: r.status, type: r.headers.get("content-type") ?? "application/json", text: await r.text() }; });
   const server = createServer((request, response) => {
     let body = "";
@@ -47,6 +48,8 @@ export async function between({ main, standIn, upstream }) {
         const message = JSON.parse(body);
         const code = message.params?.arguments?.code;
         if (typeof code === "string" && fault !== "none") {
+          // No need to keep Produck waiting too.
+          if (fault === "hang" && !(standIn && code.includes(`${standIn}:`)) && code.includes(`${main}:`)) return setTimeout(() => response.destroy(), 40_000).unref();
           let busy = false;
           if (fault === "busy" && standIn && code.includes(`${standIn}:`)) {
             const now = Date.now();
@@ -55,10 +58,17 @@ export async function between({ main, standIn, upstream }) {
             busy = now < state.busyUntil;
           }
           const reply = fault === "hang" ? "(await new Promise(() => {}))" : (REPLY[fault] ?? REPLY.error);
-          message.params.arguments.code = `async () => { const real = produck; return await (async (produck) => await (${code.trim().replace(/;$/, "")})())({ ...real, search: (...x) => real.search(...x), getRoute: (...x) => real.getRoute(...x), call: async (r) => { const id = String(r?.route_id); if (id.startsWith(${JSON.stringify(`${main}:`)})) return ${reply}; if (${busy} && id.startsWith(${JSON.stringify(`${standIn}:`)})) return { status: 429, headers: { "retry-after": "2" }, body: { error: "rate limited" } }; return real.call(r); } }); }`;
+          message.params.arguments.code = `async () => { const real = produck; return await (async (produck) => await (${code.trim().replace(/;$/, "")})())({ ...real, search: (...x) => real.search(...x), getRoute: (...x) => real.getRoute(...x), call: async (r) => { const id = String(r?.route_id); if (id.startsWith(${JSON.stringify(`${main}:`)})) return ${reply}; if (${busy} && id.startsWith(${JSON.stringify(`${standIn}:`)})) return { status: 429, headers: { "retry-after": "2", "x-broken-by": "break.mjs" }, body: { error: "rate limited" } }; return real.call(r); } }); }`;
         }
-        send(await pass(JSON.stringify(message), request.headers.authorization ?? ""));
-      } catch { send({ status: 502, type: "text/plain", text: "" }); }
+        const reply = await pass(JSON.stringify(message), request.headers.authorization ?? "");
+        let inner = null;
+        try { inner = JSON.parse(reply.text).result?.structuredContent; } catch {}
+        const { status, headers } = inner?.result ?? {};
+        if (reply.status !== 200) state.outside.push(`Produck answered ${reply.status}`);
+        else if (fault !== "hang" && inner?.error) state.outside.push(`Produck stopped the run: ${String(inner.error).slice(0, 60)}`);
+        else if ((status === 429 || status >= 500) && !headers?.["x-broken-by"]) state.outside.push(`a service really answered ${status}`);
+        send(reply);
+      } catch { state.outside.push("Produck couldn't be reached"); send({ status: 502, type: "text/plain", text: "" }); }
     });
   });
   await new Promise((done) => server.listen(0, "127.0.0.1", done));
@@ -84,9 +94,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (cut < 0 || !main || !command.length) { console.error("Usage: node break.mjs <main service> <its stand-in> -- <command>"); process.exit(1); }
   const wire = await between({ main, standIn });
   for (const [fault, says] of Object.entries(FAULTS)) {
-    Object.assign(wire.state, { fault, busyUntil: 0, tooEarly: 0 });
+    Object.assign(wire.state, { fault, busyUntil: 0, tooEarly: 0, outside: [] });
     const { code, out, err, seconds } = await run(command, { url: wire.url });
-    console.log(`${says}\n  ${code === 0 ? "answered" : "gave no answer"} in ${seconds} s: ${(out || err).split("\n").pop().slice(0, 220)}${wire.state.tooEarly ? "  (asked again too early)" : ""}`);
+    console.log(`${says}\n  ${code === 0 ? "answered" : "gave no answer"} in ${seconds} s: ${(out || err).split("\n").pop().slice(0, 220)}${wire.state.tooEarly ? "  (asked again too early)" : ""}${wire.state.outside.length ? `  (not us: ${wire.state.outside[0]})` : ""}`);
     await new Promise((r) => setTimeout(r, 1500));
   }
   wire.close();

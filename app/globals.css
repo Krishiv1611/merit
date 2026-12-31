@@ -264,7 +264,7 @@ a.brand { color: inherit; text-decoration: none; }
 .onnow s { display: block; font-weight: 400; color: var(--soft); }
 .act { margin-top: .35rem; color: var(--blue); font-size: .9375rem; }
 .honest { margin-top: .875rem; text-align: center; }
-.choose { margin-top: 1.75rem; display: grid; gap: .875rem; justify-items: center; }
+.choose { margin-top: 1.75rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .875rem; justify-items: center; }
 .choose form { display: flex; gap: .5rem; width: min(100%, 28rem); }
 .choose input { flex: 1; min-width: 0; min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--line); border-radius: 1.375rem; background: var(--sheet); }
 .presets { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
@@ -283,6 +283,7 @@ a.brand { color: inherit; text-decoration: none; }
 .line .duck { max-width: 7rem; margin: 0; color: var(--ink); }
 .line .who { font-size: 1.1875rem; }
 .verdict { color: var(--soft); } .verdict[data-good] { color: var(--green); font-weight: 600; }
+.socket .onnow s { hyphens: none; }
 .theatre .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1rem; }
 .take h3 { margin-top: 1.5rem; }
 .take pre { margin-top: .75rem; padding: 1rem 1.25rem; overflow-x: auto; border-radius: 1rem; background: var(--raised); white-space: pre-wrap; }

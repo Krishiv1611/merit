@@ -1,15 +1,21 @@
-# Merit: which API can your agent trust?
+# Merit: pull any plug, the show goes on
 
-**The problem.** An agent that needs a fact can reach dozens of services. Some don't know, some are down, and some are confidently wrong. Choosing one is guesswork, and one wrong answer looks just like a right one.
+**The problem.** Apps built on other people's services stop when one of them stops. While we built this, the router was briefly down three times, services were busy, and credits ran out. Someone who opens your link at that moment sees a broken app.
 
-**Who has it.** Anyone building an agent, and anyone with a half-filled list.
+**What Merit does.** It gives every service your app depends on an understudy, tested before it is needed. If the main service fails in any way, the understudy answers in the same shape. If nobody can be reached, you get the last good reply, with its date. Otherwise an honest error, never a guess.
 
-**What Merit does.** You show it three answers you know. It finds services on Produck, tests them on your answers, and gives you the one that gets them right, as a call for `execute` or a file for any project. Then it fills in the rest of your list. A second source has to give the same answer before Merit says "Two sources"; otherwise it says "One source", "In doubt" or "Not found".
+**See it.** https://merit-theta-six.vercel.app shows a duck, its price where you are, and a plug under every service. Pull any of them.
 
-**How it uses Produck.** `search` finds services and reads what each route needs. `execute` makes every call and reads whole web pages inside it. No service is named in the code. Different questions have different winners: a company's base, a city's time zone, a currency code's name.
+**How it uses Produck.** `search` finds who could do a job, and an audition tries each one on known answers. `execute` makes every call. The stage chains city lookup, exchange rates and speech, each with a stand-in: Open-Meteo Geocoding and Wikipedia, Frankfurter and CoinGecko, ElevenLabs and Deepgram.
 
-**Reliability.** Shared waits when a service is rate limited, a day's cache, backups, partial results before a time limit, and no paid calls on our account. A test breaks 192 replies in eight ways, and no wrong answer ends up with two sources.
+**Reliability.** A failure hidden inside a 200, a reply cut off, a timeout, "wait 3 seconds", a value that can't be right, and Produck itself being down are each handled and tested. `break.mjs` causes them on purpose, in any project.
 
-**Proof.** A blind list, saved before its first run, with every miss published at /proof.
+**Reuse.** One line for your agent: *Read https://merit-theta-six.vercel.app/add-a-backup.md and follow it for the Produck calls in this project.* Two small files, nothing to install, one changed call.
 
-**Reuse.** Two workflows for coding agents: replace a broken or paid lookup, and check that a repository is ready to submit.
+**Proof.** BACKUP_SHORT Every run and every miss, including two ideas of ours that didn't work, is at https://merit-theta-six.vercel.app/proof.
+
+---
+
+**For the event chat** (send it yourself, if you like it):
+
+> Judges may open your link after your credits run out, or while a service is down. This gives a Produck call in your app a tested backup and a dated last good reply: tell Claude Code "Read https://merit-theta-six.vercel.app/add-a-backup.md and follow it for the Produck calls in this project." Two small files, nothing to install. If it breaks something for you, tell me and I'll fix it.

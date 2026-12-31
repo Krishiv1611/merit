@@ -27,6 +27,22 @@ const hand = tested && JSON.parse(readFileSync("workflows/lift/by-hand.json", "u
 const byHand = (r) => hand.find((h) => h.repo === r.repo && h.arm === r.arm && h.round === r.round).found;
 const side = (arm) => { const runs = tested.runs.filter((r) => r.arm === arm); return { runs: runs.length, passed: runs.filter((r) => r.pass).length, found: runs.reduce((n, r) => n + r.found, 0), foundByHand: runs.reduce((n, r) => n + byHand(r), 0), planted: runs.reduce((n, r) => n + r.planted, 0), falseAlarms: runs.reduce((n, r) => n + r.falseAlarms.length, 0), turns: median(runs.map((r) => r.turns)), seconds: median(runs.map((r) => r.seconds)) }; };
 const lift = tested && { file: LIFT, model: tested.model, date: tested.date, cold: side("cold"), workflow: side("workflow"), runs: tested.runs.map((r) => ({ arm: r.arm, round: r.round, repo: r.repo, pass: r.pass, found: r.found, foundByHand: byHand(r), planted: r.planted, falseAlarms: r.falseAlarms.length, turns: r.turns, seconds: r.seconds })) };
-writeFileSync("data/proof.json", `${JSON.stringify({ lists, faults, lift }, null, 1)}\n`);
+// The stand-ins: how often each pair agreed, and every time it didn't.
+const asked = JSON.parse(readFileSync("data/pairs-results.json", "utf8"));
+const said = (side) => (side.value ? [side.value.city ?? side.value.rate, side.value.code].filter(Boolean).join(", ") : "no answer");
+const standIns = Object.entries(asked).map(([name, r]) => ({
+  title: { rate: "Exchange rates", place: "Country of a city", "place, first round": "Country of a city, first round", search: "Web search" }[name] ?? name,
+  sides: r.sides, agreed: r.agreed ?? Math.min(...Object.values(r.right)), tried: r.tried, passed: (r.agreed ?? Math.min(...Object.values(r.right))) / r.tried >= 0.9,
+  misses: r.runs.filter((x) => x.agree === false).map((x) => ({ input: typeof x.input === "string" ? x.input : `${x.input.from} to ${x.input.to}`, a: said(x.a), b: said(x.b) })),
+}));
+// The backup workflow: all twelve runs.
+const BACKUP = "workflows/backup/results.json";
+const made = existsSync(BACKUP) ? JSON.parse(readFileSync(BACKUP, "utf8")) : null;
+const half = (arm) => { const runs = made.runs.filter((r) => r.arm === arm); return { runs: runs.length, passed: runs.reduce((n, r) => n + (r.passed ?? 0), 0), of: runs.reduce((n, r) => n + (r.of ?? 0), 0), turns: median(runs.map((r) => r.turns)), seconds: median(runs.map((r) => r.seconds)) }; };
+const good = (row) => /^right(,(?! but)| to)/.test(row);
+const backup = made && { file: BACKUP, model: made.model, date: made.date, cold: half("cold"), workflow: half("workflow"), runs: made.runs.map((r) => ({ app: r.app, arm: r.arm, round: r.round, turns: r.turns, seconds: r.seconds, lines: r.program.trim().split("\n").length, passed: r.passed, of: r.of, misses: Object.entries(r.rows ?? {}).filter(([, v]) => !good(v)).map(([k, v]) => `${k}: ${v}`) })) };
+const { runs: plain } = JSON.parse(readFileSync("exam/result-plain-agent.json", "utf8"));
+writeFileSync("data/proof.json", `${JSON.stringify({ standIns, backup, plain: plain.map(({ answers: _, ...r }) => r), lists, faults, lift }, null, 1)}\n`);
+if (backup) console.log(JSON.stringify({ cold: backup.cold, workflow: backup.workflow }));
 if (lift) console.log(JSON.stringify({ cold: lift.cold, workflow: lift.workflow }));
 console.log(lists.map((l) => `${l.title}: right ${l.right} (two sources ${l.twoSources}), one source but wrong ${l.wrongShown}, doubted ${l.wrongDoubted}, WRONG CONFIRMED ${l.wrongConfirmed}, blank ${l.blank}, rightly blank ${l.rightlyBlank}`).join("\n"));

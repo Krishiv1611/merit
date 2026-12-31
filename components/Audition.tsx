@@ -2,7 +2,7 @@
 import { useState } from "react";
 import recorded from "@/data/audition.json";
 import { Duck } from "./Duck";
-import { when } from "./Stage";
+import { when } from "@/lib/narrate";
 
 type Said = { input: string; known: string; answer: string | null; right: boolean };
 type Candidate = { name: string; route: string; verdict: string; said: Said[]; why: string };

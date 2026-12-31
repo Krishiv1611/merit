@@ -116,6 +116,10 @@ it("keeps replies in Redis, over plain HTTP", async () => {
   await understudy({ main: works("Main"), keep })("Mumbai");
   expect(await understudy({ main: breaks("Main"), keep })("Mumbai")).toMatchObject({ value: 7, by: "last good reply" });
 });
+it("keeps the wait a busy service asks for, though Produck marks that reply as an error", async () => {
+  const reply = { result: { isError: true, structuredContent: { error: null, result: { status: 429, headers: { "retry-after": "2" }, body: { error: "rate limited" } } } } };
+  await expect(viaProduck({ key: "k", fetch: (async () => Response.json(reply)) as typeof fetch })({ route_id: "a:get:/b" })).rejects.toMatchObject({ message: "is busy", waitSeconds: 2 });
+});
 it("asks through Produck, and tells a failed router from a failed service", async () => {
   const answer = (body: unknown, status = 200) => vi.fn(async () => new Response(typeof body === "string" ? body : JSON.stringify(body), { status })) as unknown as typeof globalThis.fetch;
   const run = (result: unknown, error: unknown = null) => ({ result: { structuredContent: { result, error } } });
