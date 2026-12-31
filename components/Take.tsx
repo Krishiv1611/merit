@@ -1,43 +1,58 @@
 "use client";
 import { useState } from "react";
+import tries from "@/data/try.json";
 
 const SITE = "https://merit-theta-six.vercel.app";
-const PROMPT = `Read ${SITE}/add-a-backup.md and follow it for the Produck calls in this project.`;
-const CODE = `import { understudy, viaProduck, inFile } from "./understudy.mjs";
-import { frankfurter, coingecko } from "./pairs.mjs";
+const GET = `curl -sSO ${SITE}/merit.mjs`;
+const TRY = "node merit.mjs try -- node app.mjs";
+const PROMPT = `Read ${SITE}/add-a-backup.md and follow it for this project.`;
+const LANGUAGES = ["JavaScript", "Python"] as const;
+/** The two endings of one failure, as merit.mjs really printed them. */
+const endings = (said: string) => {
+  const [, title, before, after] = /\n(Frankfurter is down)\n {2}as it is {4}(.*)\n {2}with Merit {2}(.*)/.exec(said)!;
+  return { title: title!, before: before!.replace(/^BREAKS\s+stopped with: /, ""), after: after!.replace(/^GOES ON\s+/, "") };
+};
 
-const ask = viaProduck({ key: process.env.PRODUCK_API_KEY });
-const rate = understudy({
-  main:    frankfurter(ask),       // what your app calls today
-  standIn: coingecko(ask),         // a stand-in we tested, in the same shape
-  valid:   (v) => v.rate > 0,      // what can't be right is never shown
-  keep:    inFile("replies.json"), // the last good reply, with its date
-});
-
-const { value, by, service, at } = await rate({ from: "USD", to: "INR" });`;
-
-/** How another project gets an understudy: by its agent, or by hand. */
+/** The one command: somebody's own app, without and with an understudy. */
 export function Take() {
   const [note, setNote] = useState("");
+  const [language, setLanguage] = useState<(typeof LANGUAGES)[number]>("JavaScript");
+  const { command, seconds, said } = tries[language];
+  const { title, before, after } = endings(said);
   const copy = async (text: string, done: string) => {
     try { await navigator.clipboard.writeText(text); setNote(done); } catch { setNote("Your browser blocked copying. Select the text instead."); }
   };
   return (
     <section className="take" id="take">
-      <h2 className="then">Give your app an understudy</h2>
-      <p>Two small files, nothing to install, one changed call. For reading only: never put it around something that sends, pays or deletes, because that could happen twice.</p>
-      <h3>Tell your coding agent</h3>
-      <pre><code>{PROMPT}</code></pre>
+      <h2 className="then">Now pull a plug in your own app</h2>
+      <p>One file. Nothing in your project changes, and your key never leaves your computer. It runs your app with each service down, without and with an understudy, and stops every Produck call that could send or pay.</p>
+      <pre><code>{GET}{"\n"}{TRY}</code></pre>
       <div className="actions">
-        <button className="primary" onClick={() => void copy(PROMPT, "Copied. Paste it into Claude Code or Codex, in your project.")}>Copy for my agent</button>
-        <a className="secondary" href="/understudy.mjs" download>understudy.mjs</a>
-        <a className="secondary" href="/pairs.mjs" download>pairs.mjs</a>
+        <button className="primary" onClick={() => void copy(`${GET}\n${TRY}`, "Copied. Change the end to the command that runs your app.")}>Copy the command</button>
+        <button className="secondary" onClick={() => void copy(PROMPT, "Copied. Paste it into Claude Code or Codex, in your project or an empty folder.")}>Copy for my agent</button>
+        <a className="link" href="/merit.mjs" target="_blank" rel="noreferrer">Read the file first</a>
       </div>
       <p className="hint" role="status">{note}</p>
+
+      <div className="segments small" role="radiogroup" aria-label="Language">
+        {LANGUAGES.map((l) => <button key={l} role="radio" aria-checked={l === language} onClick={() => setLanguage(l)}>{l}</button>)}
+      </div>
+      <p className="hint">What it printed for a small program that we didn&rsquo;t change, <code>{command}</code>. {title}:</p>
+      <div className="endings">
+        <div data-end="bad"><p className="over">As it is</p><p className="who">It breaks</p><code>{before}</code></div>
+        <div data-end="good"><p className="over">With Merit</p><p className="who">It goes on</p><code>{after}</code></div>
+      </div>
+      <details><summary>Everything it printed, in {seconds} seconds</summary><pre><code>{said}</code></pre></details>
       <details>
-        <summary>Or do it by hand</summary>
-        <pre><code>{CODE}</code></pre>
-        <p className="hint">Tested stand-ins so far: exchange rates, the country of a city, web search, and speech. To see what your app does when a service breaks, there is <a href="/break.mjs" download>break.mjs</a>. Agents can ask Merit&rsquo;s MCP server, <code>{SITE}/mcp</code>, who can stand in for a route.</p>
+        <summary>What it can stand in for, and what it can&rsquo;t</summary>
+        <ul className="plain">
+          <li><b>Tested:</b> exchange rates (Frankfurter), the country of a city (Open-Meteo Geocoding), and web search (Exa, Tavily, Firecrawl), which costs about half a credit a call and only with <code>--paid</code>.</li>
+          <li><b>Not good enough yet:</b> reading a web page. None of three services reached our mark, so it isn&rsquo;t used.</li>
+          <li><b>Nobody can:</b> OSV, which knows the holes in a package. An empty reply from a broken lookup looks like &ldquo;safe&rdquo;, so your app gets to see the failure.</li>
+          <li><b>Everything else</b> passes through untouched, once. Searches with options we haven&rsquo;t tested do too.</li>
+          <li><b>Hosted apps</b> in JavaScript take <a href="/understudy.mjs" target="_blank" rel="noreferrer">understudy.mjs</a> and <a href="/pairs.mjs" target="_blank" rel="noreferrer">pairs.mjs</a> into their code. Those also keep the last good reply, for when Produck itself is down.</li>
+          <li><b>Agents</b> can ask who stands in for a route: <code>{SITE}/mcp</code>, tool <code>understudy_for</code>, no key.</li>
+        </ul>
       </details>
     </section>
   );

@@ -2,8 +2,11 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import pairs from "@/data/pairs.json";
+import saved from "@/data/show.json";
 import { by, country, narrate, seconds, when } from "@/lib/narrate";
-import { DOLLARS, money, PLUGS, type Plug, type Show } from "@/lib/show";
+import { getReady, inBrowser } from "@/lib/offline";
+import { DOLLARS, money, perform as performHere, PLUGS, type Kept, type Plug, type Show } from "@/lib/show";
+import { Failed } from "@/public/understudy.mjs";
 import { Audition } from "./Audition";
 import { Duck, PlugArt } from "./Duck";
 import { Take } from "./Take";
@@ -17,7 +20,7 @@ export function Stage({ first }: { first: Show }) {
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const [live, setLive] = useState(false);
-  const [lost, setLost] = useState("");
+  const [ready, setReady] = useState(false);
   const [heard, setHeard] = useState("");
   /** The same as `pulled`, but up to date between two very quick clicks. */
   const plugs = useRef<Plug[]>([]);
@@ -32,15 +35,31 @@ export function Stage({ first }: { first: Show }) {
       const next = await response.json();
       if (mine !== turn.current) return;
       if (!response.ok) throw new Error(next.error);
-      setShow(next); setLive(true); setLost("");
+      setShow(next); setLive(true);
+      const fresh = (part: Show["place"] | Show["rate"]) => part && "by" in part && part.by !== "last good reply" ? { value: part.value, service: part.service, at: part.at } : null;
+      const [place, rate] = [fresh(next.place), fresh(next.rate)];
+      if (place) await inBrowser.set(`place:${JSON.stringify(city)}`, place).catch(() => {});
+      if (rate) await inBrowser.set(`rate:${JSON.stringify({ from: "USD", to: rate.value && "to" in rate.value ? rate.value.to : "" })}`, rate).catch(() => {});
     } catch {
-      if (mine === turn.current) setLost("Our own server didn't answer. What you see is the last good reply.");
+      // No server and no Produck. The same file does the same thing here in the browser, with what it kept.
+      const ask = async () => { throw new Failed(navigator.onLine ? "can't be asked: our own server is down" : "can't be asked: there is no internet"); };
+      const here = await performHere({ city, pulled: [], ask, keep: inBrowser, saved: saved as unknown as Kept });
+      if (mine === turn.current) { setShow(here); setLive(true); }
     } finally {
       if (mine === turn.current) setBusy(false);
     }
   };
   // The first scene is a saved one. Bring it up to date as soon as the page is open.
   useEffect(() => { void perform(first.city, []); }, [first.city]);
+  const now = useRef(show.city);
+  now.current = show.city;
+  // Their own plug: the Wi-Fi. The scene changes the moment it goes, and again when it is back.
+  useEffect(() => {
+    const again = () => void perform(now.current, plugs.current);
+    window.addEventListener("offline", again); window.addEventListener("online", again);
+    void getReady(VOICED.flatMap((c) => ["elevenlabs", "deepgram"].map((v) => `/voices/${slug(c)}-${v}.mp3`))).then(setReady);
+    return () => { window.removeEventListener("offline", again); window.removeEventListener("online", again); };
+  }, []);
 
   const speak = (out: Plug[], city = show.city) => {
     if (!VOICED.includes(city)) { sound.current?.pause(); setHeard(`There is no recording for ${city}.`); return; }
@@ -79,12 +98,12 @@ export function Stage({ first }: { first: Show }) {
     <div className="app">
       <header className="bar">
         <Link className="brand" href="/">Merit</Link>
-        <nav aria-label="Pages"><Link href="/proof">Does it hold?</Link><Link href="/lookup">Look things up</Link></nav>
+        <nav aria-label="Pages"><a href="#take">Try it on your app</a><Link href="/proof">Does it hold?</Link></nav>
       </header>
       <main className="theatre">
         <div className="intro">
           <h1>Pull any plug. The show goes on.</h1>
-          <p>Merit gives every service your app depends on an understudy, tested before it is needed.</p>
+          <p>The services your app depends on get tested understudies. When one stops, another goes on.</p>
         </div>
 
         <section className="stage" aria-label="The stage" data-dark={pulled.includes("produck") || undefined} data-busy={busy || undefined}>
@@ -100,7 +119,7 @@ export function Stage({ first }: { first: Show }) {
               {old && "at" in old && <p className="stamp">Last good reply, {when(old.at)}</p>}
             </div>
           </div>
-          <p className="says" role="status">{lost || (live ? narrate(show, pulled) : "Asking for today’s price…")}</p>
+          <p className="says" role="status">{live ? narrate(show, pulled) : "Asking for today’s price…"}</p>
         </section>
 
         <div className="plugs" role="group" aria-label="Plugs">
@@ -130,12 +149,14 @@ export function Stage({ first }: { first: Show }) {
           <p className="hint" role="status">{heard}</p>
         </div>
 
+        {ready && <p className="dare"><b>Those were our plugs. Now pull yours: turn off your Wi-Fi.</b> Then press a city, or reload this page.</p>}
+
+        <Take />
         <details className="evidence">
           <summary>Show me the proof</summary>
           <Evidence show={show} />
         </details>
         <Audition />
-        <Take />
         <footer className="foot"><p className="hint">Built for the Produck Quackathon. <a href="https://agentic.tryproduck.com">Produck</a> reaches every service here.</p></footer>
       </main>
     </div>

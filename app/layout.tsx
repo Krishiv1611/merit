@@ -6,7 +6,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--inter" });
 
 export const metadata: Metadata = {
   title: "Merit: pull any plug, the show goes on",
-  description: "Every service your app depends on gets a tested understudy. When one stops, another goes on. Built on Produck.",
+  description: "See your own app lose a service, and then keep going. One command, nothing to change, your key stays with you. Built on Produck.",
 };
 export const viewport: Viewport = {
   width: "device-width",

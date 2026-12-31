@@ -8,14 +8,15 @@ export const seconds = (ms: number) => `${(Math.max(ms, 100) / 1000).toFixed(1)}
 type Part = Show["place"] | Show["rate"];
 export const by = (part: Part) => (part && "by" in part ? part.by : null);
 /** They answered, and the answer was that there is no such thing. Not reaching them is something else. */
-const unknown = (why: string[]) => why.some((w) => /doesn't know|answered 404|has no page|doesn't say/.test(w)) && !why.some((w) => /resting|can't be reached|couldn't be asked/.test(w));
+const unknown = (why: string[]) => why.some((w) => /doesn't know|answered 404|has no page|doesn't say/.test(w)) && !why.some((w) => /resting|can't be reached|couldn't be asked|no internet|our own server/.test(w));
 
 /** What just happened on the stage, in one or two sentences. It never says more than we know. */
 export function narrate(show: Show, pulled: Plug[]): string {
   const { place, rate, city } = show;
   const out = pulled.includes("produck");
   const resting = [place, rate].some((p) => p?.why.some((w) => w.includes("resting")));
-  const nobody = out ? "Produck is unplugged, so nobody can be asked." : resting ? "Live calls are resting: today’s limit is reached." : null;
+  const why = [place, rate].flatMap((p) => p?.why ?? []);
+  const nobody = why.some((w) => w.includes("no internet")) ? "You just unplugged the whole internet, so nobody can be asked." : why.some((w) => w.includes("our own server")) ? "Our own server can’t be reached, so nobody can be asked." : out ? "Produck is unplugged, so nobody can be asked." : resting ? "Live calls are resting: today’s limit is reached." : null;
   if ("error" in place) {
     if (/add the country/.test(place.error)) return `Several countries have a ${city}. Add the country, such as “Valencia, Spain”.`;
     if (unknown(place.why)) return `Nobody here knows a city called ${city}. So there is no price.`;

@@ -20,7 +20,8 @@ function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) 
 const app = (name: string) => (name === "rate" ? "Exchange rate" : "Country of a city");
 
 export default function Proof() {
-  const { standIns, plain, lift } = proof;
+  const { standIns, cast, tries, plain, lift } = proof;
+  const clean = (arm: string) => (proof.backup.runs as unknown as Run[]).filter((r) => r.arm === arm && r.passed === r.of).length;
   const lists = proof.lists as unknown as List[];
   const { cold, workflow, model } = proof.backup;
   const runs = proof.backup.runs as unknown as Run[];
@@ -28,12 +29,24 @@ export default function Proof() {
   const saved = workflow.turns <= cold.turns / 2 && workflow.seconds <= cold.seconds / 2 && workflow.passed / workflow.of >= cold.passed / cold.of;
   return (
     <div className="app">
-      <header className="bar"><Link className="brand" href="/">Merit</Link><nav aria-label="Pages"><Link href="/">The stage</Link><Link href="/lookup">Look things up</Link></nav></header>
+      <header className="bar"><Link className="brand" href="/">Merit</Link><nav aria-label="Pages"><Link href="/">The stage</Link><Link href="/#take">Try it on your app</Link></nav></header>
       <main className="proof">
         <div className="intro">
           <h1>Does it hold?</h1>
           <p>What we tested, what came out, and what went wrong. The questions were written down before each run.</p>
         </div>
+        <section>
+          <h2 className="then">Does an app that nobody changed go on?</h2>
+          <p>Two small programs, one in JavaScript with Produck&rsquo;s address written into it, one in Python. Neither has a backup. <code>merit.mjs try</code> took each service away in turn, on 31 December, with live services.</p>
+          <Table head={["Program", "As it is", "With Merit", "Time"]} rows={Object.entries(tries).map(([name, t]) => [name, "Broke both times", /(\d of \d) went on/.exec(t.said)![1]! + " went on", `${t.seconds} s`])} />
+          <p className="hint">With <code>--all</code>, the JavaScript one went on in 13 of 13 failures, against 0 of 13 as it is. The programs: <a href="/kit/sample.mjs">sample.mjs</a>, <a href="/kit/sample.py">sample.py</a>. The test that nothing is ever sent twice, and nothing at all during a try: tests/address.test.ts.</p>
+        </section>
+        <section>
+          <h2 className="then">Who may stand in for a search, or for reading a page?</h2>
+          <p>We asked three paid services the same 15 questions and the same 12 pages, once each. What a right answer must contain was written down first. Each is scored for itself.</p>
+          <Table head={["Job", "Service", "Right", "Needed", "Stands in", "Missed"]} rows={cast.map((c) => [c.job, c.name, `${c.right} of ${c.of}`, c.needed, c.offered ? "Yes" : "No", c.misses.join("; ") || "Nothing"])} />
+          <p className="hint">Exa found nearly everything too, but sends no text here, so it never replaces the other two. For pages nobody reached the mark: two misses were a heading that a service leaves out, and two calls got no answer in the same second. We keep our rule, so no page reader stands in yet. Every answer: data/cast.json.</p>
+        </section>
         <section>
           <h2 className="then">Do understudies agree with the ones they replace?</h2>
           <p>We asked both services the same thing at the same moment. A pair that agrees on fewer than nine in ten isn&rsquo;t offered to anyone.</p>
@@ -41,11 +54,12 @@ export default function Proof() {
           <ul className="misses">
             {standIns.flatMap((s) => s.misses.map((m) => <li key={s.title + m.input}><b>{m.input}</b>: {s.sides[0]} said {m.a}, {s.sides[1]} said {m.b}.</li>))}
           </ul>
-          <p className="hint">The first round of cities failed. Hanoi was our own mistake, an old country code. Valencia and San Jose are names that several countries share, so Merit now asks for the country. The second round used new cities. For web search, both had to have a known answer in the first five results. Speech is offered too: ElevenLabs and Deepgram each spoke the same five lines, and we didn&rsquo;t judge which sounds better. Every reply: data/pairs-results.json.</p>
+          <p className="hint">The first round of cities failed. Hanoi was our own mistake, an old country code. Valencia and San Jose are names that several countries share, so Merit now asks for the country. The second round used new cities. Speech is offered too: ElevenLabs and Deepgram each spoke the same five lines, and we didn&rsquo;t judge which sounds better. Every reply: data/pairs-results.json.</p>
         </section>
         <section>
           <h2 className="then">Does our workflow help an agent?</h2>
-          <p>Twelve times we gave {model} a small program and asked for a backup that survives everything: half with our <b>add a backup</b> workflow, half without. Then we ran each program nine times: with nothing broken, with the service broken in seven ways, and with Produck down for a question nobody had ever answered.</p>
+          <p>Twelve times we gave {model} a small program and asked for a backup that survives everything: half with an earlier version of our <b>add a backup</b> workflow, half without. Then we ran each program nine times: with nothing broken, with the service broken in seven ways, and with Produck down for a question nobody had ever answered.</p>
+          <p><b>{clean("workflow")} of 6 programs written with it survived every case, and {clean("cold")} of 6 without.</b> The other five all missed the same one: a stand-in that asks for 2 seconds.</p>
           <p><b>With it: {workflow.turns} turns and {workflow.seconds} seconds. Without it: {cold.turns} turns and {cold.seconds} seconds</b> (the middle run of each six). The programs passed {workflow.passed} of {workflow.of} cases with it, and {cold.passed} of {cold.of} without. {saved ? "" : "We had said we would claim a saving only if turns and time both halved. They didn’t, so we don’t."}</p>
           <Table head={["Program", "Workflow", "Round", "Cases passed", "Turns", "Seconds", "Lines written", "What failed"]} rows={runs.map((r) => [app(r.app), r.arm === "cold" ? "No" : "Yes", r.round, `${r.passed} of ${r.of}`, r.turns, r.seconds, r.lines, r.misses.map((m) => m.replace(/^busy: no answer.*/, "Gave up when the stand-in asked for 2 seconds")).join("; ") || "Nothing"])} />
           <p className="hint">What this doesn&rsquo;t show: the workflow side also had our tool and our two files, which is the point of them, and no agent could run its program, so this is the time to write a backup, not to prove one. An agent without us can write a good backup; it takes longer. Most of those stopped at one case: a stand-in that asks for 2 seconds. Produck marks that reply as an error, and the wait gets lost with it. These runs used the workflow&rsquo;s text, not a replay in Produck. Our runner lost two programs from the workflow side, because it cut them out of the answer wrongly. We fixed that and repeated those two; with the lost ones counted instead, the middle would be 33 seconds and 4 turns. Produck went down during the first grading, so we taught the grader to ask again when something broke that we didn’t break, and graded all twelve afresh. The rules, the runner and every program: workflows/backup.</p>

@@ -71,5 +71,8 @@ it("says what happened, and never more than it knows", async () => {
   expect(await say("Tokyo", [], { resting: true })).toBe("Live calls are resting: today’s limit is reached. There is no earlier reply for Tokyo, so there is no price.");
   expect(await say("Tokyo", [], { ask: down })).toBe("Nobody could be reached just now. There is no earlier reply for Tokyo, so there is no price.");
   expect(await say("Mumbai", [], { ask: down, saved: saved("Mumbai") })).toMatch(/^Nobody could find the city just now, understudy included\. We didn’t plan that\. This is the last good reply/);
+  const offline = async () => { throw new Failed("can't be asked: there is no internet"); };
+  expect(await say("Mumbai", [], { ask: offline, saved: saved("Mumbai") })).toBe("You just unplugged the whole internet, so nobody can be asked. This is the last good reply, from 31 Dec, 21:30 IST.");
+  expect(await say("Tokyo", [], { ask: offline })).toBe("You just unplugged the whole internet, so nobody can be asked. There is no earlier reply for Tokyo, so there is no price.");
   expect(await say("New York City", ["rate"])).toContain("dollars");
 });

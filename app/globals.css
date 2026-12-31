@@ -294,3 +294,15 @@ a.brand { color: inherit; text-decoration: none; }
   .actors { width: 66%; justify-self: center; margin-top: .75rem; }
   .plugs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.dare { margin: 2rem auto 0; max-width: 44rem; padding: 1rem 1.5rem; border-radius: 1.25rem; background: var(--amber-wash); text-align: center; text-wrap: balance; }
+.theatre .take { margin-top: 3rem; }
+.segments.small { width: fit-content; margin-top: 1.75rem; }
+.segments.small button { padding: 0 1rem; }
+.take > .hint { margin-top: .75rem; }
+.endings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: .75rem; }
+.endings > div { padding: 1.25rem; border-radius: 1.25rem; background: var(--raised); border-left: .3rem solid var(--red); }
+.endings > div[data-end="good"] { border-color: var(--green); }
+.endings .who { margin: .1rem 0 .5rem; }
+.endings [data-end="bad"] .who { color: var(--red); } .endings [data-end="good"] .who { color: var(--green); }
+.plain { padding-left: 1.1rem; } .plain li { margin: .5rem 0; max-width: 46rem; }
+@media (max-width: 46rem) { .endings { grid-template-columns: 1fr; } }
