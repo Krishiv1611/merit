@@ -308,3 +308,24 @@ a.brand { color: inherit; text-decoration: none; }
 @media (max-width: 46rem) { .endings { grid-template-columns: 1fr; } }
 .printed { margin-top: .75rem; padding: 1rem 1.25rem; overflow-x: auto; border-radius: 1rem; background: var(--raised); white-space: pre-wrap; }
 .proof summary { width: fit-content; padding: .6rem 0; color: var(--blue); cursor: pointer; }
+
+/* The opening: one email, then two */
+.opening { padding-top: 1.5rem; }
+.theatre .opening h1 { font-size: clamp(2.25rem, 6vw, 4rem); letter-spacing: -.035em; }
+.letters { display: grid; gap: 1rem; max-width: 32rem; margin-inline: auto; }
+.letters[data-two] { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; }
+.letter { position: relative; padding: 1.25rem 1.5rem 3.5rem; border: 2px solid var(--line); border-radius: 1.25rem; background: var(--sheet); box-shadow: 0 .6rem 2rem rgb(0 0 0 / .07); font-size: 1.1875rem; line-height: 1.5; overflow-wrap: anywhere; }
+.letters[data-two] .letter { animation: open .35s var(--ease); }
+@keyframes open { from { transform: scale(.97); opacity: 0; } }
+.letter .over { font-weight: 500; letter-spacing: 0; }
+.letter .subject { margin: .5rem 0 .25rem; font-weight: 600; }
+.letter mark { padding: 0 .3rem; border-radius: .4rem; color: inherit; font-weight: 700; white-space: nowrap; }
+.letter[data-mark="bad"] { border-color: var(--red); } .letter[data-mark="bad"] mark { background: color-mix(in srgb, var(--red) 20%, transparent); }
+.letter[data-mark="good"] { border-color: var(--green); } .letter[data-mark="good"] mark { background: color-mix(in srgb, var(--green) 20%, transparent); }
+.letter .stamp { position: absolute; right: 1.25rem; bottom: 1rem; margin: 0; color: light-dark(#97101f, #ff8591); }
+.told { min-height: 1.4rem; margin: .875rem auto 0; text-align: center; text-wrap: balance; }
+.ask { display: flex; justify-content: center; gap: .5rem; margin-top: 1rem; }
+.ask input { width: 11rem; min-width: 0; min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--line); border-radius: 1.375rem; background: var(--sheet); }
+#stage { margin-top: 4rem; }
+#stage, .take { scroll-margin-top: 4.5rem; }
+@media (max-width: 46rem) { .letters[data-two] { grid-template-columns: 1fr; } .letter { padding: 1rem 1.25rem 3.25rem; font-size: 1.0625rem; } .opening { padding-top: .5rem; } }

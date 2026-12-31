@@ -24,8 +24,8 @@ export function Take() {
   };
   return (
     <section className="take" id="take">
-      <h2 className="then">Now pull a plug in your own app</h2>
-      <p>One file. Nothing in your project changes, and your key goes to Produck only, never to us. It runs your app with each service down, without and with an understudy, and stops every Produck call that could send or pay.</p>
+      <h2 className="then">Does your app send nothing? Test what it prints</h2>
+      <p>The same file. It runs your program with each service down and each rate wrong, without and with an understudy, and stops every Produck call that could send or pay.</p>
       <pre><code>{GET}{"\n"}{TRY}</code></pre>
       <div className="actions">
         <button className="primary" onClick={() => void copy(`${GET}\n${TRY}`, "Copied. Change the end to the command that runs your app.")}>Copy the command</button>

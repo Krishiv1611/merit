@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { perform, PLUGS, type Kept, type Plug } from "../lib/show";
+import { lie, perform, PLUGS, type Kept, type Plug } from "../lib/show";
 import { narrate } from "../lib/narrate";
 import { Failed, inMemory } from "../public/understudy.mjs";
 
@@ -75,4 +75,16 @@ it("says what happened, and never more than it knows", async () => {
   expect(await say("Mumbai", [], { ask: offline, saved: saved("Mumbai") })).toBe("You just unplugged the whole internet, so nobody can be asked. This is the last good reply, from 31 Dec, 21:30 IST.");
   expect(await say("Tokyo", [], { ask: offline })).toBe("You just unplugged the whole internet, so nobody can be asked. There is no earlier reply for Tokyo, so there is no price.");
   expect(await say("New York City", ["rate"])).toContain("dollars");
+});
+it("moves the decimal point of a real reply, and lets the understudy's rate through instead", async () => {
+  const keep = inMemory();
+  const { said, rate } = await lie({ ask: router(), keep, saved: saved("Mumbai") });
+  expect(said).toBeCloseTo(0.9356, 6);
+  expect(rate).toMatchObject({ by: "understudy", service: "CoinGecko", value: { rate: 93.53 }, why: [expect.stringContaining("Frankfurter")] });
+  // The lie is never kept for later.
+  expect(await keep.get('rate:{"from":"USD","to":"INR"}')).not.toMatchObject({ value: { rate: said } });
+});
+it("still has a dated rate for the email when nobody can be asked", async () => {
+  const offline = async () => { throw new Failed("can't be asked: there is no internet"); };
+  for (const more of [{ ask: offline }, { ask: router(), resting: true }]) expect(await lie({ keep: inMemory(), saved: saved("Mumbai"), ...more })).toMatchObject({ said: null, rate: { by: "last good reply", value: { rate: 90 }, at: "2026-12-31T16:00:00.000Z" } });
 });

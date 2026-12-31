@@ -5,8 +5,8 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--inter" });
 
 export const metadata: Metadata = {
-  title: "Merit: pull any plug, the show goes on",
-  description: "See your own app lose a service, and then keep going. One command, nothing to change, your key stays with you. Built on Produck.",
+  title: "Merit: would you send this email?",
+  description: "Run your own app with nothing delivered. Make a service lie, and read the email it would have sent. One file, nothing to change, your key stays with you. Built on Produck.",
 };
 export const viewport: Viewport = {
   width: "device-width",

@@ -9,6 +9,8 @@ import { DOLLARS, money, perform as performHere, PLUGS, type Kept, type Plug, ty
 import { Failed } from "@/public/understudy.mjs";
 import { Audition } from "./Audition";
 import { Duck, PlugArt } from "./Duck";
+import { Opening } from "./Email";
+import { Rehearse } from "./Rehearse";
 import { Take } from "./Take";
 
 /** Cities with a recorded greeting. The recordings never say the price, because it changes. */
@@ -98,13 +100,12 @@ export function Stage({ first }: { first: Show }) {
     <div className="app">
       <header className="bar">
         <Link className="brand" href="/">Merit</Link>
-        <nav aria-label="Pages"><a href="#take">Try it on your app</a><Link href="/proof">Does it hold?</Link></nav>
+        <nav aria-label="Pages"><a href="#rehearse">Try it on your app</a><Link href="/proof">Does it hold?</Link></nav>
       </header>
       <main className="theatre">
-        <div className="intro">
-          <h1>Pull any plug. The show goes on.</h1>
-          <p>The services your app depends on get tested understudies. When one stops, another goes on.</p>
-        </div>
+        <Opening rate={rate} />
+        <Rehearse />
+        <h2 className="then" id="stage">Pull any plug. The show goes on.</h2>
 
         <section className="stage" aria-label="The stage" data-dark={pulled.includes("produck") || undefined} data-busy={busy || undefined}>
           <div className="curtain" aria-hidden="true" /><div className="curtain right" aria-hidden="true" />
