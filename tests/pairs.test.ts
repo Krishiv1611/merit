@@ -1,6 +1,8 @@
 import { expect, it } from "vitest";
 import catalogue from "../data/pairs.json";
 import reference from "../data/reference-rates.json";
+import cast from "../data/cast.json";
+import { SERVICES } from "../public/merit.mjs";
 import results from "../data/pairs-results.json";
 import * as pairs from "../public/pairs.mjs";
 import { samePlace, sameRate, validPlace, validRate } from "../public/pairs.mjs";
@@ -29,6 +31,7 @@ const WORLD: Record<string, (r: any) => unknown> = {
     "Valencia,_Spain": page("Valencia", "City in Spain"),
     "Valencia,_Chile": page("Valencia", "City in Spain"),
   } as Record<string, unknown>)[r.path_params.title],
+  "firecrawl:post:/search": () => ({ success: true, data: { web: [{ title: "Danube", url: "https://a.test", description: "It flows through Budapest.", position: 1 }] } }),
   "exa:post:/search": () => ({ results: [{ title: "Danube", url: "https://a.test" }] }),
   "tavily:post:/search": () => ({ results: [{ title: "Danube", url: "https://a.test", content: "It flows through Budapest." }] }),
   "deepgram:post:/v1/speak": () => ({ audio: btoa("ID3 sound") }),
@@ -52,6 +55,13 @@ it("offers only pairs that were really tried and passed", () => {
   }
   expect(catalogue[0]).toMatchObject({ agreed: results.rate.runs.filter((r) => r.agree).length, tried: results.rate.runs.length });
   expect(catalogue[1]).toMatchObject({ agreed: results.place.runs.filter((r) => r.agree).length, tried: results.place.runs.length });
+});
+it("scores every search service for itself, and offers only those that passed", () => {
+  const right = (name: "Exa" | "Tavily" | "Firecrawl") => cast.search.filter((r) => r[name].right).length;
+  expect(catalogue[2]!.services.map((s: any) => [s.name, s.right, s.of, s.standsIn])).toEqual([["Exa", right("Exa"), 15, false], ["Tavily", right("Tavily"), 15, true], ["Firecrawl", right("Firecrawl"), 15, true]]);
+  for (const s of catalogue[2]!.services.filter((x) => x.standsIn) as any[]) expect(s.right).toBeGreaterThanOrEqual(14);
+  // Pages: nobody reached 11 of 12, so merit.mjs must not use them.
+  for (const [id, it] of Object.entries(SERVICES)) if (it.kind === "page" && it.ask) expect([id, it.proven]).toEqual([id, false]);
 });
 it("reads the same rate from both, the right way up", async () => {
   const input = { from: "USD", to: "INR" }, valid = validRate(reference.rates);
@@ -87,5 +97,6 @@ it("reads the country out of a page's own words", async () => {
 it("gives search results and speech one shape each", async () => {
   expect(await service("Exa").get("q")).toEqual([{ title: "Danube", url: "https://a.test", text: "" }]);
   expect(await service("Tavily").get("q")).toEqual([{ title: "Danube", url: "https://a.test", text: "It flows through Budapest." }]);
+  expect(await service("Firecrawl").get("q")).toEqual(await service("Tavily").get("q"));
   expect(new TextDecoder().decode(await service("Deepgram").get("hi"))).toBe("ID3 sound");
 });

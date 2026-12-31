@@ -77,6 +77,10 @@ export const tavily = (ask) => ({
   name: "Tavily",
   get: async (query, signal) => (await ask({ route_id: "tavily:post:/search", body: { query, max_results: 10 } }, signal)).results.map((r) => ({ title: r.title ?? "", url: r.url, text: r.content ?? "" })),
 });
+export const firecrawl = (ask) => ({
+  name: "Firecrawl",
+  get: async (query, signal) => (await ask({ route_id: "firecrawl:post:/search", body: { query, limit: 10 } }, signal)).data.web.map((r) => ({ title: r.title ?? "", url: r.url, text: r.description ?? "" })),
+});
 
 /** A text → the sound of it, as the bytes of an MP3. */
 export const elevenlabs = (ask) => ({

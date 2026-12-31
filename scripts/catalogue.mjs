@@ -6,6 +6,9 @@ import * as pairs from "../public/pairs.mjs";
 import { viaProduck } from "../public/understudy.mjs";
 
 const results = JSON.parse(readFileSync("data/pairs-results.json", "utf8"));
+const cast = JSON.parse(readFileSync("data/cast.json", "utf8"));
+/** Each service is scored for itself. */
+const score = (job, name) => ({ right: cast[job].filter((r) => r[name].right).length, of: cast[job].length });
 const service = (fn, route, standsIn, trap) => ({ name: pairs[fn](() => {}).name, route, standsIn, trap, export: fn });
 const voices = readdirSync("public/voices").length / 2;
 const list = [
@@ -29,17 +32,18 @@ const list = [
   },
   {
     job: "web search", call: "search", valid: "(v) => v.length > 0", example: "\"your question\"", free: false, asks: "a question", gives: "[{ title, url, text }]",
-    limits: "Costs credits. The results differ, so compare whether the answer is there, not the lists. Exa sends no text here, so it can't stand in for an app that reads the text.",
-    agreed: results.search.right.Tavily, tried: results.search.tried, testedAt: results.search.testedAt, meaning: "a known answer was in the first five results",
+    limits: "Costs credits. The results differ, so compare whether the answer is there, not the lists. Exa sends no text here, so it never stands in for the other two.",
+    agreed: Math.min(score("search", "Tavily").right, score("search", "Firecrawl").right), tried: cast.search.length, testedAt: cast.testedAt, meaning: "each stand-in had the known answer in its first five results",
     services: [
-      service("exa", "exa:post:/search", false, "On Produck's shared account it sends titles and links, without text."),
-      service("tavily", "tavily:post:/search", true, "The text is in `content`, not `text`."),
+      { ...service("exa", "exa:post:/search", false, "On Produck's shared account it sends titles and links, without text."), ...score("search", "Exa") },
+      { ...service("tavily", "tavily:post:/search", true, "The text is in `content`, not `text`."), ...score("search", "Tavily") },
+      { ...service("firecrawl", "firecrawl:post:/search", true, "The results are in `data.web`, and the text in `description`."), ...score("search", "Firecrawl") },
     ],
   },
   {
     job: "say a text aloud", call: "say", valid: "(v) => v.length > 2000", example: "\"Good evening.\"", free: false, asks: "a text of up to a few sentences", gives: "the bytes of an MP3",
     limits: "Costs credits. The voice changes. English lines tested. We checked that both spoke, not which sounds better.",
-    agreed: voices, tried: voices, testedAt: "2026-12-31", meaning: "both sent a playable MP3 of the same short line",
+    agreed: voices, tried: voices, testedAt: "2026-12-31", meaning: "both sent a playable MP3 of the same short line. That is not a judgement of the voices",
     services: [
       service("elevenlabs", "elevenlabs:post:/v1/text-to-speech/{voice_id}", true, "Sends a link that stops working after an hour. Produck's shared account allows about 40 voices only; this is one of them."),
       service("deepgram", "deepgram:post:/v1/speak", true, "Sends the sound itself as base64 in `audio`, not a link."),

@@ -6,7 +6,7 @@
  *
  * The names are the first part of a route id. Your program has to take Produck's address from PRODUCK_URL:
  * this file stands in between and passes everything else on to Produck. It changes nothing in your project,
- * except what your program itself writes. From Merit, https://merit-theta-six.vercel.app
+ * except what your program itself writes. Ends with 0 only when every answer was right. From Merit, https://merit-theta-six.vercel.app
  */
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -93,6 +93,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const command = process.argv.slice(cut + 1);
   if (cut < 0 || !main || !command.length) { console.error("Usage: node break.mjs <main service> <its stand-in> -- <command>"); process.exit(1); }
   const wire = await between({ main, standIn });
+  /** The same words, and numbers within 2% of the run in which nothing was broken. Dates of old replies may be added. */
+  const NUMBER = /-?\d[\d,]*(?:\.\d+)?/g, numbers = (s) => (s.match(NUMBER) ?? []).map((n) => Number(n.replace(/,/g, "")));
+  const alike = (a, b) => { const [x, y] = [numbers(a), numbers(b)]; return x.length > 0 ? x.every((n, i) => Math.abs(n - (y[i] ?? Infinity)) <= 0.02 * Math.abs(n)) : a.trim() === b.trim(); };
+  let healthy = null, wrong = 0;
   const pause = (ms) => new Promise((done) => setTimeout(done, ms));
   for (const [fault, says] of Object.entries(FAULTS)) {
     let played;
@@ -104,8 +108,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       if (tries < 5) { console.log(`  (not us: ${wire.state.outside[0]}. Asking again in 6 seconds.)`); await pause(6000); }
     }
     const { code, out, err, seconds } = played;
-    console.log(`${says}\n  ${code === 0 ? "answered" : "gave no answer"} in ${seconds} s: ${(out || err).split("\n").pop().slice(0, 220)}${wire.state.tooEarly ? "  (asked again too early)" : ""}${wire.state.outside.length ? `  (not us: ${wire.state.outside[0]})` : ""}`);
+    if (fault === "none") { healthy = code === 0 && out ? out.split("\n").pop() : null; if (!healthy) { console.log(`Your program fails even when nothing is broken: ${(err || out).split("\n").pop().slice(0, 200)}`); wire.close(); process.exit(2); } }
+    const right = code === 0 && Boolean(out) && alike(healthy, out.split("\n").pop()) && !wire.state.tooEarly;
+    if (!right) wrong++;
+    console.log(`${says}\n  ${right ? "RIGHT" : code === 0 ? "WRONG" : "NO ANSWER"} in ${seconds} s: ${(out || err).split("\n").pop().slice(0, 220)}${wire.state.tooEarly ? "  (asked again too early)" : ""}${wire.state.outside.length ? `  (not us: ${wire.state.outside[0]})` : ""}`);
     await pause(1500);
   }
   wire.close();
+  console.log(wrong ? `\n${wrong} of ${Object.keys(FAULTS).length} went wrong.` : `\nAll ${Object.keys(FAULTS).length} went right.`);
+  process.exitCode = wrong ? 1 : 0;
 }

@@ -5,7 +5,7 @@ const SITE = "https://merit-theta-six.vercel.app";
 const WORDS: Record<string, [is: RegExp, isnt: RegExp]> = {
   "exchange rate": [/exchange|currenc|convert|conversion|forex|\bfx\b|\brates?\b|rupee|dollar|euro/i, /bitcoin|crypto|\bcoins?\b|token|interest|stock|share/i],
   "country of a city": [/countr|\bcit(y|ies)\b|geocod|coordinates|latitude/i, /compan|headquarter|weather|time ?zone|population|address|village/i],
-  "web search": [/search|look up on the web|find pages/i, /image|video|news only/i],
+  "web search": [/search|look up on the web|find pages/i, /image|video|news only|company|place|map/i],
   "say a text aloud": [/speech|voice|speak|\bsay\b|aloud|audio|\btts\b|narrat/i, /transcri|listen|recogni/i],
 };
 
@@ -13,19 +13,21 @@ const WORDS: Record<string, [is: RegExp, isnt: RegExp]> = {
 export function understudyFor(route: string, job: string) {
   const pair = pairs.find((p) => p.services.some((s) => s.route === route) && WORDS[p.job]![0].test(job) && !WORDS[p.job]![1].test(job));
   const main = pair?.services.find((s) => s.route === route);
-  const standIn = pair?.services.find((s) => s.route !== route);
-  if (!pair || !main || !standIn?.standsIn) {
+  const [standIn, second] = pair?.services.filter((s) => s.route !== route && s.standsIn) ?? [];
+  if (/^osv:/.test(route)) return { tested: false, why: "Nobody else on Produck knows this. An empty reply from a broken lookup looks just like \"no known holes\", so a guess would be dangerous.", next: "Let the app stop and say so. Never show \"safe\" when the lookup failed.", tested_jobs: pairs.map((p) => p.job) };
+  if (!pair || !main || !standIn) {
     return {
       tested: false,
-      why: pair ? `${standIn!.name} can't replace ${main!.name} fully. ${pair.limits}` : "Merit hasn't tested a stand-in for that route and that job.",
+      why: pair ? `Nobody can replace ${main!.name} fully. ${pair.limits}` : "Merit hasn't tested a stand-in for that route and that job.",
       next: "Don't guess. Use `audition` with three answers you know to find a candidate, then compare both on at least five inputs before you rely on it.",
       tested_jobs: pairs.map((p) => p.job),
     };
   }
   const about = (s: typeof main) => ({ name: s.name, route: s.route, watch_out: s.trap });
   return {
-    tested: true, job: pair.job, main: about(main), standIn: about(standIn),
+    tested: true, job: pair.job, main: about(main), standIn: about(standIn), ...(second && { second: about(second) }),
     agreed: `${pair.agreed} of ${pair.tried}`, meaning: pair.meaning, tested_at: pair.testedAt.slice(0, 10), costs_credits: !pair.free, limits: pair.limits,
+    try_it: `node merit.mjs try${pair.free ? "" : " --paid"} --yes -- <the command that runs your app>   (one file: ${SITE}/merit.mjs. It shows the app without and with the stand-in, and changes nothing)`,
     files: [`${SITE}/understudy.mjs`, `${SITE}/pairs.mjs`],
     use: `import { understudy, viaProduck, inFile } from "./understudy.mjs";
 import { ${main.export}, ${standIn.export} } from "./pairs.mjs";

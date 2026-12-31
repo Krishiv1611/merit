@@ -76,10 +76,17 @@ it("tries a web app that keeps running, through a page", async () => {
   expect(await go(web, { visit: `http://localhost:${port}/` })).toBe(0);
   expect(said).toMatch(/GOES ON {2}CoinGecko stood in\. 93\.62 rupees/);
 }, 60_000);
+it("checks an app that has its own backup, without helping it", async () => {
+  expect(await go(PRICE, { asIs: true })).toBe(1);
+  const own = `${RATE}let rate = reply.body.rate; if (!rate) { const c = await send(\`async () => produck.call({ route_id: "coingecko:get:/simple/price", query: { ids: "bitcoin", vs_currencies: "usd,inr" } })\`); rate = c.body.bitcoin.inr / c.body.bitcoin.usd; } console.log(\`49 dollars is \${(49 * rate).toFixed(2)} rupees\`);`;
+  expect(await go(own, { asIs: true })).toBe(0);
+  expect(said).toContain("its own backup");
+}, 60_000);
 it("judges words exactly and numbers closely", () => {
   expect(alike("49 USD is 4,584.44 INR", "49 USD is 4,589.10 INR")).toBe(true);
   expect(alike("49 USD is 4,584.44 INR", "49 USD is 45.84 INR")).toBe(false);
   expect(alike("Nairobi is in KE", "Nairobi is in TZ")).toBe(false);
+  expect(alike('{"rate":93.56,"source":"frankfurter"}', '{"rate":93.62,"source":"coingecko"}')).toBe(true);
   expect(judge({ code: 0, out: "", err: "" }, { out: "x" }, {})[0]).toBe("wrong");
   expect(judge({ code: 0, out: "x", err: "" }, { out: "x" }, { kind: "search" })[0]).toBe("unknown");
 });

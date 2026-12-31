@@ -288,8 +288,11 @@ const play = (command, env, { cwd, longestMs }) => new Promise((done) => {
 });
 
 const NUMBER = /-?\d[\d,]*(?:\.\d+)?/g;
+/** Who answered may differ. An app that names its backup is being honest, not wrong. */
+const WHO = /\b(frankfurter|coingecko|open-?meteo([- ]geocoding)?|wikipedia|exa|tavily|firecrawl)\b/gi;
 /** The same words, and numbers within 2% of each other. */
 export function alike(a, b) {
+  [a, b] = [a.replace(WHO, "@"), b.replace(WHO, "@")];
   const numbers = (s) => (s.match(NUMBER) ?? []).map((n) => Number(n.replace(/,/g, "")));
   const [x, y] = [numbers(a), numbers(b)];
   return a.replace(NUMBER, "#") === b.replace(NUMBER, "#") && x.length === y.length && x.every((n, i) => n === y[i] || Math.abs(n - y[i]) <= 0.02 * Math.max(Math.abs(n), Math.abs(y[i])));
@@ -310,7 +313,7 @@ const say = (line = "") => console.log(line);
 const blame = ({ err, out }) => { const lines = `${err}\n${out}`.split("\n").map((l) => l.trim()).filter(Boolean); return (lines.find((l) => /^(Uncaught )?[\w.]*(Error|Exception)\b.*:/.test(l)) ?? lines.find((l) => /error|cannot|failed|no answer/i.test(l)) ?? lines[0] ?? "no message").slice(0, 100); };
 const last = (ended) => (ended.out.split("\n").filter(Boolean).pop() ?? "").slice(0, 110);
 /** Breaks each service an app reads from. Returns 0 when every protected ending is right, 1 when one isn't, 2 when nothing was proven. */
-export async function tryOn(command, { paid = false, expect, all = false, visit, env: names = [], cwd, upstream, timeoutMs = 6000, longestMs = 40_000, givesUpMs } = {}) {
+export async function tryOn(command, { paid = false, expect, all = false, asIs = false, visit, env: names = [], cwd, upstream, timeoutMs = 6000, longestMs = 40_000, givesUpMs } = {}) {
   let notes = [], trouble = [];
   const state = { protect: false, paid, readsOnly: true, timeoutMs, givesUpMs, down: [], heard: {}, keepHeard: true, onTrouble: (t) => trouble.push(t) };
   const wire = await between(state, { upstream, onNotes: (n) => notes.push(n) });
@@ -348,7 +351,7 @@ export async function tryOn(command, { paid = false, expect, all = false, visit,
     for (const id of calls) if (!canReplace(id)) say(`  Nobody can stand in for ${id} yet. If it fails, your app sees that.`);
     if (!covered.length) { say("\nNot tested. None of these has a tested stand-in."); return 2; }
     const paying = covered.filter((id) => SERVICES[id].paid);
-    if (paying.length && !paid) { say(`\nNot tested. ${[...new Set(paying.map((id) => SERVICES[id].name))].join(" and ")} can only be replaced by services that cost credits, about half a credit a call.\nTo allow that: node merit.mjs try --paid${expect ? "" : ' --expect "words the answer must have"'} -- …`); return 2; }
+    if (paying.length && !paid && !asIs) { say(`\nNot tested. ${[...new Set(paying.map((id) => SERVICES[id].name))].join(" and ")} can only be replaced by services that cost credits, about half a credit a call.\nTo allow that: node merit.mjs try --paid${expect ? "" : ' --expect "words the answer must have"'} -- …`); return 2; }
 
     const rows = [];
     for (const service of [...new Set(covered.map((id) => id.split(":")[0]))]) {
@@ -357,14 +360,22 @@ export async function tryOn(command, { paid = false, expect, all = false, visit,
         // For a search for places, nothing found is an honest answer. It has to be left alone.
         if (fault === "missing" && kind === "place") continue;
         const before = await once({ down: [service], fault });
+        const [was, wasWhy] = judge(before, healthy, { expect, kind });
+        if (asIs) {
+          const result = before.notes.some((n) => n.caught) ? was : "unknown";
+          rows.push({ service, fault, was, result });
+          say(`\n${name} ${FAULTS[fault]}\n  ${{ right: "GOES ON", wrong: "BREAKS", unknown: "UNPROVEN" }[result]}  ${result === "right" ? last(before) : wasWhy}`);
+          if (result !== "right" && before.real.length) say(`  Not our doing: ${before.real[0]}`);
+          continue;
+        }
         const after = await once({ down: [service], fault, protect: true });
-        const [was] = judge(before, healthy, { expect, kind }), [is, why] = judge(after, healthy, { expect, kind });
+        const [is, why] = judge(after, healthy, { expect, kind });
         const by = [...new Set(after.notes.flatMap((n) => n.stoodIn).map((s) => s.by))];
         const caught = after.notes.some((n) => n.caught);
         const result = !caught ? "unknown" : is === "right" && !by.length ? "unknown" : is;
         rows.push({ service, fault, was, result });
         say(`\n${name} ${FAULTS[fault]}`);
-        say(`  as it is    ${was === "right" ? "KEEPS GOING" : was === "unknown" ? "ANSWERS" : "BREAKS"}  ${was === "wrong" ? judge(before, healthy, { expect, kind })[1] : last(before)}`);
+        say(`  as it is    ${was === "right" ? "KEEPS GOING" : was === "unknown" ? "ANSWERS" : "BREAKS"}  ${was === "wrong" ? wasWhy : last(before)}`);
         say(`  with Merit  ${{ right: "GOES ON", wrong: "BREAKS", unknown: "UNPROVEN" }[result]}  ${by.length ? `${by.join(", ")} stood in. ` : ""}${result === "right" ? last(after) : why}`);
         for (const note of new Set(after.notes.flatMap((n) => n.couldnt))) say(`              ${note}`);
         const lacks = after.notes.flatMap((n) => n.stoodIn).find((s) => s.lacks)?.lacks;
@@ -374,12 +385,12 @@ export async function tryOn(command, { paid = false, expect, all = false, visit,
     }
     const good = rows.filter((r) => r.result === "right").length, unknown = rows.some((r) => r.result === "unknown");
     const code = rows.some((r) => r.result === "wrong") ? 1 : unknown ? 2 : 0;
-    say(`\n${good} of ${rows.length} went on. As it is, ${rows.filter((r) => r.was === "right").length} of ${rows.length}.`);
+    say(`\n${good} of ${rows.length} went on.${asIs ? "" : ` As it is, ${rows.filter((r) => r.was === "right").length} of ${rows.length}.`}`);
     if (code === 0) {
       const day = new Date().toISOString().slice(0, 10);
       say(`\nFor your README, if you like. It is your own statement, and nothing was sent anywhere:\n  [![The show goes on: ${good} of ${rows.length}](https://merit-theta-six.vercel.app/goes-on.svg)](https://merit-theta-six.vercel.app) ${good} of ${rows.length} failures survived, ${day}`);
-      say(`  ${JSON.stringify({ tested: day, survived: good, of: rows.length, services: [...new Set(rows.map((r) => r.service))], faults: [...new Set(rows.map((r) => r.fault))], with: "merit.mjs 1" })}`);
-      say(`\nTo keep it on: node merit.mjs run${paid ? " --paid" : ""} -- ${command.join(" ")}`);
+      say(`  ${JSON.stringify({ tested: day, survived: good, of: rows.length, services: [...new Set(rows.map((r) => r.service))], faults: [...new Set(rows.map((r) => r.fault))], with: asIs ? "its own backup" : "merit.mjs 1" })}`);
+      if (!asIs) say(`\nTo keep it on: node merit.mjs run${paid ? " --paid" : ""} -- ${command.join(" ")}`);
     }
     if (unknown) say("\nUnproven isn't a pass. Add --expect \"words the answer must have\".");
     return code;
@@ -404,11 +415,12 @@ async function runWith(command, { paid, port, unplug = [], env: names }) {
   child.on("close", (code) => { wire.close(); process.exit(code ?? 0); });
 }
 
-const HELP = `node merit.mjs try [--all] [--paid] [--expect "words"] [--visit url] [--env NAME] [--yes] -- <command>
+const HELP = `node merit.mjs try [--all] [--as-is] [--paid] [--expect "words"] [--visit url] [--env NAME] [--yes] -- <command>
 node merit.mjs run [--paid] [--unplug service] [--port 8788] [--env NAME] [-- <command>]
 
 try   Runs your command a few times, with each service it reads from down: as it is, and with an understudy.
       --all     every way a service can fail, not only "down"
+      --as-is   only as it is, for an app that has its own backup
       --paid    let services stand in that cost credits, about half a credit a call
       --expect  words that a right answer has. Needed for searches and web pages
       --visit   for a web app: start it once, then open this address each time
@@ -433,7 +445,7 @@ if (process.env.MERIT_LOCAL && process.argv[1] && import.meta.url !== pathToFile
     let yes = has("--yes");
     if (!yes && process.stdin.isTTY) { const line = createInterface({ input: process.stdin, output: process.stdout }); yes = /^y(es)?$/i.test((await line.question("Go on? (yes) ")).trim()); line.close(); }
     if (!yes) { say("Not started. If it only reads, add --yes."); process.exit(2); }
-    process.exit(await tryOn(command, { paid: has("--paid"), expect: value("--expect"), all: has("--all"), visit: value("--visit"), env: many("--env") }));
+    process.exit(await tryOn(command, { paid: has("--paid"), expect: value("--expect"), all: has("--all"), asIs: has("--as-is"), visit: value("--visit"), env: many("--env") }));
   } else if (words[0] === "run") await runWith(command, { paid: has("--paid"), port: Number(value("--port") ?? (command.length ? 0 : 8788)), unplug: many("--unplug"), env: many("--env") });
   else { say(HELP); process.exit(words[0] ? 1 : 0); }
 }

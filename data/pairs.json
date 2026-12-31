@@ -67,25 +67,38 @@
   "free": false,
   "asks": "a question",
   "gives": "[{ title, url, text }]",
-  "limits": "Costs credits. The results differ, so compare whether the answer is there, not the lists. Exa sends no text here, so it can't stand in for an app that reads the text.",
-  "agreed": 5,
-  "tried": 5,
-  "testedAt": "2026-12-31T16:52:02.270Z",
-  "meaning": "a known answer was in the first five results",
+  "limits": "Costs credits. The results differ, so compare whether the answer is there, not the lists. Exa sends no text here, so it never stands in for the other two.",
+  "agreed": 15,
+  "tried": 15,
+  "testedAt": "2026-12-31T18:00:31.619Z",
+  "meaning": "each stand-in had the known answer in its first five results",
   "services": [
    {
     "name": "Exa",
     "route": "exa:post:/search",
     "standsIn": false,
     "trap": "On Produck's shared account it sends titles and links, without text.",
-    "export": "exa"
+    "export": "exa",
+    "right": 14,
+    "of": 15
    },
    {
     "name": "Tavily",
     "route": "tavily:post:/search",
     "standsIn": true,
     "trap": "The text is in `content`, not `text`.",
-    "export": "tavily"
+    "export": "tavily",
+    "right": 15,
+    "of": 15
+   },
+   {
+    "name": "Firecrawl",
+    "route": "firecrawl:post:/search",
+    "standsIn": true,
+    "trap": "The results are in `data.web`, and the text in `description`.",
+    "export": "firecrawl",
+    "right": 15,
+    "of": 15
    }
   ]
  },
@@ -101,7 +114,7 @@
   "agreed": 5,
   "tried": 5,
   "testedAt": "2026-12-31",
-  "meaning": "both sent a playable MP3 of the same short line",
+  "meaning": "both sent a playable MP3 of the same short line. That is not a judgement of the voices",
   "services": [
    {
     "name": "ElevenLabs",

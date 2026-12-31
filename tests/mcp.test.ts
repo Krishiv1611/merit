@@ -67,16 +67,18 @@ it("answers an audition briefly, and with a call and a file when asked", async (
 });
 it("names a tested understudy for a route and a job, briefly, without calling anyone", async () => {
   const sent = world([]);
-  const ask = async (route: string, job: string) => { const { text } = (await rpc("tools/call", { name: "understudy_for", arguments: { route, job } })).content[0]; expect(text.length).toBeLessThan(1700); return JSON.parse(text); };
-  for (const pair of catalogue) for (const [n, main] of pair.services.entries()) {
-    const other = pair.services[1 - n]!;
-    expect(await ask(main.route, pair.job)).toMatchObject(other.standsIn ? { tested: true, job: pair.job, standIn: { name: other.name, route: other.route }, agreed: `${pair.agreed} of ${pair.tried}` } : { tested: false });
+  const ask = async (route: string, job: string) => { const { text } = (await rpc("tools/call", { name: "understudy_for", arguments: { route, job } })).content[0]; expect(text.length).toBeLessThan(2300); return JSON.parse(text); };
+  for (const pair of catalogue) for (const main of pair.services) {
+    const other = pair.services.find((s) => s !== main && s.standsIn)!;
+    expect(await ask(main.route, pair.job)).toMatchObject({ tested: true, job: pair.job, standIn: { name: other.name, route: other.route }, agreed: `${pair.agreed} of ${pair.tried}`, try_it: expect.stringContaining("merit.mjs try") });
   }
   expect(await ask("frankfurter:get:/rate/{base}/{quote}", "convert a price in dollars to rupees")).toMatchObject({ standIn: { name: "CoinGecko" }, use: expect.stringContaining("standIn: coingecko(ask)") });
   expect(sent).toEqual([]);
 });
 it("doesn't offer an understudy it hasn't tested for that job", async () => {
   world([]);
+  const osv = (await rpc("tools/call", { name: "understudy_for", arguments: { route: "osv:post:/v1/query", job: "known holes in a package" } })).content[0].text;
+  expect(JSON.parse(osv)).toMatchObject({ tested: false, next: expect.stringContaining("Never show") });
   for (const [route, job] of [["coingecko:get:/simple/price", "price of bitcoin"], ["wikipedia:get:/page/summary/{title}", "headquarters of a company"], ["open-meteo-geocoding:get:/v1/search", "time zone of a city"], ["stripe:post:/charges", "exchange rate"], ["", ""]]) {
     const { text } = (await rpc("tools/call", { name: "understudy_for", arguments: { route, job } })).content[0];
     expect(JSON.parse(text)).toMatchObject({ tested: false, next: expect.stringContaining("audition") });
