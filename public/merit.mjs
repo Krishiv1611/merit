@@ -11,7 +11,7 @@
  *
  * From Merit, https://merit-theta-six.vercel.app
  */
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createServer } from "node:http";
 import { createInterface } from "node:readline/promises";
 import { pathToFileURL } from "node:url";
@@ -361,8 +361,12 @@ async function watch(local, rehearsing, allowed) {
   const real = globalThis.fetch, { default: http } = await import("node:http"), { default: https } = await import("node:https"), { default: net } = await import("node:net"), { syncBuiltinESMExports } = await import("node:module");
   const plain = http.request, here = new URL(local);
   const report = (what) => real(`${local}/__merit/held`, { method: "POST", body: JSON.stringify(what) }).then((r) => r.json(), () => ({}));
+  /** The same, but done before the next line runs: the program may be about to stop. */
+  const reportNow = (what) => { const { NODE_OPTIONS: _, ...env } = process.env; spawnSync(process.execPath, ["--input-type=module", "-e", "await fetch(process.env.MERIT_LOCAL + '/__merit/held', { method: 'POST', body: process.env.MERIT_WHAT })"], { env: { ...env, MERIT_LOCAL: local, MERIT_WHAT: JSON.stringify(what) }, timeout: 5000, stdio: "ignore" }); };
   const refused = (address) => new Error(`Merit held a request to ${address} while rehearsing. If it only reads, add --allow ${new URL(address).hostname}`);
   if (rehearsing) await report({ hello: true });
+  /** Hosts that a request above was allowed to reach. A connection to any other one, by whatever library, is held. */
+  const open = new Set(allowed), hostOf = (address) => new URL(address).hostname;
 
   globalThis.fetch = async (input, init) => {
     const address = String(input?.url ?? input);
@@ -370,7 +374,7 @@ async function watch(local, rehearsing, allowed) {
     if (address.startsWith(`${PRODUCK}/`)) { const to = local + address.slice(PRODUCK.length); return real(input instanceof Request ? new Request(to, input) : to, init); }
     if (!rehearsing) return real(input, init);
     const request = new Request(input, init), verdict = mayLeave(request.method, address, allowed);
-    if (verdict === "pass") return real(input, init);
+    if (verdict === "pass") { open.add(hostOf(address)); return real(input, init); }
     const body = await request.text().catch(() => "");
     if (verdict === "email") { const { status = 200, answer } = await report({ email: true, address, body }); return Response.json(answer ?? { id: "rehearsal" }, { status }); }
     await report({ address, method: request.method, body: body.slice(0, 2000) });
@@ -385,8 +389,8 @@ async function watch(local, rehearsing, allowed) {
       const host = String(options.hostname ?? options.host ?? "localhost").replace(/:\d+$/, ""), address = `${options.protocol ?? scheme}//${host}${options.path ?? "/"}`;
       const verdict = mayLeave(options.method ?? "GET", address, allowed);
       if (verdict === "produck") { const headers = { ...options.headers }; for (const k of Object.keys(headers)) if (k.toLowerCase() === "host") delete headers[k]; return plain.call(http, { ...options, protocol: "http:", hostname: here.hostname, host: here.hostname, port: here.port, agent: undefined, headers, servername: undefined }, done); }
-      if (!rehearsing || verdict === "pass") return own.apply(this, args);
-      void report({ address, method: options.method, body: "" });
+      if (!rehearsing || verdict === "pass") { open.add(host); return own.apply(this, args); }
+      reportNow({ address, method: options.method, body: "" });
       throw refused(address);
     };
     module.get = function (...args) { const request = module.request(...args); request.end(); return request; };
@@ -395,9 +399,10 @@ async function watch(local, rehearsing, allowed) {
     const connect = net.Socket.prototype.connect;
     net.Socket.prototype.connect = function (...args) {
       const options = Array.isArray(args[0]) ? args[0][0] : args[0], port = Number(options?.port ?? options), host = String(options?.host ?? (typeof args[1] === "string" ? args[1] : "localhost"));
-      if (!MAIL_PORTS.includes(port)) return connect.apply(this, args);
-      void report({ address: `smtp://${host}:${port}`, method: "SMTP", body: "" });
-      process.nextTick(() => this.destroy(new Error(`Merit held a mail connection to ${host}:${port} while rehearsing`)));
+      const mail = MAIL_PORTS.includes(port), web = [80, 443].includes(port) && !/^(localhost|127\.|::1$)/.test(host) && ![...open].some((o) => host === o || host.endsWith(`.${o}`));
+      if (!mail && !web) return connect.apply(this, args);
+      reportNow({ address: `${mail ? "smtp" : "tls"}://${host}:${port}`, method: mail ? "SMTP" : "CONNECT", body: "" });
+      process.nextTick(() => this.destroy(new Error(`Merit held a ${mail ? "mail " : ""}connection to ${host}:${port} while rehearsing${mail ? "" : `. If it only reads, add --allow ${host}`}`)));
       return this;
     };
   }
@@ -539,6 +544,113 @@ async function look(url, longestMs) {
   catch (error) { return { code: 1, late: /abort|timeout/i.test(error.name + error.message), out: "", err: error.message, seconds: (Date.now() - began) / 1000 }; }
 }
 
+const JOB = { rate: "Exchange rate", place: "Country of a city", search: "Web search", page: "Reading a page" };
+/** An email as somebody would read it. */
+function toEmail(b) {
+  const words = b.text ?? String(b.html ?? "").replace(/<(style|script)[\s\S]*?<\/\1>/gi, " ").replace(/<br\s*\/?>|<\/(p|div|h\d|li|tr)>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+  return { to: [b.to ?? [], b.cc ?? [], b.bcc ?? []].flat().map(String), subject: String(b.subject ?? ""), text: words.split("\n").map((l) => l.replace(/[ \t]+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim() };
+}
+/**
+ * Compares what an app would have sent. Strict, because it is about real people: the same recipients, as many emails,
+ * the same words. A number may differ only by exactly as much as the rate did, within rounding.
+ */
+export function sameDraft(healthy, now, factors = []) {
+  if (!now.length) return { result: "missing", why: "nothing would have been sent" };
+  if (now.length !== healthy.length) return { result: now.length > healthy.length ? "extra" : "missing", why: `${now.length} would have been sent, not ${healthy.length}` };
+  for (const [n, was] of healthy.entries()) {
+    const is = now[n];
+    if (JSON.stringify([...was.to].sort()) !== JSON.stringify([...is.to].sort())) return { result: "wrong", why: `it would have gone to ${is.to.join(", ")}` };
+    const [a, b] = [was, is].map((d) => `${d.subject}\n${d.text}`), [x, y] = [a, b].map((t) => t.match(NUMBER) ?? []);
+    if (a.replace(NUMBER, "#") !== b.replace(NUMBER, "#") || x.length !== y.length) return { result: "wrong", why: "other words" };
+    for (const [i, old] of x.entries()) {
+      if (old === y[i]) continue;
+      const [from, to] = [old, y[i]].map((v) => Number(v.replace(/,/g, ""))), half = 0.6 * 10 ** -(old.split(".")[1]?.length ?? 0);
+      if (!factors.some((f) => Math.abs(to - from * f) <= half + Math.abs(from) * 1e-4)) return { result: "wrong", why: `${y[i]} instead of ${old}` };
+    }
+  }
+  return { result: "same", why: "" };
+}
+/** How much each rate changed between two runs. */
+const changed = (before, after) => { const seen = Object.fromEntries(before.map((x) => [`${x.from}${x.to}`, x.rate])); return after.flatMap((x) => (seen[`${x.from}${x.to}`] ? [x.rate / seen[`${x.from}${x.to}`]] : [])); };
+
+/** An app on this computer from which nothing gets delivered. `seen` fills up while it runs. */
+export async function rehearsal({ paid = false, allow = [], env: names = [], upstream, timeoutMs = 6000, page, onChange = () => {} } = {}) {
+  const seen = { emails: [], held: [], notes: [], rates: [], watching: false };
+  const state = { rehearse: true, protect: false, paid, timeoutMs, down: [], lies: [], fault: "down", heard: {}, keepHeard: true, onTrouble: (t) => { seen.trouble = t; } };
+  const refuse = (response, status, body) => { response.writeHead(status, { "content-type": "application/json" }); response.end(JSON.stringify(body)); };
+  let origin = "";
+  state.local = (request, path, body, response) => {
+    const from = request.headers.origin;
+    // Another page in the browser must not give orders here, nor add to what is shown.
+    if ((from && from !== origin) || (request.headers["sec-fetch-site"] && !["same-origin", "none"].includes(request.headers["sec-fetch-site"]))) return refuse(response, 403, { error: "not from here" });
+    let told = {};
+    try { told = JSON.parse(body || "{}"); } catch {}
+    if (path !== "/__merit/held" || request.method !== "POST" || from) return page ? page(request, path, told, response) : refuse(response, 404, {});
+    if (told.hello) { seen.watching = true; onChange(); return refuse(response, 200, {}); }
+    if (!told.email) { seen.held.push(`${told.method} ${String(told.address).slice(0, 120)}`); onChange(); return refuse(response, 200, {}); }
+    let mail = {};
+    try { mail = JSON.parse(told.body); } catch {}
+    const missing = ["from", "to", "subject"].find((k) => !mail[k]);
+    if (missing) return refuse(response, 200, { status: 422, answer: { statusCode: 422, name: "missing_required_field", message: `Missing \`${missing}\` field.` } });
+    seen.emails.push({ ...toEmail(mail), by: "Resend, directly" }); onChange();
+    refuse(response, 200, { answer: { id: `rehearsal-${seen.emails.length}` } });
+  };
+  const wire = await between(state, { upstream, onNotes: (n) => {
+    seen.notes.push(n); seen.rates.push(...n.rates);
+    for (const o of n.outbox) if (o.strange) seen.held.push(o.route); else seen.emails.push({ ...toEmail(o.request.body ?? {}), by: "Resend, through Produck" });
+    onChange();
+  } });
+  origin = wire.url;
+  return { seen, state, wire, env: reach(wire.url, names, { MERIT_REHEARSE: "1", MERIT_ALLOW: allow.join(",") }), clear: () => Object.assign(seen, { emails: [], held: [], notes: [], rates: [], trouble: undefined }) };
+}
+const first = (mail) => (mail ? `“${[...mail.text.split("\n").filter((l) => /\d/.test(l)), mail.text, mail.subject].find(Boolean).slice(0, 110)}”` : "nothing");
+
+/** Every service down and every rate lying, without and with Merit, and what the app would have sent each time. */
+export async function rehearseCheck(command, { cwd, longestMs = 40_000, repeats = 2, ...options } = {}) {
+  const stage = await rehearsal(options), { seen, state } = stage;
+  const once = async (change) => {
+    for (let tries = 0; ; tries++) {
+      Object.assign(state, { down: [], lies: [], protect: false, stopped: undefined }, change);
+      stage.clear();
+      const ended = await play(command, stage.env, { cwd, longestMs });
+      const real = [seen.trouble, ...seen.notes.flatMap((n) => n.outside).filter((o) => /busy|answered 5|in time|timeout/i.test(o))].filter(Boolean);
+      const result = { ended, emails: seen.emails, held: seen.held, rates: seen.rates, notes: seen.notes, real };
+      if (!real.length || (change.protect && seen.notes.some((n) => n.stoodIn.length)) || tries === repeats) return result;
+      await new Promise((done) => setTimeout(done, options.upstream ? 20 : 5000));
+    }
+  };
+  try {
+    const healthy = await once({});
+    const calls = [...new Set(healthy.notes.flatMap((n) => n.calls))];
+    if (state.stopped) { say(`\nNot tested. Your app sent something that I can't look into, so I stopped it: ${state.stopped}`); return 2; }
+    if (healthy.ended.late) { say("\nNot tested. Your app was still running. For a web app, leave out --check and use the page."); return 2; }
+    for (const held of new Set(healthy.held)) say(`\nHeld, and not compared: ${held}`);
+    if (!healthy.emails.length) { say(`\nNot tested. Your app would have sent no email that I can read, even with everything working.${healthy.ended.code ? `\nIt stopped with: ${blame(healthy.ended)}` : ""}`); return 2; }
+    say(`\nWhen all is well, it would send ${healthy.emails.length === 1 ? "this" : `${healthy.emails.length} emails, the first`}\n  To ${healthy.emails[0].to.join(", ")}\n  ${first(healthy.emails[0])}\n  Never delivered. It asks: ${calls.filter((id) => SERVICES[id]?.read).map((id) => SERVICES[id].name).join(", ") || "nobody who can be replaced"}`);
+    if (!seen.watching) say("  Only what goes through Produck is watched in this program.");
+    const rows = [];
+    for (const service of new Set(calls.filter(canReplace).map((id) => id.split(":")[0]))) {
+      const mine = SERVICES[calls.find((id) => id.startsWith(`${service}:`) && canReplace(id))];
+      for (const fault of mine.lie ? ["lies", "down"] : ["down"]) {
+        const broken = fault === "lies" ? { lies: [service] } : { down: [service] };
+        const before = await once(broken), after = await once({ ...broken, protect: true });
+        const [was, is] = [before, after].map((run) => sameDraft(healthy.emails, run.emails, run === after ? changed(healthy.rates, after.rates) : []));
+        const by = [...new Set(after.notes.flatMap((n) => n.stoodIn).map((x) => x.by))], kept = after.notes.flatMap((n) => n.held)[0];
+        rows.push({ was: was.result, is: is.result });
+        say(`\n${mine.name} ${fault === "lies" ? "says 200, with a wrong number" : "is down"}`);
+        say(`  as it is    ${{ same: "THE SAME", wrong: "SENDS A WRONG ONE", missing: "SENDS NOTHING", extra: "SENDS TOO MANY" }[was.result]}  ${before.emails.length ? first(before.emails[0]) : blame(before.ended)}`);
+        say(`  with Merit  ${{ same: "THE SAME", wrong: "A WRONG ONE", missing: "NOTHING SENT", extra: "TOO MANY" }[is.result]}  ${by.length ? `${by.join(", ")} stood in. ` : ""}${is.result === "same" ? first(after.emails[0]) : (kept ?? is.why)}`);
+        if (is.result !== "same" && after.real.length) say(`              Not our doing: ${after.real[0]}`);
+      }
+    }
+    if (!rows.length) { say("\nNot tested. None of the services it asks has a tested stand-in."); return 2; }
+    const wrong = rows.filter((x) => ["wrong", "extra"].includes(x.was)).length, right = rows.filter((x) => x.is === "same").length;
+    say(`\nAs it is, ${wrong} of ${rows.length} would have sent something wrong. With Merit, ${right} of ${rows.length} sent the right email. Nothing was delivered.`);
+    if (right === rows.length) say(`\nTo keep it on: node merit.mjs run -- ${command.join(" ")}`);
+    return right === rows.length ? 0 : 1;
+  } finally { stage.wire.close(); }
+}
+
 /** Keeps an understudy ready while an app runs. Without a command, it only listens. */
 async function runWith(command, { paid, port, unplug = [], env: names }) {
   const wire = await between({ protect: true, paid, down: unplug, fault: "down" }, { port, onNotes: (n) => {
@@ -565,7 +677,8 @@ run   Keeps an understudy ready while your app runs. --unplug exa takes one away
 --env   the setting from which your app reads Produck's address, if it isn't in JavaScript
 Ends with 0 when everything went on, 1 when something broke, 2 when nothing was proven.`;
 
-if (process.env.MERIT_LOCAL && process.argv[1] && import.meta.url !== pathToFileURL(process.argv[1]).href) {
+// A program without a file, as in `node -e`, is watched like any other.
+if (process.env.MERIT_LOCAL && (!process.argv[1] || import.meta.url !== pathToFileURL(process.argv[1]).href)) {
   // Loaded before somebody's own program: its calls to Produck come to us.
   await watch(process.env.MERIT_LOCAL, process.env.MERIT_REHEARSE === "1", (process.env.MERIT_ALLOW ?? "").split(",").filter(Boolean));
 } else if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
