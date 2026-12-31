@@ -1,0 +1,7 @@
+{
+ "command": "node ticket.mjs",
+ "exit": 0,
+ "seconds": 8,
+ "at": "2026-12-31T19:04:17.485Z",
+ "said": "When all is well, it would send this\n  To asha@example.com\n  “your ticket costs ₹4,584.44. Please pay by Friday.”\n  Never delivered. It asks: Frankfurter\n\nFrankfurter says 200, with a wrong number\n  as it is    SENDS A WRONG ONE  “your ticket costs ₹45.84. Please pay by Friday.”\n  with Merit  THE SAME  CoinGecko stood in. “your ticket costs ₹4,586.50. Please pay by Friday.”\n\nFrankfurter is down\n  as it is    SENDS NOTHING  Error: frankfurter:get:/rate/{base}/{quote} answered 503\n  with Merit  THE SAME  CoinGecko stood in. “your ticket costs ₹4,586.50. Please pay by Friday.”\n\nAs it is, 1 of 2 would have sent something wrong. With Merit, 2 of 2 sent the right email. Nothing was delivered."
+}

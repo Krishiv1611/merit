@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { mayLeave, rehearsal, rehearseCheck, sameDraft } from "../public/merit.mjs";
+import { mayLeave, rehearsal, rehearseCheck, rehearseLive, sameDraft } from "../public/merit.mjs";
 import { fakeRouter } from "./fake-router";
 
 let router: Awaited<ReturnType<typeof fakeRouter>>, folder = "", said = "", stage: any = null;
@@ -112,3 +112,46 @@ it("proves nothing with an app that sends nothing", async () => {
   expect(await check('console.log("hello");')).toBe(2);
   expect(said).toContain("no email that I can read");
 }, 30_000);
+const page = async (program: string) => {
+  writeFileSync(join(folder, "app.mjs"), program);
+  const live = await rehearseLive(["node", "app.mjs"], { cwd: folder, upstream: router.url, timeoutMs: 300 });
+  stage = { wire: { close: live.close } };
+  const get = () => fetch(`${live.url}/__merit/state`).then((r) => r.json());
+  const until = async (ok: (s: any) => boolean) => { for (let i = 0; i < 100; i++) { const s = await get(); if (!s.busy && ok(s)) return s; await new Promise((r) => setTimeout(r, 60)); } throw new Error(JSON.stringify(await get())); };
+  const order = (what: unknown, headers: Record<string, string> = { origin: live.url }) => fetch(`${live.url}/__merit/set`, { method: "POST", headers, body: JSON.stringify(what) });
+  return { live, until, order };
+};
+it("runs a program again at each switch, and says whether you'd send that email", async () => {
+  const { live, until, order } = await page(TICKET);
+  expect(await until((s) => s.healthy)).toMatchObject({ calm: true, watching: true, services: [{ id: "frankfurter", canLie: true, covered: true, mode: "works" }], healthy: { to: ["asha@example.com"] } });
+  await order({ service: "frankfurter", mode: "lies" });
+  expect(await until((s) => s.result)).toMatchObject({ result: "wrong", verdict: "Would you send this email? 45.84 instead of 4,584.44.", condition: "Frankfurter lies, as your app is", now: { text: expect.stringContaining("₹45.84") } });
+  await order({ merit: true });
+  expect(await until((s) => s.result)).toMatchObject({ result: "same", condition: "Frankfurter lies, with Merit", now: { text: expect.stringContaining("₹4,587.38") }, log: [expect.stringContaining("can't be right. CoinGecko stood in")] });
+  // Only its own page may give orders, and nothing but the known switches.
+  expect((await order({ merit: false }, { origin: "https://evil.test" })).status).toBe(403);
+  expect((await order({ merit: false }, {})).status).toBe(403);
+  await order({ service: "frankfurter", mode: "explodes" });
+  expect(await until((s) => s.result)).toMatchObject({ merit: true, services: [{ mode: "lies" }] });
+  const html = await fetch(live.url);
+  expect(html.headers.get("content-security-policy")).toContain("default-src 'none'");
+  expect(await html.text()).not.toMatch(/innerHTML|https?:\/\//);
+  nothingLeft();
+}, 60_000);
+it("switches a service under a web app that keeps running", async () => {
+  const web = TICKET.replace(/const \{ rate \}[\s\S]*$/, `import { createServer } from "node:http";
+const server = createServer(async (q, a) => { try { const { rate } = await produck({ route_id: "frankfurter:get:/rate/{base}/{quote}", path_params: { base: "USD", quote: "INR" } }); await produck({ route_id: "resend:post:/emails", body: { from: "a@x.test", to, subject: "Ticket", html: "<p>It costs <b>" + (rate * DOLLARS).toFixed(2) + "</b></p>" } }); a.end("ok"); } catch { a.writeHead(500); a.end("no"); } });
+server.listen(0, () => console.log("Ready on http://localhost:" + server.address().port));`);
+  const { until, order } = await page(web);
+  const { address } = await until((s) => s.address);
+  await fetch(address);
+  expect(await until((s) => s.healthy)).toMatchObject({ finished: false, healthy: { text: "It costs 4584.44" } });
+  await order({ service: "frankfurter", mode: "lies" });
+  expect(await until((s) => !s.calm)).toMatchObject({ verdict: "Now use your app again.", now: null });
+  await fetch(address);
+  expect(await until((s) => s.now)).toMatchObject({ result: "wrong", now: { text: "It costs 45.84" } });
+  await order({ merit: true });
+  await fetch(address);
+  expect(await until((s) => s.now)).toMatchObject({ result: "same", now: { text: "It costs 4587.38" } });
+  nothingLeft();
+}, 60_000);

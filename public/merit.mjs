@@ -4,6 +4,7 @@
  *
  *   node merit.mjs try -- node app.mjs        breaks each service your app reads from, without and with an understudy
  *   node merit.mjs run -- npm start           keeps an understudy ready while your app runs
+ *   node merit.mjs rehearse -- npm start      shows the emails it would send on a bad day, and delivers none
  *
  * It stands between your app and Produck, on this computer only (127.0.0.1). It changes no file. It never prints or
  * keeps your key, your code or a reply. `try` blocks every Produck call that could send, pay or change something.
@@ -574,7 +575,7 @@ export function sameDraft(healthy, now, factors = []) {
 const changed = (before, after) => { const seen = Object.fromEntries(before.map((x) => [`${x.from}${x.to}`, x.rate])); return after.flatMap((x) => (seen[`${x.from}${x.to}`] ? [x.rate / seen[`${x.from}${x.to}`]] : [])); };
 
 /** An app on this computer from which nothing gets delivered. `seen` fills up while it runs. */
-export async function rehearsal({ paid = false, allow = [], env: names = [], upstream, timeoutMs = 6000, page, onChange = () => {} } = {}) {
+export async function rehearsal({ paid = false, allow = [], env: names = [], upstream, port = 0, timeoutMs = 6000, page, onChange = () => {} } = {}) {
   const seen = { emails: [], held: [], notes: [], rates: [], watching: false };
   const state = { rehearse: true, protect: false, paid, timeoutMs, down: [], lies: [], fault: "down", heard: {}, keepHeard: true, onTrouble: (t) => { seen.trouble = t; } };
   const refuse = (response, status, body) => { response.writeHead(status, { "content-type": "application/json" }); response.end(JSON.stringify(body)); };
@@ -585,7 +586,7 @@ export async function rehearsal({ paid = false, allow = [], env: names = [], ups
     if ((from && from !== origin) || (request.headers["sec-fetch-site"] && !["same-origin", "none"].includes(request.headers["sec-fetch-site"]))) return refuse(response, 403, { error: "not from here" });
     let told = {};
     try { told = JSON.parse(body || "{}"); } catch {}
-    if (path !== "/__merit/held" || request.method !== "POST" || from) return page ? page(request, path, told, response) : refuse(response, 404, {});
+    if (path !== "/__merit/held" || request.method !== "POST" || from) return page ? void page(request, path, told, response) : refuse(response, 404, {});
     if (told.hello) { seen.watching = true; onChange(); return refuse(response, 200, {}); }
     if (!told.email) { seen.held.push(`${told.method} ${String(told.address).slice(0, 120)}`); onChange(); return refuse(response, 200, {}); }
     let mail = {};
@@ -595,7 +596,7 @@ export async function rehearsal({ paid = false, allow = [], env: names = [], ups
     seen.emails.push({ ...toEmail(mail), by: "Resend, directly" }); onChange();
     refuse(response, 200, { answer: { id: `rehearsal-${seen.emails.length}` } });
   };
-  const wire = await between(state, { upstream, onNotes: (n) => {
+  const wire = await between(state, { upstream, port, onNotes: (n) => {
     seen.notes.push(n); seen.rates.push(...n.rates);
     for (const o of n.outbox) if (o.strange) seen.held.push(o.route); else seen.emails.push({ ...toEmail(o.request.body ?? {}), by: "Resend, through Produck" });
     onChange();
@@ -651,6 +652,97 @@ export async function rehearseCheck(command, { cwd, longestMs = 40_000, repeats 
   } finally { stage.wire.close(); }
 }
 
+/** The page of a rehearsal. It shows drafts as text, never as HTML, and talks to nobody but this file. */
+const PAGE = String.raw`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dress rehearsal</title><style>
+:root{color-scheme:light dark;--back:light-dark(#fff,#0c0c0d);--card:light-dark(#f5f5f7,#1c1c1e);--ink:light-dark(#1d1d1f,#f5f5f7);--soft:light-dark(#6e6e73,#a1a1a6);--line:light-dark(#d9d9de,#3a3a3f);--red:light-dark(#c4180c,#ff6961);--green:light-dark(#1d7a34,#4cd964);--blue:#0071e3}
+*{box-sizing:border-box;margin:0}body{background:var(--back);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+header{padding:1.6rem max(1.5rem,calc((100% - 67rem)/2)) 1.4rem;color:#fff;background:repeating-linear-gradient(90deg,#8f0f22 0 1.6rem,#a3142a 1.6rem 2.4rem,#7a0b1b 2.4rem 3.2rem);border-radius:0 0 1.5rem 1.5rem}
+header h1{font-size:1.7rem;letter-spacing:-.02em}header p{max-width:52rem;opacity:.92}header code{background:rgb(0 0 0/.3);padding:.1rem .45rem;border-radius:.4rem;color:#fff}
+main{max-width:70rem;margin:0 auto;padding:1.5rem;display:grid;grid-template-columns:minmax(16rem,21rem) 1fr;gap:1.75rem;align-items:start}
+h2{font-size:1.05rem;margin-bottom:.6rem}.card{background:var(--card);border-radius:1.1rem;padding:1rem 1.1rem;margin-bottom:.8rem}.soft{color:var(--soft);font-size:.9rem}
+.seg{display:flex;gap:.2rem;padding:.2rem;border-radius:.7rem;background:var(--line);margin-top:.6rem}.seg button{flex:1;padding:.45rem .3rem;border:0;border-radius:.55rem;background:none;color:inherit;font:inherit;font-size:.92rem;cursor:pointer}.seg button[aria-pressed=true]{background:var(--back);font-weight:600}.seg button[data-bad][aria-pressed=true]{color:var(--red)}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.merit{display:flex;align-items:center;justify-content:space-between;gap:1rem;width:100%;border:2px solid var(--line);font:inherit;color:inherit;text-align:left;cursor:pointer}.merit[aria-pressed=true]{border-color:var(--green)}.merit b{display:block}.knob{flex:none;width:3.1rem;height:1.8rem;border-radius:1rem;background:var(--line);position:relative;transition:background .2s}.knob::after{content:"";position:absolute;inset:.2rem auto .2rem .2rem;width:1.4rem;border-radius:50%;background:#fff;transition:transform .2s}.merit[aria-pressed=true] .knob{background:var(--green)}.merit[aria-pressed=true] .knob::after{transform:translateX(1.3rem)}
+.mails{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.mail{position:relative;background:light-dark(#fff,#161617);border:1px solid var(--line);border-radius:1.1rem;padding:1.1rem 1.2rem 3.2rem;min-height:15rem;overflow:hidden}.mail h3{font-size:.85rem;font-weight:600;color:var(--soft)}.mail .to{font-size:.9rem;color:var(--soft);margin:.4rem 0;overflow-wrap:anywhere}.mail .subject{font-weight:600;margin-bottom:.5rem}.mail pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}.mail mark{background:color-mix(in srgb,var(--red) 22%,transparent);color:inherit;border-radius:.3rem;padding:0 .2rem;font-weight:700}
+.mail[data-r=wrong],.mail[data-r=extra]{border:2px solid var(--red)}.mail[data-r=same]{border:2px solid var(--green)}.mail[data-r=same] mark{background:color-mix(in srgb,var(--green) 22%,transparent)}.stamp{position:absolute;right:1rem;bottom:.8rem;padding:.15rem .7rem;border:2px solid #b3162d;border-radius:.4rem;color:light-dark(#b3162d,#ff8591);font-weight:700;font-size:.85rem;letter-spacing:.04em;transform:rotate(-3deg)}
+.verdict{font-size:1.25rem;font-weight:650;letter-spacing:-.01em;margin:0 0 .9rem;min-height:1.9rem}.verdict[data-r=wrong],.verdict[data-r=extra]{color:var(--red)}.verdict[data-r=same]{color:var(--green)}
+ul{padding-left:1.1rem}li{margin:.25rem 0;overflow-wrap:anywhere}a{color:light-dark(#06c,#4da3ff)}.run{padding:.5rem 1.1rem;border:0;border-radius:1.2rem;background:var(--blue);color:#fff;font:inherit;font-weight:500;cursor:pointer}.run:disabled{opacity:.5}
+@media(max-width:56rem){main{grid-template-columns:1fr;gap:1rem}}@media(max-width:40rem){.mails{grid-template-columns:1fr}#now{order:-1}.mail{min-height:0}header{padding-block:1.1rem 1rem}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><header><h1>Dress rehearsal</h1><p>Your app is running: <code id="command"></code>. Make a service lie, or take it away, and read what your app would send. <b>No email is delivered.</b></p></header>
+<main><div><button class="card merit" id="merit" aria-pressed="false"><span><b>With Merit</b><span class="soft">An understudy, and a second opinion on every rate</span></span><span class="knob"></span></button><h2>Your services</h2><div id="services"></div><div id="again"></div></div>
+<div><p class="verdict" id="verdict" role="status"></p><div class="mails"><article class="mail" id="healthy"></article><article class="mail" id="now"></article></div><div id="more" style="margin-top:1.2rem"></div><p class="soft" id="watched" style="margin-top:1.2rem"></p></div></main>
+<script>
+const $=(id)=>document.getElementById(id),el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+let shown="",sending=false;
+const order=async(what)=>{sending=true;await fetch("/__merit/set",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(what)}).catch(()=>{});sending=false;await look()};
+const words=(mail,other)=>{const cut=(s)=>s.split(/(\s+)/),a=cut(mail.text),b=other?cut(other.text):null,pre=el("pre");for(const[i,w]of a.entries())pre.append(b&&b.length===a.length&&b[i]!==w?el("mark",{textContent:w}):w);return pre};
+const letter=(box,title,mail,other,empty,result)=>{box.dataset.r=result??"";box.replaceChildren(el("h3",{textContent:title}));if(!mail){box.append(el("p",{className:"soft",textContent:empty}));return}box.append(el("p",{className:"to",textContent:"To "+mail.to.join(", ")}),el("p",{className:"subject",textContent:mail.subject}),words(mail,other),el("span",{className:"stamp",textContent:"NOT SENT"}))};
+$("merit").onclick=()=>order({merit:$("merit").getAttribute("aria-pressed")!=="true"});
+async function look(){let s;try{s=await(await fetch("/__merit/state")).json()}catch{$("verdict").textContent="The rehearsal has ended. You can close this page.";return}
+const text=JSON.stringify(s);if(text===shown)return;shown=text;
+const at=document.activeElement?.dataset.at;$("command").textContent=s.command;$("merit").setAttribute("aria-pressed",s.merit);
+$("services").replaceChildren(...(s.services.length?s.services.map((x)=>{const seg=el("div",{className:"seg"});seg.setAttribute("role","group");seg.setAttribute("aria-label",x.name);for(const[mode,label]of[["works","Works"],["down","Down"],...(x.canLie?[["lies","Lies"]]:[])]){const b=el("button",{textContent:label,onclick:()=>order({service:x.id,mode})});b.setAttribute("aria-pressed",x.mode===mode);b.dataset.at=x.id+mode;if(mode!=="works")b.dataset.bad="";seg.append(b)}return el("div",{className:"card"},el("b",{textContent:x.name}),el("div",{className:"soft",textContent:x.job+(x.covered?"":". Nobody can stand in for it yet")}),seg)}):[el("div",{className:"card soft",textContent:s.address?"None yet. Use your app, and they appear here.":"None yet."})]));
+if(at)document.querySelector('[data-at="'+at+'"]')?.focus();
+$("again").replaceChildren(...(s.finished?[el("button",{className:"run",textContent:s.busy?"Running…":"Run it again",disabled:s.busy,onclick:()=>order({again:true})})]:s.address?[el("p",{},"Your app: ",el("a",{href:s.address,target:"_blank",rel:"noreferrer",textContent:s.address}))]:[]));
+$("watched").textContent=s.watching?"Watched: every Produck call, and what this Node program sends by itself. Not watched: databases and files.":"Watched: every Produck call. Not watched: anything else this program sends by itself, databases and files.";
+$("verdict").textContent=s.busy?"Running your app…":s.verdict;$("verdict").dataset.r=s.busy?"":s.result;
+letter($("healthy"),"When all is well",s.healthy,null,"Nothing yet. Let your app send an email while everything works.");
+letter($("now"),s.condition,s.now,s.healthy,s.ended?"Your app sent nothing. It stopped with: "+s.ended:"Nothing sent.",s.calm?"":s.result);
+const more=[];if(s.others)more.push(el("p",{className:"soft",textContent:s.others}));if(s.log.length)more.push(el("h2",{textContent:"What happened"}),el("ul",{},...s.log.map((l)=>el("li",{textContent:l}))));if(s.held.length)more.push(el("h2",{textContent:"Held as well"}),el("ul",{},...s.held.map((h)=>el("li",{textContent:h}))),el("p",{className:"soft",textContent:"We don't know how these answer, so your app got a plain “ok” or an error. If one only reads, start again with --allow and its address."}));$("more").replaceChildren(...more)}
+look();setInterval(()=>{if(!sending)look()},700);
+</script></body></html>`;
+/** Runs an app with nothing leaving the building, and a page with a switch for each of its services. */
+export async function rehearseLive(command, { port = 0, cwd, onReady = () => {}, ...options } = {}) {
+  let healthy = null, child = null, stop = () => {}, busy = false, finished = false, again = false, ended = null, address = null;
+  const services = new Map(), calm = () => !stage.state.down.length && !stage.state.lies.length;
+  const words = () => { const { seen } = stage; return { emails: seen.emails, rates: seen.rates }; };
+  const remember = () => { if (calm() && stage.seen.emails.length) healthy = { ...words() }; for (const n of stage.seen.notes) for (const id of n.calls) if (SERVICES[id]?.read) { const key = id.split(":")[0]; if (!services.has(key)) services.set(key, { id: key, name: SERVICES[id].name, job: JOB[SERVICES[id].kind], canLie: Boolean(SERVICES[id].lie), covered: canReplace(id) && (!SERVICES[id].paid || Boolean(options.paid)), mode: "works" }); } };
+  const show = () => {
+    remember();
+    const { seen, state } = stage, now = seen.emails, still = calm(), web = !finished;
+    // A web app sends one at a time, so the last one counts. A program that ends is judged as a whole.
+    const [a, b] = web ? [healthy?.emails.slice(-1) ?? [], now.slice(-1)] : [healthy?.emails ?? [], now];
+    const { result, why } = healthy && !still && (b.length || !web) ? sameDraft(a, b, state.protect ? changed(healthy.rates, seen.rates) : []) : { result: "", why: "" };
+    const bad = [...services.values()].filter((x) => x.mode !== "works").map((x) => `${x.name} ${x.mode === "lies" ? "lies" : "is down"}`);
+    const stood = [...new Set(seen.notes.flatMap((n) => n.stoodIn).map((x) => (x.why ? `${x.why}. ${x.by} stood in.` : `${x.by} stood in for ${x.for}.`)))];
+    const verdict = !healthy ? (web ? "Use your app until it sends an email. It will show up here." : "Your app sent no email that we can read.") : still ? "Everything works. Now make something go wrong." : web && !b.length ? "Now use your app again." : { same: "The same email. This one is safe to send.", wrong: `Would you send this email? ${why.replace(/^./, (c) => c.toUpperCase())}.`, extra: `Too many emails: ${why}.`, missing: "Nobody would have got an email." }[result];
+    return {
+      command: command.join(" "), merit: state.protect, services: [...services.values()], address, busy, finished, watching: seen.watching, verdict, result, calm: still,
+      healthy: (web ? healthy?.emails.at(-1) : healthy?.emails[0]) ?? null, now: (web ? now.at(-1) : now[0]) ?? null, condition: `${bad.join(" and ") || "Now"}${bad.length ? (state.protect ? ", with Merit" : ", as your app is") : ""}`,
+      ended: ended?.code ? blame(ended) : null, others: now.length > 1 ? `${now.length} emails since the last switch. You see the ${web ? "last" : "first"}.` : "", held: [...new Set(seen.held)], log: [...stood, ...new Set(seen.notes.flatMap((n) => n.held))],
+    };
+  };
+  const play = () => {
+    if (busy) { again = true; return; }
+    busy = true; ended = null; stage.clear();
+    let out = "", err = "";
+    ({ child, stop } = start(command, stage.env, cwd));
+    const found = (d) => { address ??= /https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\]):\d+/.exec(String(d))?.[0].replace(/0\.0\.0\.0|\[::1?\]/, "localhost") ?? null; if (address) busy = false; };
+    child.stdout.on("data", (d) => { out += d; found(d); }); child.stderr.on("data", (d) => { err += d; found(d); });
+    // Not every server says where it listens. After a while, whatever still runs is one.
+    const slow = setTimeout(() => { if (!finished) busy = false; }, 8000);
+    child.on("close", (code) => { clearTimeout(slow); ended = { code, out, err }; busy = false; finished = true; address = null; if (again) { again = false; play(); } });
+    child.on("error", (error) => { err += error.message; });
+  };
+  const stage = await rehearsal({ ...options, port, page: (request, path, told, response) => {
+    const json = (status, body) => { response.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }); response.end(JSON.stringify(body)); };
+    if (request.method === "GET" && path === "") { response.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'", "x-content-type-options": "nosniff" }); return response.end(PAGE); }
+    if (request.method === "GET" && path === "/__merit/state") return json(200, show());
+    if (request.method !== "POST" || path !== "/__merit/set" || request.headers.origin !== stage.wire.url) return json(403, {});
+    remember();
+    const it = services.get(told.service), { state } = stage;
+    if (it && ["works", "down", ...(it.canLie ? ["lies"] : [])].includes(told.mode)) it.mode = told.mode;
+    if (typeof told.merit === "boolean") state.protect = told.merit;
+    const having = (mode) => [...services.values()].filter((x) => x.mode === mode).map((x) => x.id);
+    Object.assign(state, { down: having("down"), lies: having("lies") });
+    if (finished) play(); else stage.clear();
+    json(200, {});
+  } });
+  play();
+  onReady(stage.wire.url);
+  return { url: stage.wire.url, show, close: () => { stop(); stage.wire.close(); } };
+}
+
 /** Keeps an understudy ready while an app runs. Without a command, it only listens. */
 async function runWith(command, { paid, port, unplug = [], env: names }) {
   const wire = await between({ protect: true, paid, down: unplug, fault: "down" }, { port, onNotes: (n) => {
@@ -664,9 +756,14 @@ async function runWith(command, { paid, port, unplug = [], env: names }) {
   child.on("close", (code) => { wire.close(); process.exit(code ?? 0); });
 }
 
-const HELP = `node merit.mjs try [--all] [--as-is] [--paid] [--expect "words"] [--visit url] [--env NAME] [--yes] -- <command>
+const HELP = `node merit.mjs rehearse [--check] [--allow address] [--paid] [--port 8789] [--no-open] [--yes] -- <command>
+node merit.mjs try [--all] [--as-is] [--paid] [--expect "words"] [--visit url] [--env NAME] [--yes] -- <command>
 node merit.mjs run [--paid] [--unplug service] [--port 8788] [--env NAME] [-- <command>]
 
+rehearse  Runs your app with nothing leaving the building, and opens a page with a switch for each of its services:
+          works, down, or lies. You read the emails it would have sent.
+      --check   without the page: every service down and every rate lying, and the emails compared
+      --allow   an address that your app may POST to, because it only reads
 try   Runs your command a few times, with each service it reads from down: as it is, and with an understudy.
       --all     every way a service can fail, not only "down"
       --as-is   only as it is, for an app that has its own backup
@@ -690,6 +787,19 @@ if (process.env.MERIT_LOCAL && (!process.argv[1] || import.meta.url !== pathToFi
     if (!yes && process.stdin.isTTY) { const line = createInterface({ input: process.stdin, output: process.stdout }); yes = /^y(es)?$/i.test((await line.question("Go on? (yes) ")).trim()); line.close(); }
     if (!yes) { say("Not started. If it only reads, add --yes."); process.exit(2); }
     process.exit(await tryOn(command, { paid: has("--paid"), expect: value("--expect"), all: has("--all"), asIs: has("--as-is"), visit: value("--visit"), env: many("--env") }));
+  } else if (words[0] === "rehearse" && command.length) {
+    const node = /^(node|npm|npx|pnpm|yarn|tsx|next)(\.cmd|\.exe)?$/.test(command[0].split(/[\\/]/).pop());
+    say(`Nothing that your app sends through Produck will be delivered${node ? ", nor what this Node program sends by itself.\nWhat it writes to a database or a file does happen." : ".\nThis isn't a Node program, so anything it sends by itself, and what it writes to a database or a file, does happen."}`);
+    let yes = has("--yes") || (node && !has("--check"));
+    if (!yes && process.stdin.isTTY) { const line = createInterface({ input: process.stdin, output: process.stdout }); yes = /^y(es)?$/i.test((await line.question("Go on? (yes) ")).trim()); line.close(); }
+    if (!yes) { say("Not started. If that is fine, add --yes."); process.exit(2); }
+    const options = { paid: has("--paid"), allow: many("--allow"), env: many("--env") };
+    if (has("--check")) process.exit(await rehearseCheck(command, options));
+    const live = await rehearseLive(command, { ...options, port: Number(value("--port") ?? 8789) });
+    say(`\nThe rehearsal is on: ${live.url}\nPress Ctrl+C to end it.`);
+    if (!has("--no-open")) { const [open, ...rest] = process.platform === "win32" ? ["cmd", "/c", "start", "", live.url] : process.platform === "darwin" ? ["open", live.url] : ["xdg-open", live.url]; spawn(open, rest, { stdio: "ignore" }).on("error", () => {}); }
+    const end = () => { live.close(); setTimeout(() => process.exit(0), 300); };
+    process.on("SIGINT", end); process.on("SIGTERM", end);
   } else if (words[0] === "run") await runWith(command, { paid: has("--paid"), port: Number(value("--port") ?? (command.length ? 0 : 8788)), unplug: many("--unplug"), env: many("--env") });
   else { say(HELP); process.exit(words[0] ? 1 : 0); }
 }

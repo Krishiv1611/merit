@@ -2,15 +2,15 @@
  "JavaScript": {
   "command": "node sample.mjs Nairobi 49",
   "exit": 0,
-  "seconds": 7,
-  "at": "2026-12-31T18:08:12.583Z",
-  "said": "All is well\n  Nairobi is in Kenya. 49 dollars there are 4584.44 rupees.\n  It reads from: open-meteo-geocoding:get:/v1/search, frankfurter:get:/rate/{base}/{quote}\n\nOpen-Meteo Geocoding is down\n  as it is    BREAKS  stopped with: TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))\n  with Merit  GOES ON  Wikipedia stood in. Nairobi is in Kenya. 49 dollars there are 4584.44 rupees.\n              A stand-in for Open-Meteo Geocoding doesn't have: time zone, population, region.\n\nFrankfurter is down\n  as it is    BREAKS  stopped with: Error: no rate\n  with Merit  GOES ON  CoinGecko stood in. Nairobi is in Kenya. 49 dollars there are 4588.39 rupees.\n\n2 of 2 went on. As it is, 0 of 2."
+  "seconds": 15,
+  "at": "2026-12-31T19:04:24.023Z",
+  "said": "All is well\n  Nairobi is in Kenya. 49 dollars there are 4584.44 rupees.\n  It reads from: open-meteo-geocoding:get:/v1/search, frankfurter:get:/rate/{base}/{quote}\n\nOpen-Meteo Geocoding is down\n  as it is    BREAKS  stopped with: TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))\n  with Merit  GOES ON  Wikipedia stood in. Nairobi is in Kenya. 49 dollars there are 4584.44 rupees.\n              A stand-in for Open-Meteo Geocoding doesn't have: time zone, population, region.\n\nFrankfurter is down\n  as it is    BREAKS  stopped with: Error: no rate\n  with Merit  GOES ON  CoinGecko stood in. Nairobi is in Kenya. 49 dollars there are 4586.50 rupees.\n\nFrankfurter says 200, with a wrong number\n  as it is    BREAKS  now says Nairobi is in Kenya. 49 dollars there are 45.84 rupees.\n  with Merit  GOES ON  CoinGecko stood in. Nairobi is in Kenya. 49 dollars there are 4586.50 rupees.\n\n3 of 3 went on. As it is, 0 of 3."
  },
  "Python": {
   "command": "python sample.py Nairobi 49",
   "exit": 0,
-  "seconds": 8,
-  "at": "2026-12-31T18:08:20.195Z",
-  "said": "All is well\n  Nairobi is in Kenya. 49 dollars there are 4584.44 rupees.\n  It reads from: open-meteo-geocoding:get:/v1/search, frankfurter:get:/rate/{base}/{quote}\n\nOpen-Meteo Geocoding is down\n  as it is    BREAKS  stopped with: KeyError: 'results'\n  with Merit  GOES ON  Wikipedia stood in. Nairobi is in Kenya. 49 dollars there are 4584.44 rupees.\n              A stand-in for Open-Meteo Geocoding doesn't have: time zone, population, region.\n\nFrankfurter is down\n  as it is    BREAKS  stopped with: KeyError: 'rate'\n  with Merit  GOES ON  CoinGecko stood in. Nairobi is in Kenya. 49 dollars there are 4588.39 rupees.\n\n2 of 2 went on. As it is, 0 of 2."
+  "seconds": 17,
+  "at": "2026-12-31T19:04:26.302Z",
+  "said": "All is well\n  Nairobi is in Kenya. 49 dollars there are 4584.44 rupees.\n  It reads from: open-meteo-geocoding:get:/v1/search, frankfurter:get:/rate/{base}/{quote}\n\nOpen-Meteo Geocoding is down\n  as it is    BREAKS  stopped with: KeyError: 'results'\n  with Merit  GOES ON  Wikipedia stood in. Nairobi is in Kenya. 49 dollars there are 4584.44 rupees.\n              A stand-in for Open-Meteo Geocoding doesn't have: time zone, population, region.\n\nFrankfurter is down\n  as it is    BREAKS  stopped with: KeyError: 'rate'\n  with Merit  GOES ON  CoinGecko stood in. Nairobi is in Kenya. 49 dollars there are 4586.50 rupees.\n\nFrankfurter says 200, with a wrong number\n  as it is    BREAKS  now says Nairobi is in Kenya. 49 dollars there are 45.84 rupees.\n  with Merit  GOES ON  CoinGecko stood in. Nairobi is in Kenya. 49 dollars there are 4586.50 rupees.\n\n3 of 3 went on. As it is, 0 of 3."
  }
 }

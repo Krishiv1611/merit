@@ -8,6 +8,7 @@ export const mayLeave: (method: string, url: string, allowed?: string[]) => stri
 export function sameDraft(healthy: any[], now: any[], factors?: number[]): { result: string; why: string };
 export function rehearsal(options?: any): Promise<any>;
 export function rehearseCheck(command: string[], options?: any): Promise<0 | 1 | 2>;
+export function rehearseLive(command: string[], options?: any): Promise<{ url: string; show(): any; close(): void }>;
 export const USUAL: { date: string; rates: Record<string, number> };
 export function judge(ended: any, healthy: any, options: { expect?: string; kind?: string }): ["right" | "wrong" | "unknown", string];
 export function tryOn(command: string[], options?: any): Promise<0 | 1 | 2>;
