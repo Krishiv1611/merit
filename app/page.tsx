@@ -1,13 +1,10 @@
-import { App } from "@/components/App";
-import opening from "@/data/opening.json";
-import type { Opening } from "@/lib/sheet";
-import { signResult } from "@/server/find";
+import { Stage } from "@/components/Stage";
+import saved from "@/data/show.json";
+import { Failed, inMemory } from "@/public/understudy.mjs";
+import { perform, type Kept } from "@/lib/show";
 
-// Signatures depend on this server's key, which is only there when it runs.
-export const dynamic = "force-dynamic";
-
-export default function Home() {
-  const list = opening as unknown as Opening;
-  const results = list.results.map((r) => (r && process.env.PRODUCK_API_KEY ? signResult(r) : r));
-  return <App opening={{ ...list, results }} />;
+/** The first scene is drawn from the replies that ship with the page, so it is never empty. The live one replaces it. */
+export default async function Home() {
+  const first = await perform({ city: "Mumbai", pulled: [], ask: async () => { throw new Failed("wasn't asked yet"); }, keep: inMemory(), saved: saved as unknown as Kept, resting: true });
+  return <Stage first={first} />;
 }

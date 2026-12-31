@@ -1,0 +1,61 @@
+import { expect, it, vi } from "vitest";
+import { perform, PLUGS, type Kept, type Plug } from "../lib/show";
+import { Failed, inMemory } from "../public/understudy.mjs";
+
+const today = new Date().toISOString().slice(0, 10);
+const CITY: Record<string, [string, string]> = { Mumbai: ["IN", "India"], Tokyo: ["JP", "Japan"], "New York City": ["US", "the United States"] };
+const router = () => vi.fn(async (r: any) => {
+  const city = (r.query?.name ?? r.path_params?.title ?? "").replace(/_/g, " ");
+  if (r.route_id.startsWith("frankfurter")) return { date: today, rate: r.path_params.quote === "JPY" ? 162.6 : 93.56 };
+  if (r.route_id.startsWith("coingecko")) return { bitcoin: { usd: 100, inr: 9353, jpy: 16250, last_updated_at: Math.floor(Date.now() / 1000) } };
+  if (!CITY[city]) { if (r.route_id.startsWith("wikipedia")) throw new Failed("answered 404"); return { generationtime_ms: 0.1 }; }
+  if (r.route_id.startsWith("wikipedia")) return { type: "standard", title: city, description: `City in ${CITY[city]![1]}`, coordinates: { lat: 1, lon: 2 } };
+  return { results: [{ name: city, country_code: CITY[city]![0], population: 9, latitude: 1, longitude: 2 }] };
+});
+const saved = (...cities: string[]): Kept => Object.fromEntries(cities.flatMap((c) => [[`place:"${c}"`, { value: { city: c, code: CITY[c]![0], lat: 1, lon: 2 }, service: "Open-Meteo Geocoding", at: "2026-12-31T16:00:00.000Z" }], ['rate:{"from":"USD","to":"INR"}', { value: { from: "USD", to: "INR", rate: 90, observedAt: "2026-12-31" }, service: "Frankfurter", at: "2026-12-31T16:00:00.000Z" }]]));
+const show = (city: string, pulled: Plug[] = [], more = {}) => perform({ city, pulled, ask: router(), keep: inMemory(), saved: {}, ...more });
+
+// Every way to pull the three plugs that make calls, with who must answer and the price that must be shown.
+it.each([
+  [[], "main", "Open-Meteo Geocoding", "main", "Frankfurter", 4584],
+  [["place"], "understudy", "Wikipedia", "main", "Frankfurter", 4584],
+  [["rate"], "main", "Open-Meteo Geocoding", "understudy", "CoinGecko", 4583],
+  [["place", "rate"], "understudy", "Wikipedia", "understudy", "CoinGecko", 4583],
+  [["produck"], "last good reply", "Open-Meteo Geocoding", "last good reply", "Frankfurter", 4410],
+  [["place", "produck"], "last good reply", "Open-Meteo Geocoding", "last good reply", "Frankfurter", 4410],
+  [["rate", "produck"], "last good reply", "Open-Meteo Geocoding", "last good reply", "Frankfurter", 4410],
+  [["place", "rate", "produck"], "last good reply", "Open-Meteo Geocoding", "last good reply", "Frankfurter", 4410],
+] as [Plug[], string, string, string, string, number][])("with %j pulled, says who answered and gives the right price", async (pulled, placeBy, placeName, rateBy, rateName, price) => {
+  const s = await show("Mumbai", pulled, { saved: saved("Mumbai") });
+  expect(s.place).toMatchObject({ by: placeBy, service: placeName, value: { code: "IN" } });
+  expect(s.rate).toMatchObject({ by: rateBy, service: rateName });
+  expect(Math.round(s.price!)).toBe(price);
+  expect(s.currency).toBe("INR");
+  if (placeBy === "last good reply") expect(s.place).toMatchObject({ at: "2026-12-31T16:00:00.000Z" });
+});
+it("never gives a price without a source", async () => {
+  const s = await show("Zyqvornia");
+  expect(s).toMatchObject({ price: null, currency: null, rate: null, place: { error: expect.stringContaining("Zyqvornia") } });
+  const t = await show("Tokyo", ["produck"], { saved: saved("Mumbai") });
+  expect(t).toMatchObject({ price: null, place: { error: expect.any(String), why: [expect.stringContaining("unplugged"), expect.stringContaining("unplugged")] } });
+});
+it("doesn't mix up two visitors who pull different plugs at the same moment", async () => {
+  const keep = inMemory();
+  const [a, b] = await Promise.all([show("Mumbai", ["rate"], { keep }), show("Mumbai", ["place"], { keep })]);
+  expect([a.place, a.rate, b.place, b.rate].map((x: any) => x.by)).toEqual(["main", "understudy", "understudy", "main"]);
+});
+it("keeps the preset cities up when Produck is really down, or our own limit says no", async () => {
+  const down = vi.fn(async () => { throw new Failed("couldn't be asked: Produck answered 503"); });
+  expect(await show("Mumbai", [], { ask: down, saved: saved("Mumbai") })).toMatchObject({ price: 4410, place: { by: "last good reply" } });
+  const never = router();
+  expect(await show("Mumbai", [], { ask: never, resting: true, saved: saved("Mumbai") })).toMatchObject({ price: 4410, place: { why: [expect.stringContaining("resting"), expect.any(String)] } });
+  expect(never).not.toHaveBeenCalled();
+});
+it("asks nobody for a rate from dollars to dollars", async () => {
+  const ask = router();
+  expect(await show("New York City", ["rate"], { ask })).toMatchObject({ price: 49, currency: "USD", rate: null });
+  expect(ask.mock.calls.some(([r]) => /frankfurter|coingecko/.test(r.route_id))).toBe(false);
+});
+it("reads plugs from a request and drops what it doesn't know", () => {
+  expect(PLUGS.map((p) => p.id)).toEqual(["place", "rate", "voice", "produck"]);
+});

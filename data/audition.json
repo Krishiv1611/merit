@@ -1,0 +1,81 @@
+{
+ "at": "2026-12-31T16:58:12.015Z",
+ "held": {
+  "winner": {
+   "name": "Open-Meteo Geocoding",
+   "route": "open-meteo-geocoding:get:/v1/search",
+   "verdict": "passed",
+   "said": [
+    {
+     "input": "Jaipur",
+     "known": "India",
+     "answer": "India",
+     "right": true
+    },
+    {
+     "input": "Osaka",
+     "known": "Japan",
+     "answer": "Japan",
+     "right": true
+    },
+    {
+     "input": "Lyon",
+     "known": "France",
+     "answer": "France",
+     "right": true
+    }
+   ],
+   "why": ""
+  },
+  "backup": {
+   "name": "Wikipedia",
+   "route": "wikipedia:get:/page/html/{title}",
+   "checks": [
+    {
+     "input": "Jaipur",
+     "answer": "India",
+     "right": true
+    },
+    {
+     "input": "Osaka",
+     "answer": "Japan",
+     "right": true
+    },
+    {
+     "input": "Lyon",
+     "answer": "France",
+     "right": true
+    }
+   ]
+  },
+  "others": [
+   {
+    "name": "OpenAlex",
+    "route": "openalex:get:/works",
+    "verdict": "wrong",
+    "said": [
+     {
+      "input": "Jaipur",
+      "known": "India",
+      "answer": null,
+      "right": false
+     },
+     {
+      "input": "Osaka",
+      "known": "Japan",
+      "answer": null,
+      "right": false
+     },
+     {
+      "input": "Lyon",
+      "known": "France",
+      "answer": null,
+      "right": false
+     }
+    ],
+    "why": "Its replies don't contain your answers."
+   }
+  ],
+  "why": ""
+ }
+}

@@ -1,0 +1,112 @@
+{
+ "place:\"Mumbai\"": {
+  "value": {
+   "city": "Mumbai",
+   "code": "IN",
+   "lat": 19.07283,
+   "lon": 72.88261
+  },
+  "service": "Open-Meteo Geocoding",
+  "at": "2026-12-31T16:58:03.321Z"
+ },
+ "rate:{\"from\":\"USD\",\"to\":\"INR\"}": {
+  "value": {
+   "from": "USD",
+   "to": "INR",
+   "rate": 93.56,
+   "observedAt": "2026-12-31"
+  },
+  "service": "Frankfurter",
+  "at": "2026-12-31T16:58:04.431Z"
+ },
+ "place:\"Tokyo\"": {
+  "value": {
+   "city": "Tokyo",
+   "code": "JP",
+   "lat": 35.6895,
+   "lon": 139.69171
+  },
+  "service": "Open-Meteo Geocoding",
+  "at": "2026-12-31T16:58:04.863Z"
+ },
+ "rate:{\"from\":\"USD\",\"to\":\"JPY\"}": {
+  "value": {
+   "from": "USD",
+   "to": "JPY",
+   "rate": 162.58,
+   "observedAt": "2026-12-31"
+  },
+  "service": "Frankfurter",
+  "at": "2026-12-31T16:58:05.880Z"
+ },
+ "place:\"Nairobi\"": {
+  "value": {
+   "city": "Nairobi",
+   "code": "KE",
+   "lat": -1.28333,
+   "lon": 36.81667
+  },
+  "service": "Open-Meteo Geocoding",
+  "at": "2026-12-31T16:58:06.370Z"
+ },
+ "rate:{\"from\":\"USD\",\"to\":\"KES\"}": {
+  "value": {
+   "from": "USD",
+   "to": "KES",
+   "rate": 129.94,
+   "observedAt": "2026-12-31"
+  },
+  "service": "Frankfurter",
+  "at": "2026-12-31T16:58:07.389Z"
+ },
+ "place:\"Paris\"": {
+  "value": {
+   "city": "Paris",
+   "code": "FR",
+   "lat": 48.85341,
+   "lon": 2.3488
+  },
+  "service": "Open-Meteo Geocoding",
+  "at": "2026-12-31T16:58:07.804Z"
+ },
+ "rate:{\"from\":\"USD\",\"to\":\"EUR\"}": {
+  "value": {
+   "from": "USD",
+   "to": "EUR",
+   "rate": 0.94226,
+   "observedAt": "2026-12-31"
+  },
+  "service": "Frankfurter",
+  "at": "2026-12-31T16:58:08.844Z"
+ },
+ "place:\"São Paulo\"": {
+  "value": {
+   "city": "São Paulo",
+   "code": "BR",
+   "lat": -23.5475,
+   "lon": -46.63611
+  },
+  "service": "Open-Meteo Geocoding",
+  "at": "2026-12-31T16:58:09.240Z"
+ },
+ "rate:{\"from\":\"USD\",\"to\":\"BRL\"}": {
+  "value": {
+   "from": "USD",
+   "to": "BRL",
+   "rate": 5.6955,
+   "observedAt": "2026-12-31"
+  },
+  "service": "Frankfurter",
+  "at": "2026-12-31T16:58:10.376Z"
+ },
+ "place:\"New York\"": {
+  "value": {
+   "city": "New York",
+   "code": "US",
+   "lat": 40.71427,
+   "lon": -74.00597
+  },
+  "service": "Open-Meteo Geocoding",
+  "at": "2026-12-31T16:58:10.869Z"
+ }
+}

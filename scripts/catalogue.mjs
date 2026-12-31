@@ -1,0 +1,57 @@
+// Writes data/pairs.json, the list agents read, from the code in lib/pairs.mjs and the results in data/pairs-results.json.
+// Also keeps today's rates for one dollar, so that an upside-down rate can be told from a real one.
+// Usage: node --env-file=.env.local scripts/catalogue.mjs [--rates]
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import * as pairs from "../lib/pairs.mjs";
+import { viaProduck } from "../public/understudy.mjs";
+
+const results = JSON.parse(readFileSync("data/pairs-results.json", "utf8"));
+const service = (fn, route, standsIn, trap) => ({ name: pairs[fn](() => {}).name, route, standsIn, trap, code: pairs[fn].toString() });
+const voices = readdirSync("public/voices").length / 2;
+const list = [
+  {
+    job: "exchange rate", free: true, asks: '{ from: "USD", to: "INR" }', gives: "{ from, to, rate, observedAt }",
+    limits: "Rates between ordinary currencies, for showing a price. Not for trading, and not the price of a coin.",
+    agreed: results.rate.agreed, tried: results.rate.tried, testedAt: results.rate.testedAt, meaning: "within 1% of each other at the same moment",
+    services: [
+      service("frankfurter", "frankfurter:get:/rate/{base}/{quote}", true, "New rates on working days only, so check the date."),
+      service("coingecko", "coingecko:get:/simple/price", true, "Price one coin in both currencies and divide `to` by `from`; the other way round is upside down. Often busy: it asks for about 3 seconds, so wait once."),
+    ],
+  },
+  {
+    job: "country of a city", free: true, asks: '"Mumbai", or "Valencia, Spain"', gives: "{ city, code, lat, lon }, where code is the country's two letters",
+    limits: "Known cities. When several countries have a city of that name, the country has to be given. Not for companies, addresses or villages.",
+    agreed: results.place.agreed, tried: results.place.tried, testedAt: results.place.testedAt, meaning: "the same country and within half a degree, or no answer from both for a city that doesn't exist",
+    services: [
+      service("geocoding", "open-meteo-geocoding:get:/v1/search", true, "The first result isn't always the big one: Kochi gives Japan before India. Take the most populous."),
+      service("wikipedia", "wikipedia:get:/page/summary/{title}", true, "Underscores in titles. A shared name can be a page that only lists meanings, with status 200."),
+    ],
+  },
+  {
+    job: "web search", free: false, asks: "a question", gives: "[{ title, url, text }]",
+    limits: "Costs credits. The results differ, so compare whether the answer is there, not the lists. Exa sends no text here, so it can't stand in for an app that reads the text.",
+    agreed: results.search.right.Tavily, tried: results.search.tried, testedAt: results.search.testedAt, meaning: "a known answer was in the first five results",
+    services: [
+      service("exa", "exa:post:/search", false, "On Produck's shared account it sends titles and links, without text."),
+      service("tavily", "tavily:post:/search", true, "The text is in `content`, not `text`."),
+    ],
+  },
+  {
+    job: "say a text aloud", free: false, asks: "a text of up to a few sentences", gives: "the bytes of an MP3",
+    limits: "Costs credits. The voice changes. English lines tested. We checked that both spoke, not which sounds better.",
+    agreed: voices, tried: voices, testedAt: "2026-12-31", meaning: "both sent a playable MP3 of the same short line",
+    services: [
+      service("elevenlabs", "elevenlabs:post:/v1/text-to-speech/{voice_id}", true, "Sends a link that stops working after an hour. Produck's shared account allows about 40 voices only; this is one of them."),
+      service("deepgram", "deepgram:post:/v1/speak", true, "Sends the sound itself as base64 in `audio`, not a link."),
+    ],
+  },
+];
+writeFileSync("data/pairs.json", `${JSON.stringify(list, null, 1)}\n`);
+for (const p of list) console.log(p.job, `${p.agreed}/${p.tried}`, p.services.map((s) => `${s.name} ${s.code.length}`).join(", "));
+if (process.argv.includes("--rates")) {
+  const rows = await viaProduck({ key: process.env.PRODUCK_API_KEY })({ route_id: "frankfurter:get:/rates", query: { base: "USD" } });
+  const rates = Object.fromEntries((Array.isArray(rows) ? rows : Object.entries(rows.rates).map(([quote, rate]) => ({ quote, rate }))).map((r) => [r.quote, r.rate]));
+  writeFileSync("data/reference-rates.json", `${JSON.stringify({ date: new Date().toISOString().slice(0, 10), rates: { ...rates, USD: 1 } })}\n`);
+  const missing = [...new Set(Object.values(JSON.parse(readFileSync("data/currencies.json", "utf8"))))].filter((c) => c !== "USD" && !rates[c]);
+  console.log(Object.keys(rates).length, "rates; no reference for", missing.join(" ") || "none");
+}

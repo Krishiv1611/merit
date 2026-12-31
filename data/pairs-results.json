@@ -1045,5 +1045,95 @@
     "agree": true
    }
   ]
+ },
+ "search": {
+  "job": "web search",
+  "sides": [
+   "Exa",
+   "Tavily"
+  ],
+  "testedAt": "2026-12-31T16:52:02.270Z",
+  "tried": 5,
+  "right": {
+   "Exa": 5,
+   "Tavily": 5
+  },
+  "runs": [
+   {
+    "input": "Which river flows through Budapest?",
+    "Exa": {
+     "right": true,
+     "results": 10,
+     "withText": 0,
+     "foundIn": "https://www.ohb.hu/guide/danube_budapest.en.html"
+    },
+    "Tavily": {
+     "right": true,
+     "results": 10,
+     "withText": 10,
+     "foundIn": "http://www.bridgesofbudapest.info/budapest"
+    }
+   },
+   {
+    "input": "What is the tallest mountain in Africa?",
+    "Exa": {
+     "right": true,
+     "results": 10,
+     "withText": 0,
+     "foundIn": "https://whc.unesco.org/en/list/403/"
+    },
+    "Tavily": {
+     "right": true,
+     "results": 10,
+     "withText": 10,
+     "foundIn": "https://altezzatravel.com/articles/tallest-mountain-in-africa"
+    }
+   },
+   {
+    "input": "What is the default port of PostgreSQL?",
+    "Exa": {
+     "right": true,
+     "results": 10,
+     "withText": 0,
+     "foundIn": "https://www.iana.org/assignments/service-names-port-numbers?search=5432"
+    },
+    "Tavily": {
+     "right": true,
+     "results": 10,
+     "withText": 10,
+     "foundIn": "https://www.dbpro.app/learn/postgres/guides/port"
+    }
+   },
+   {
+    "input": "Which HTTP status code means too many requests?",
+    "Exa": {
+     "right": true,
+     "results": 10,
+     "withText": 0,
+     "foundIn": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429"
+    },
+    "Tavily": {
+     "right": true,
+     "results": 10,
+     "withText": 10,
+     "foundIn": "https://httpstatuses.net/429"
+    }
+   },
+   {
+    "input": "In what year did Chandrayaan-3 land on the Moon?",
+    "Exa": {
+     "right": true,
+     "results": 10,
+     "withText": 0,
+     "foundIn": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2023/aug/doc2023828246201.pdf"
+    },
+    "Tavily": {
+     "right": true,
+     "results": 10,
+     "withText": 10,
+     "foundIn": "https://aitimeline.in/chandrayaan-3-moon-landing-history-timeline-36136"
+    }
+   }
+  ]
  }
 }
