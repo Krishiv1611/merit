@@ -1,34 +1,37 @@
 # Merit
 
-**See your own app lose a service, and then keep going. One command, nothing to change, and your key stays with you.**
+**Would you send this email? Run your own app with nothing delivered, make a service lie, and read what it would have sent.**
 
 [Try it](https://merit-theta-six.vercel.app), free and without an account. Built for the Produck Quackathon, 30 December 2026 to 1 January 2027. Theme: give your agents the best services for any task.
 
-![The stage: Frankfurter is unplugged, a duck in a wig is on, and the price is still there](docs/stage.jpg)
+![Two emails side by side. Your app says the ticket costs ₹45.84. With Merit it says about ₹4,586. Both are stamped NOT SENT](docs/email.jpg)
 
 ```
 curl -sSO https://merit-theta-six.vercel.app/merit.mjs
-node merit.mjs try -- node app.mjs
+node merit.mjs rehearse -- npm start
 ```
 
-```
-Frankfurter is down
-  as it is    BREAKS   stopped with: Error: no rate
-  with Merit  GOES ON  CoinGecko stood in. Nairobi is in Kenya. 49 dollars there are 4588.39 rupees.
+A page opens with a switch for each service your app uses: **Works, Down, Lies**. For a program that ends by itself, `--check` does it all in one go. This is what it printed for [`ticket.mjs`](public/kit/ticket.mjs), which emails a price and trusts its rate service:
 
-2 of 2 went on. As it is, 0 of 2.
+```
+Frankfurter says 200, with a wrong number
+  as it is    SENDS A WRONG ONE  “your ticket costs ₹45.84. Please pay by Friday.”
+  with Merit  THE SAME  CoinGecko stood in. “your ticket costs ₹4,586.50. Please pay by Friday.”
 ```
 
-That is a small program we didn't change, with Produck's address written into it. It took 7 seconds. In any other language, let the app read the address from a setting.
+Nothing in your project changes, and your key goes to Produck only, never to us.
 
 ## What it does
 
 [`merit.mjs`](public/merit.mjs) is one file with no dependencies. It stands between your app and Produck, on your computer only.
 
-- **`try`** runs your app with each service it reads from down, as it is and with an understudy: another service on Produck that gave the same answers when we tested both. It ends with 0 only when every answer was right. `--all` breaks each service in seven ways.
-- **`run`** keeps an understudy ready while your app runs. `--unplug exa` takes a service away, to see what happens.
+- **`rehearse`** runs your app with nothing delivered, and shows the exact email next to the right one. An email counts as right only if it goes to the same people, once, with the same words, and its numbers changed by exactly as much as the rate did.
+- **`try`** does the same for what an app prints or shows. It runs it with each service it reads from down, as it is and with an understudy: another service on Produck that gave the same answers when we tested both. It ends with 0 only when every answer was right. `--all` breaks each service in seven ways, and makes a rate lie.
+- **`run`** keeps an understudy ready while your app runs, and asks for a second opinion on every exchange rate. `--unplug exa` takes a service away, to see what happens.
 
-**What it won't do.** During `try`, a call that could send, pay or change something is stopped before it leaves. During `run`, it goes through once and is never sent again. A stand-in that costs credits needs `--paid`. A search with an option we haven't tested gets no stand-in. Your key, your code and the replies are never stored or printed.
+**A rate gets a second opinion.** Two services within 3% of each other: your app gets the first one. Further apart, and exactly one is impossible (more than double or less than half of a dated table): it gets the other one. In every other case it gets an error, not a guess. Only rates are checked like this, because there we can tell.
+
+**What it won't do.** During `rehearse` and `try`, a Produck call that could send, pay or change something is stopped before it leaves. While rehearsing a Node program, so is what it sends by itself. During `run`, it goes through once and is never sent again. A stand-in that costs credits needs `--paid`. A search with an option we haven't tested gets no stand-in. Your key, your code and the replies are never stored or printed.
 
 **With a coding agent,** in your project or in an empty folder:
 
@@ -63,7 +66,8 @@ A duck costs $49, and the page shows its price in any city. Every service behind
 
 Every number, and everything that went wrong, is on the [proof page](https://merit-theta-six.vercel.app/proof).
 
-- **Two unchanged programs,** JavaScript and Python: both broke every time as they are, and went on with Merit. In all seven ways of failing: 13 of 13, against 0 of 13.
+- **A program that sends email:** as it is, it would have sent ₹45.84 instead of ₹4,584.44 while the service said 200 OK. With Merit it was the right email, both with a wrong rate and with none.
+- **Two unchanged programs,** JavaScript and Python: both broke every time as they are, and went on with Merit. In every way of failing: 14 of 14, against 0 of 14.
 - **An app on paid services,** [`ask.mjs`](public/kit/ask.mjs), searches with Exa and reads with Firecrawl. In two live tries, one of two failures went on each time: Tavily could replace Firecrawl. Replacing Exa broke twice, once because our app looked at one page only, and once because Merit gave up on a slow service too soon. Both are fixed, and neither fix has been tried live yet. A search is harder to replace than a rate, because another service finds other pages.
 - **Twelve agents** were asked for a backup that survives everything. With an earlier version of our workflow, 6 of 6 programs did. Without it, 1 of 6; the other five missed the same case, a stand-in that asks for 2 seconds. The middle run took 3.5 turns and 30 seconds, against 8.5 and 93.5.
 - **What didn't work.** Merit began as a tool that fills in facts, and a plain agent was better at it. Our first workflow saved no time. An agent whose service fails often finds another by itself, sometimes a paid one; an app can't.
@@ -72,7 +76,8 @@ Every number, and everything that went wrong, is on the [proof page](https://mer
 
 - Promise that two services which agree are right.
 - Help, in `run`, when Produck itself is down. The two-file way can, if the question was asked before.
-- See what your app sends, pays or writes outside Produck. `try` runs it a few times, so it asks first.
+- See everything your app does outside Produck. `rehearse` holds what a Node program sends, but not what it writes to a database or a file, nor what a Python program sends by itself. `try` holds Produck calls only. Both run your app a few times, so they ask first.
+- Correct a rate that is a little wrong. If two services differ by 20%, your app gets an error.
 - Give a time zone or a population when Wikipedia stands in for a map service. It tells you so.
 
 ## Run this project
@@ -83,7 +88,7 @@ Needs Node 22 or newer and pnpm.
 pnpm install
 cp .env.example .env.local   # add your Produck key
 pnpm dev
-pnpm test                    # 317 tests, no key needed
+pnpm test                    # 366 tests, no key needed
 ```
 
 ## Thanks

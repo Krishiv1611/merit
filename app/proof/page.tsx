@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import proof from "@/data/proof.json";
+import rehearsal from "@/data/rehearsal.json";
+import all from "@/data/try-all.json";
 
 export const metadata: Metadata = { title: "Merit: does it hold?", description: "How often each understudy agreed with the service it stands in for, twelve runs of our workflow, and everything that went wrong." };
 
@@ -17,6 +19,8 @@ function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) 
     </table></div></div>
   );
 }
+/** What `try` counted: how many failures the program survived with Merit, and as it is. */
+const score = (said: string) => /(\d+ of \d+) went on\. As it is, (\d+ of \d+)/.exec(said)!.slice(1) as [string, string];
 const app = (name: string) => (name === "rate" ? "Exchange rate" : "Country of a city");
 
 export default function Proof() {
@@ -29,17 +33,28 @@ export default function Proof() {
   const saved = workflow.turns <= cold.turns / 2 && workflow.seconds <= cold.seconds / 2 && workflow.passed / workflow.of >= cold.passed / cold.of;
   return (
     <div className="app">
-      <header className="bar"><Link className="brand" href="/">Merit</Link><nav aria-label="Pages"><Link href="/">The stage</Link><Link href="/#take">Try it on your app</Link></nav></header>
+      <header className="bar"><Link className="brand" href="/">Merit</Link><nav aria-label="Pages"><Link href="/">Home</Link><Link href="/#rehearse">Try it on your app</Link></nav></header>
       <main className="proof">
         <div className="intro">
           <h1>Does it hold?</h1>
           <p>What we tested, what came out, and what went wrong. The questions were written down before each run.</p>
         </div>
         <section>
+          <h2 className="then">Would an app have sent something wrong?</h2>
+          <p><a href="/kit/ticket.mjs">ticket.mjs</a> emails a price in rupees and trusts whatever the rate service says. We rehearsed it on 1 January with live services, and nothing was delivered. When the rate was wrong by a hundred times and the service still said 200 OK, it would have sent the wrong price. With Merit it was the right email every time.</p>
+          <pre className="printed"><code>{rehearsal.said}</code></pre>
+          <h3>How it tells a wrong rate</h3>
+          <p>Merit asks a second service for the same rate. If the two are within 3%, your app gets the first one. If they are further apart and exactly one is impossible, more than double or less than half of a table from 31 December, your app gets the other one. In every other case it gets an error instead of a guess.</p>
+          <p className="hint">So a rate that is 20% wrong is held back, not corrected. If the second service doesn&rsquo;t answer, a rate that is wrong but possible goes through. A currency that really loses half its value would need a new table. Nothing but exchange rates is checked like this.</p>
+          <h3>A hole that we found in our own test</h3>
+          <p>We had said that <code>try</code> stops every Produck call that could send or pay. It didn&rsquo;t: several calls packed into one message, or a call to another Produck address, went past it. Now anything that Merit can&rsquo;t read stops the test. While we built the rehearsal, a made-up email also got out once, from a child process, to Resend, which refused it because it had no key. That way is closed too. The tests: tests/address.test.ts and tests/rehearse.test.ts.</p>
+          <p className="hint">Still not watched: databases, files, and what a program in another language sends without Produck.</p>
+        </section>
+        <section>
           <h2 className="then">Does an app that nobody changed go on?</h2>
-          <p>Two small programs, one in JavaScript with Produck&rsquo;s address written into it, one in Python. Neither has a backup. <code>merit.mjs try</code> took each service away in turn, on 31 December, with live services.</p>
-          <Table head={["Program", "As it is", "With Merit", "Time"]} rows={Object.entries(tries).map(([name, t]) => [name, "Broke both times", /(\d of \d) went on/.exec(t.said)![1]! + " went on", `${t.seconds} s`])} />
-          <p className="hint">With <code>--all</code>, the JavaScript one went on in 13 of 13 failures, against 0 of 13 as it is. The programs: <a href="/kit/sample.mjs">sample.mjs</a>, <a href="/kit/sample.py">sample.py</a>. The test that nothing is ever sent twice, and nothing at all during a try: tests/address.test.ts.</p>
+          <p>Two small programs, one in JavaScript with Produck&rsquo;s address written into it, one in Python. Neither has a backup. <code>merit.mjs try</code> took each service away in turn and made the rate wrong once, on 1 January, with live services.</p>
+          <Table head={["Program", "As it is", "With Merit", "Time"]} rows={Object.entries(tries).map(([name, t]) => [name, `${score(t.said)[1]} went on`, `${score(t.said)[0]} went on`, `${t.seconds} s`])} />
+          <p className="hint">With <code>--all</code>, the JavaScript one went on in {score(all.said)[0]} failures, against {score(all.said)[1]} as it is. The programs: <a href="/kit/sample.mjs">sample.mjs</a>, <a href="/kit/sample.py">sample.py</a>. The test that nothing is ever sent twice, and nothing at all during a try: tests/address.test.ts.</p>
         </section>
         <section>
           <h2 className="then">And an app on paid services?</h2>

@@ -329,3 +329,4 @@ a.brand { color: inherit; text-decoration: none; }
 #stage { margin-top: 4rem; }
 #stage, .take { scroll-margin-top: 4.5rem; }
 @media (max-width: 46rem) { .letters[data-two] { grid-template-columns: 1fr; } .letter { padding: 1rem 1.25rem 3.25rem; font-size: 1.0625rem; } .opening { padding-top: .5rem; } }
+.proof h3 { margin: 1.75rem 0 .4rem; }
