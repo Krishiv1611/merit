@@ -24,7 +24,7 @@ You end with a table: your app losing each service it reads from, as it is and w
    *Check:* v22 or newer, and "key is set". If the key is in a file, add `--env-file=.env` right after `node` in the commands below. If there is none, stop and ask the person to set it.
 2. **Get the file.** `curl -sSO https://merit-theta-six.vercel.app/merit.mjs`. It is one file with no dependencies, and may be read first. In an empty folder, also `curl -sSO https://merit-theta-six.vercel.app/kit/sample.mjs`: that is your app now, and its command is `node sample.mjs Nairobi 49`.
    *Check:* `node merit.mjs` prints its help.
-3. **Try it.** `node merit.mjs try --yes -- <the command that runs the app once>`. For a web app, add `--visit <address of a page that shows the answer>`. For an app that searches the web, and only after a yes: `--paid --expect "words a right answer has"`.
+3. **Try it.** `node merit.mjs try --yes -- <the command that runs the app once>`. For a web app, add `--visit <address of a page that shows the answer>`. For an app that searches the web or reads pages, and only after a yes: `--paid --expect "words a right answer has"`.
    *Check:* the exit code. If it says it saw no call, give it the setting that holds Produck's address, once: `--env NAME`.
 4. **Read the table.** `as it is` is the app today. `with Merit` is the same app with an understudy. **Stop** where it says nobody can stand in, and tell the person which service that is.
 5. **Keep it going,** in one of two ways:

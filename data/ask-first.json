@@ -1,0 +1,8 @@
+{
+ "command": "node ask.mjs \"Which river flows through Budapest?\"",
+ "exit": 1,
+ "seconds": 22,
+ "at": "2026-12-31T18:27:46.430Z",
+ "said": "All is well\n  “Budapest is divided from north to south by the Danube River, the second-longest river in Europe, and it can b\n  It reads from: exa:post:/search, firecrawl:post:/scrape\n\nExa is down\n  as it is    BREAKS  stopped with: Error: Cannot read properties of undefined (reading '0')\n  with Merit  BREAKS  Tavily stood in. stopped with: Error: the page doesn't answer that\n\nFirecrawl is down\n  as it is    BREAKS  stopped with: Error: Cannot read properties of undefined (reading 'markdown')\n  with Merit  GOES ON  Tavily stood in. “Budapest is divided from north to south by the Danube River, the second-longest river in Europe, and it can b\n              A stand-in for Firecrawl doesn't have: links and the marks of headings, because it sends plain text.\n\n1 of 2 went on. As it is, 0 of 2.",
+ "app": "The first version of public/kit/ask.mjs, which read only the first page it found"
+}

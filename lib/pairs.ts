@@ -6,6 +6,7 @@ const WORDS: Record<string, [is: RegExp, isnt: RegExp]> = {
   "exchange rate": [/exchange|currenc|convert|conversion|forex|\bfx\b|\brates?\b|rupee|dollar|euro/i, /bitcoin|crypto|\bcoins?\b|token|interest|stock|share/i],
   "country of a city": [/countr|\bcit(y|ies)\b|geocod|coordinates|latitude/i, /compan|headquarter|weather|time ?zone|population|address|village/i],
   "web search": [/search|look up on the web|find pages/i, /image|video|news only|company|place|map/i],
+  "read a web page": [/read|scrap|extract|page|article|content|url|markdown/i, /search|screenshot|crawl|map|image|pdf/i],
   "say a text aloud": [/speech|voice|speak|\bsay\b|aloud|audio|\btts\b|narrat/i, /transcri|listen|recogni/i],
 };
 

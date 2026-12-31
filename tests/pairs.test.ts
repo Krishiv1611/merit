@@ -32,6 +32,8 @@ const WORLD: Record<string, (r: any) => unknown> = {
     "Valencia,_Chile": page("Valencia", "City in Spain"),
   } as Record<string, unknown>)[r.path_params.title],
   "firecrawl:post:/search": () => ({ success: true, data: { web: [{ title: "Danube", url: "https://a.test", description: "It flows through Budapest.", position: 1 }] } }),
+  "firecrawl:post:/scrape": () => ({ success: true, data: { markdown: "The Danube runs through it.", metadata: { title: "Budapest" } } }),
+  "tavily:post:/extract": () => ({ results: [{ url: "https://a.test", title: "Budapest", raw_content: "The Danube runs through it." }], failed_results: [] }),
   "exa:post:/search": () => ({ results: [{ title: "Danube", url: "https://a.test" }] }),
   "tavily:post:/search": () => ({ results: [{ title: "Danube", url: "https://a.test", content: "It flows through Budapest." }] }),
   "deepgram:post:/v1/speak": () => ({ audio: btoa("ID3 sound") }),
@@ -46,7 +48,7 @@ it("names a real export for every service, and a contract that works", () => {
   }
 });
 it("offers only pairs that were really tried and passed", () => {
-  expect(catalogue.map((p) => p.job)).toEqual(["exchange rate", "country of a city", "web search", "say a text aloud"]);
+  expect(catalogue.map((p) => p.job)).toEqual(["exchange rate", "country of a city", "web search", "read a web page", "say a text aloud"]);
   for (const p of catalogue) {
     expect(p.tried).toBeGreaterThanOrEqual(5);
     expect(p.agreed / p.tried).toBeGreaterThanOrEqual(0.9);
@@ -60,8 +62,9 @@ it("scores every search service for itself, and offers only those that passed", 
   const right = (name: "Exa" | "Tavily" | "Firecrawl") => cast.search.filter((r) => r[name].right).length;
   expect(catalogue[2]!.services.map((s: any) => [s.name, s.right, s.of, s.standsIn])).toEqual([["Exa", right("Exa"), 15, false], ["Tavily", right("Tavily"), 15, true], ["Firecrawl", right("Firecrawl"), 15, true]]);
   for (const s of catalogue[2]!.services.filter((x) => x.standsIn) as any[]) expect(s.right).toBeGreaterThanOrEqual(14);
-  // Pages: nobody reached 11 of 12, so merit.mjs must not use them.
-  for (const [id, it] of Object.entries(SERVICES)) if (it.kind === "page" && it.ask) expect([id, it.proven]).toEqual([id, false]);
+  // Pages: the first round failed. The second passed for these two, and Exa wasn't asked again.
+  for (const name of ["Tavily", "Firecrawl"] as const) expect(cast.pageAgain.filter((r) => r[name].right).length).toBeGreaterThanOrEqual(9);
+  expect(Object.entries(SERVICES).filter(([, it]) => it.kind === "page" && it.ask).map(([id]) => id)).toEqual(["firecrawl:post:/scrape", "tavily:post:/extract"]);
 });
 it("reads the same rate from both, the right way up", async () => {
   const input = { from: "USD", to: "INR" }, valid = validRate(reference.rates);
@@ -98,5 +101,7 @@ it("gives search results and speech one shape each", async () => {
   expect(await service("Exa").get("q")).toEqual([{ title: "Danube", url: "https://a.test", text: "" }]);
   expect(await service("Tavily").get("q")).toEqual([{ title: "Danube", url: "https://a.test", text: "It flows through Budapest." }]);
   expect(await service("Firecrawl").get("q")).toEqual(await service("Tavily").get("q"));
+  expect(await pairs.firecrawlPage(ask).get("https://a.test")).toEqual({ url: "https://a.test", title: "Budapest", text: "The Danube runs through it." });
+  expect(await pairs.tavilyPage(ask).get("https://a.test")).toEqual({ url: "https://a.test", title: "Budapest", text: "The Danube runs through it." });
   expect(new TextDecoder().decode(await service("Deepgram").get("hi"))).toBe("ID3 sound");
 });

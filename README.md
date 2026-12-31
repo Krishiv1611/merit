@@ -50,7 +50,7 @@ A duck costs $49, and the page shows its price in any city. Every service behind
 | Country of a city | Open-Meteo Geocoding | Wikipedia | 20 of 20, after a first round of 17 |
 | Web search | Exa, Tavily or Firecrawl | Tavily, Firecrawl | 15 of 15 each |
 | Say a text aloud | ElevenLabs | Deepgram | both spoke all 5 lines |
-| Read a web page | Firecrawl, Tavily, Exa | **nobody yet** | 10 of 12 each, and we need 11 |
+| Read a web page | Firecrawl, Tavily or Exa | Firecrawl, Tavily | 10 of 10 each, after a first round of 10 of 12 |
 | Known holes in a package | OSV | **nobody** | an empty reply would look like "safe" |
 
 ## How it uses Produck
@@ -64,6 +64,7 @@ A duck costs $49, and the page shows its price in any city. Every service behind
 Every number, and everything that went wrong, is on the [proof page](https://merit-theta-six.vercel.app/proof).
 
 - **Two unchanged programs,** JavaScript and Python: both broke every time as they are, and went on with Merit. In all seven ways of failing: 13 of 13, against 0 of 13.
+- **An app on paid services,** [`ask.mjs`](public/kit/ask.mjs), searches with Exa and reads with Firecrawl. In its first live try, one of two failures went on. In the other, the stand-in found a page without the answer and our app never looked at a second one. It does now; that version hasn't been tried live yet.
 - **Twelve agents** were asked for a backup that survives everything. With an earlier version of our workflow, 6 of 6 programs did. Without it, 1 of 6; the other five missed the same case, a stand-in that asks for 2 seconds. The middle run took 3.5 turns and 30 seconds, against 8.5 and 93.5.
 - **What didn't work.** Merit began as a tool that fills in facts, and a plain agent was better at it. Our first workflow saved no time. An agent whose service fails often finds another by itself, sometimes a paid one; an app can't.
 
@@ -82,7 +83,7 @@ Needs Node 22 or newer and pnpm.
 pnpm install
 cp .env.example .env.local   # add your Produck key
 pnpm dev
-pnpm test                    # 315 tests, no key needed
+pnpm test                    # 316 tests, no key needed
 ```
 
 ## Thanks

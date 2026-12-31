@@ -11,9 +11,9 @@ export const REPLIES: Record<string, (r: any) => unknown> = {
   "exa:post:/search": () => ({ requestId: "a", resolvedSearchType: "", results: [{ id: "https://a.test/danube", title: "The Danube", url: "https://a.test/danube" }], searchTime: 190 }),
   "tavily:post:/search": (r) => ({ query: r.body.query, answer: null, follow_up_questions: null, images: [], results: [{ id: "x-00", title: "Danube", url: "https://b.test/danube", content: "The Danube flows through Budapest.", raw_content: null, score: 0.9 }], response_time: 0.5, request_id: "b" }),
   "firecrawl:post:/search": () => ({ success: true, id: "c", data: { web: [{ url: "https://c.test/danube", title: "Danube river", description: "Budapest lies on the Danube.", position: 1 }] }, lane: "instant" }),
-  "firecrawl:post:/scrape": (r) => ({ success: true, data: { markdown: "# Budapest\nThe Danube runs through it.", metadata: { title: "Budapest", url: r.body.url, sourceURL: r.body.url, statusCode: 200 } } }),
-  "tavily:post:/extract": (r) => ({ results: [{ url: r.body.urls[0], title: "Budapest", raw_content: "Budapest. The Danube runs through it.", images: [] }], failed_results: [], response_time: 0.7, request_id: "d" }),
-  "exa:post:/contents": (r) => ({ request_id: "e", results: [{ id: r.body.urls[0], url: r.body.urls[0], title: "Budapest", text: "Budapest. The Danube runs through it.", author: null }], statuses: [], searchTime: 3 }),
+  "firecrawl:post:/scrape": (r) => ({ success: true, data: { markdown: "# Budapest\nThe river that runs through Budapest is the Danube.", metadata: { title: "Budapest", url: r.body.url, sourceURL: r.body.url, statusCode: 200 } } }),
+  "tavily:post:/extract": (r) => ({ results: [{ url: r.body.urls[0], title: "Budapest", raw_content: "The river that runs through Budapest is the Danube.", images: [] }], failed_results: [], response_time: 0.7, request_id: "d" }),
+  "exa:post:/contents": (r) => ({ request_id: "e", results: [{ id: r.body.urls[0], url: r.body.urls[0], title: "Budapest", text: "The river that runs through Budapest is the Danube.", author: null }], statuses: [], searchTime: 3 }),
   "osv:post:/v1/query": () => ({}),
   "resend:post:/emails": () => ({ id: "sent" }),
 };

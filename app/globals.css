@@ -306,3 +306,5 @@ a.brand { color: inherit; text-decoration: none; }
 .endings [data-end="bad"] .who { color: var(--red); } .endings [data-end="good"] .who { color: var(--green); }
 .plain { padding-left: 1.1rem; } .plain li { margin: .5rem 0; max-width: 46rem; }
 @media (max-width: 46rem) { .endings { grid-template-columns: 1fr; } }
+.printed { margin-top: .75rem; padding: 1rem 1.25rem; overflow-x: auto; border-radius: 1rem; background: var(--raised); white-space: pre-wrap; }
+.proof summary { width: fit-content; padding: .6rem 0; color: var(--blue); cursor: pointer; }

@@ -46,8 +46,8 @@ export function Take() {
       <details>
         <summary>What it can stand in for, and what it can&rsquo;t</summary>
         <ul className="plain">
-          <li><b>Tested:</b> exchange rates (Frankfurter), the country of a city (Open-Meteo Geocoding), and web search (Exa, Tavily, Firecrawl), which costs about half a credit a call and only with <code>--paid</code>.</li>
-          <li><b>Not good enough yet:</b> reading a web page. None of three services reached our mark, so it isn&rsquo;t used.</li>
+          <li><b>Tested:</b> exchange rates (Frankfurter), the country of a city (Open-Meteo Geocoding), web search (Exa, Tavily, Firecrawl) and reading a web page (Firecrawl, Tavily, Exa). The last two cost about half a credit a call, and only happen with <code>--paid</code>.</li>
+          <li><b>Not good enough:</b> Exa may be replaced, but never stands in. It sends no text with a search, and missed 2 of 12 pages.</li>
           <li><b>Nobody can:</b> OSV, which knows the holes in a package. An empty reply from a broken lookup looks like &ldquo;safe&rdquo;, so your app gets to see the failure.</li>
           <li><b>Everything else</b> passes through untouched, once. Searches with options we haven&rsquo;t tested do too.</li>
           <li><b>Hosted apps</b> in JavaScript take <a href="/understudy.mjs" target="_blank" rel="noreferrer">understudy.mjs</a> and <a href="/pairs.mjs" target="_blank" rel="noreferrer">pairs.mjs</a> into their code. Those also keep the last good reply, for when Produck itself is down.</li>

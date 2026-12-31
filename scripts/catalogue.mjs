@@ -41,6 +41,12 @@ const list = [
     ],
   },
   {
+    job: "read a web page", call: "read", valid: "(v) => v.text.length > 0", example: "\"https://example.com/\"", free: false, asks: "an address", gives: "{ url, title, text }",
+    limits: "Costs credits. Public pages. Compare the words, not the layout: Firecrawl sends Markdown, Tavily mostly plain text, and either may leave out the heading at the top.",
+    agreed: Math.min(...["Tavily", "Firecrawl"].map((n) => cast.pageAgain.filter((r) => r[n].right).length)), tried: cast.pageAgain.length, testedAt: cast.pageAgainAt, meaning: "each found the sentence that we knew was on the page",
+    services: ["Firecrawl", "Tavily"].map((n) => ({ ...service(n === "Tavily" ? "tavilyPage" : "firecrawlPage", n === "Tavily" ? "tavily:post:/extract" : "firecrawl:post:/scrape", true, n === "Tavily" ? "The text is in `results[0].raw_content`. A page it can't read is in `failed_results`, with status 200." : "The text is in `data.markdown`."), right: cast.pageAgain.filter((r) => r[n].right).length, of: cast.pageAgain.length })),
+  },
+  {
     job: "say a text aloud", call: "say", valid: "(v) => v.length > 2000", example: "\"Good evening.\"", free: false, asks: "a text of up to a few sentences", gives: "the bytes of an MP3",
     limits: "Costs credits. The voice changes. English lines tested. We checked that both spoke, not which sounds better.",
     agreed: voices, tried: voices, testedAt: "2026-12-31", meaning: "both sent a playable MP3 of the same short line. That is not a judgement of the voices",

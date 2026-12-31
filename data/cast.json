@@ -561,5 +561,148 @@
     "ms": 25011
    }
   }
- ]
+ ],
+ "pageAgain": [
+  {
+   "input": "https://www.gutenberg.org/about/",
+   "want": "free eBooks",
+   "Tavily": {
+    "right": true,
+    "characters": 2392,
+    "ms": 2102
+   },
+   "Firecrawl": {
+    "right": true,
+    "characters": 1452,
+    "ms": 2436
+   }
+  },
+  {
+   "input": "https://www.sqlite.org/whentouse.html",
+   "want": "does not compete with client/server databases",
+   "Tavily": {
+    "right": true,
+    "characters": 15863,
+    "ms": 2711
+   },
+   "Firecrawl": {
+    "right": true,
+    "characters": 16626,
+    "ms": 2479
+   }
+  },
+  {
+   "input": "https://curl.se/docs/copyright.html",
+   "want": "Permission to use, copy, modify, and distribute this software",
+   "Tavily": {
+    "right": true,
+    "characters": 1948,
+    "ms": 1983
+   },
+   "Firecrawl": {
+    "right": true,
+    "characters": 2069,
+    "ms": 3215
+   }
+  },
+  {
+   "input": "https://12factor.net/config",
+   "want": "strict separation of config from code",
+   "Tavily": {
+    "right": true,
+    "characters": 3090,
+    "ms": 2637
+   },
+   "Firecrawl": {
+    "right": true,
+    "characters": 3076,
+    "ms": 1972
+   }
+  },
+  {
+   "input": "https://www.unicode.org/standard/WhatIsUnicode.html",
+   "want": "unique number for every character",
+   "Tavily": {
+    "right": true,
+    "characters": 3684,
+    "ms": 2843
+   },
+   "Firecrawl": {
+    "right": true,
+    "characters": 6278,
+    "ms": 3236
+   }
+  },
+  {
+   "input": "https://www.eff.org/about",
+   "want": "civil liberties in the digital world",
+   "Tavily": {
+    "right": true,
+    "characters": 1651,
+    "ms": 1938
+   },
+   "Firecrawl": {
+    "right": true,
+    "characters": 2332,
+    "ms": 2108
+   }
+  },
+  {
+   "input": "https://www.json.org/json-en.html",
+   "want": "lightweight data-interchange format",
+   "Tavily": {
+    "right": true,
+    "characters": 1907,
+    "ms": 1947
+   },
+   "Firecrawl": {
+    "right": true,
+    "characters": 16717,
+    "ms": 2058
+   }
+  },
+  {
+   "input": "https://www.debian.org/social_contract",
+   "want": "Our priorities are our users and free software",
+   "Tavily": {
+    "right": true,
+    "characters": 6924,
+    "ms": 2187
+   },
+   "Firecrawl": {
+    "right": true,
+    "characters": 7328,
+    "ms": 2916
+   }
+  },
+  {
+   "input": "https://www.mozilla.org/en-US/about/manifesto/",
+   "want": "integral part of modern life",
+   "Tavily": {
+    "right": true,
+    "characters": 7560,
+    "ms": 1920
+   },
+   "Firecrawl": {
+    "right": true,
+    "characters": 8223,
+    "ms": 2193
+   }
+  },
+  {
+   "input": "https://en.wikipedia.org/wiki/Understudy",
+   "want": "learns the lines",
+   "Tavily": {
+    "right": true,
+    "characters": 4998,
+    "ms": 2058
+   },
+   "Firecrawl": {
+    "right": true,
+    "characters": 17516,
+    "ms": 2915
+   }
+  }
+ ],
+ "pageAgainAt": "2026-12-31T18:26:00.825Z"
 }

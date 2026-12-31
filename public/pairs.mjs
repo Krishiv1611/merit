@@ -82,6 +82,16 @@ export const firecrawl = (ask) => ({
   get: async (query, signal) => (await ask({ route_id: "firecrawl:post:/search", body: { query, limit: 10 } }, signal)).data.web.map((r) => ({ title: r.title ?? "", url: r.url, text: r.description ?? "" })),
 });
 
+/** An address → { url, title, text }, the words of that page. */
+export const firecrawlPage = (ask) => ({
+  name: "Firecrawl",
+  get: async (url, signal) => { const { data } = await ask({ route_id: "firecrawl:post:/scrape", body: { url, formats: ["markdown"] } }, signal); return { url, title: data.metadata?.title ?? "", text: data.markdown }; },
+});
+export const tavilyPage = (ask) => ({
+  name: "Tavily",
+  get: async (url, signal) => { const [page] = (await ask({ route_id: "tavily:post:/extract", body: { urls: [url] } }, signal)).results; if (!page?.raw_content) throw new Error("couldn't read that page"); return { url, title: page.title ?? "", text: page.raw_content }; },
+});
+
 /** A text → the sound of it, as the bytes of an MP3. */
 export const elevenlabs = (ask) => ({
   name: "ElevenLabs",

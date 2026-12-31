@@ -85,8 +85,8 @@ export const SERVICES = {
     give: (all) => ({ requestId: "understudy", resolvedSearchType: "", results: all.map((x) => ({ id: x.url, title: x.title, url: x.url })), searchTime: 0 }),
   },
   "firecrawl:post:/scrape": {
-    name: "Firecrawl", kind: "page", paid: true, proven: false,
-    lacks: "headings and links, when the stand-in sends plain text",
+    name: "Firecrawl", kind: "page", paid: true,
+    lacks: "links and the marks of headings, because it sends plain text",
     read: (r) => { const b = r.body ?? {}; return b.url && Object.keys(b).every((k) => ["url", "formats", "onlyMainContent"].includes(k)) && JSON.stringify(b.formats ?? ["markdown"]) === '["markdown"]' ? { url: b.url } : null; },
     whole: (b) => Boolean(b.data?.markdown),
     ask: ({ url }) => ({ route_id: "firecrawl:post:/scrape", body: { url, formats: ["markdown"] } }),
@@ -94,7 +94,7 @@ export const SERVICES = {
     give: (p) => ({ success: true, data: { markdown: p.text, metadata: { title: p.title, url: p.url, sourceURL: p.url, statusCode: 200 } } }),
   },
   "tavily:post:/extract": {
-    name: "Tavily", kind: "page", paid: true, proven: false,
+    name: "Tavily", kind: "page", paid: true,
     read: (r) => { const b = r.body ?? {}, u = [b.urls ?? []].flat(); return u.length === 1 && Object.keys(b).every((k) => ["urls", "extract_depth", "format"].includes(k)) ? { url: u[0] } : null; },
     whole: (b) => Boolean(b.results?.[0]?.raw_content),
     ask: ({ url }) => ({ route_id: "tavily:post:/extract", body: { urls: [url] } }),
@@ -315,7 +315,7 @@ const say = (line = "") => console.log(line);
 const blame = ({ err, out }) => { const lines = `${err}\n${out}`.split("\n").map((l) => l.trim()).filter(Boolean); return (lines.find((l) => /^(Uncaught )?[\w.]*(Error|Exception)\b.*:/.test(l)) ?? lines.find((l) => /error|cannot|failed|no answer/i.test(l)) ?? lines[0] ?? "no message").slice(0, 100); };
 const last = (ended) => (ended.out.split("\n").filter(Boolean).pop() ?? "").slice(0, 110);
 /** Breaks each service an app reads from. Returns 0 when every protected ending is right, 1 when one isn't, 2 when nothing was proven. */
-export async function tryOn(command, { paid = false, expect, all = false, asIs = false, visit, env: names = [], cwd, upstream, timeoutMs = 6000, longestMs = 40_000, givesUpMs } = {}) {
+export async function tryOn(command, { paid = false, expect, all = false, asIs = false, visit, env: names = [], cwd, upstream, timeoutMs = 6000, longestMs = 40_000, givesUpMs, repeats = 2 } = {}) {
   let notes = [], trouble = [];
   const state = { protect: false, paid, readsOnly: true, timeoutMs, givesUpMs, down: [], heard: {}, keepHeard: true, onTrouble: (t) => trouble.push(t) };
   const wire = await between(state, { upstream, onNotes: (n) => notes.push(n) });
@@ -329,7 +329,7 @@ export async function tryOn(command, { paid = false, expect, all = false, asIs =
       // Something really broke that we didn't break. That says nothing about the app, so ask again, a little later.
       const real = [...trouble, ...notes.flatMap((n) => n.outside).filter((o) => /busy|answered 5|in time|timeout/i.test(o))];
       const enough = change.protect && notes.some((n) => n.stoodIn.length);
-      if (!real.length || enough || tries === 2) return { ...ended, notes, real };
+      if (!real.length || enough || tries === repeats) return { ...ended, notes, real };
       await new Promise((done) => setTimeout(done, upstream ? 20 : 5000));
     }
   };

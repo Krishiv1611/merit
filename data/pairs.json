@@ -103,6 +103,40 @@
   ]
  },
  {
+  "job": "read a web page",
+  "call": "read",
+  "valid": "(v) => v.text.length > 0",
+  "example": "\"https://example.com/\"",
+  "free": false,
+  "asks": "an address",
+  "gives": "{ url, title, text }",
+  "limits": "Costs credits. Public pages. Compare the words, not the layout: Firecrawl sends Markdown, Tavily mostly plain text, and either may leave out the heading at the top.",
+  "agreed": 10,
+  "tried": 10,
+  "testedAt": "2026-12-31T18:26:00.825Z",
+  "meaning": "each found the sentence that we knew was on the page",
+  "services": [
+   {
+    "name": "Firecrawl",
+    "route": "firecrawl:post:/scrape",
+    "standsIn": true,
+    "trap": "The text is in `data.markdown`.",
+    "export": "firecrawlPage",
+    "right": 10,
+    "of": 10
+   },
+   {
+    "name": "Tavily",
+    "route": "tavily:post:/extract",
+    "standsIn": true,
+    "trap": "The text is in `results[0].raw_content`. A page it can't read is in `failed_results`, with status 200.",
+    "export": "tavilyPage",
+    "right": 10,
+    "of": 10
+   }
+  ]
+ },
+ {
   "job": "say a text aloud",
   "call": "say",
   "valid": "(v) => v.length > 2000",

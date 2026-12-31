@@ -23,13 +23,13 @@ const CASES: [string, any, string[], string, Record<string, unknown>][] = [
   ["exa", { route_id: "exa:post:/search", body: { query: "river in Budapest", numResults: 3 } }, ["tavily:post:/search"], "paid", { requestId: expect.any(String), resolvedSearchType: "", searchTime: expect.any(Number), results: [{ id: "https://b.test/danube", title: "Danube", url: "https://b.test/danube" }] }],
   ["tavily", { route_id: "tavily:post:/search", body: { query: "river in Budapest" } }, ["firecrawl:post:/search"], "paid", { query: "river in Budapest", answer: null, images: [], follow_up_questions: null, request_id: expect.any(String), response_time: expect.any(Number), results: [{ title: "Danube river", url: "https://c.test/danube", content: "Budapest lies on the Danube.", raw_content: null, score: expect.any(Number) }] }],
   ["firecrawl", { route_id: "firecrawl:post:/search", body: { query: "river in Budapest" } }, ["tavily:post:/search"], "paid", { success: true, id: expect.any(String), data: { web: [{ title: "Danube", url: "https://b.test/danube", description: "The Danube flows through Budapest.", position: 1 }] } }],
-  ["firecrawl", { route_id: "firecrawl:post:/scrape", body: { url: "https://a.test/", formats: ["markdown"] } }, ["tavily:post:/extract"], "paid", { success: true, data: { markdown: "Budapest. The Danube runs through it.", metadata: { title: "Budapest", url: "https://a.test/", sourceURL: "https://a.test/", statusCode: 200 } } }],
-  ["tavily", { route_id: "tavily:post:/extract", body: { urls: ["https://a.test/"] } }, ["firecrawl:post:/scrape"], "paid", { failed_results: [], request_id: expect.any(String), response_time: expect.any(Number), results: [{ url: "https://a.test/", title: "Budapest", raw_content: "# Budapest\nThe Danube runs through it.", images: [] }] }],
-  ["exa", { route_id: "exa:post:/contents", body: { urls: ["https://a.test/"], text: true } }, ["firecrawl:post:/scrape"], "paid", { request_id: expect.any(String), statuses: expect.any(Array), searchTime: expect.any(Number), results: [{ id: "https://a.test/", url: "https://a.test/", title: "Budapest", text: "# Budapest\nThe Danube runs through it.", author: null }] }],
+  ["firecrawl", { route_id: "firecrawl:post:/scrape", body: { url: "https://a.test/", formats: ["markdown"] } }, ["tavily:post:/extract"], "paid", { success: true, data: { markdown: "The river that runs through Budapest is the Danube.", metadata: { title: "Budapest", url: "https://a.test/", sourceURL: "https://a.test/", statusCode: 200 } } }],
+  ["tavily", { route_id: "tavily:post:/extract", body: { urls: ["https://a.test/"] } }, ["firecrawl:post:/scrape"], "paid", { failed_results: [], request_id: expect.any(String), response_time: expect.any(Number), results: [{ url: "https://a.test/", title: "Budapest", raw_content: "# Budapest\nThe river that runs through Budapest is the Danube.", images: [] }] }],
+  ["exa", { route_id: "exa:post:/contents", body: { urls: ["https://a.test/"], text: true } }, ["firecrawl:post:/scrape"], "paid", { request_id: expect.any(String), statuses: expect.any(Array), searchTime: expect.any(Number), results: [{ id: "https://a.test/", url: "https://a.test/", title: "Budapest", text: "# Budapest\nThe river that runs through Budapest is the Danube.", author: null }] }],
 ];
 
 for (const way of ["mcp", "rest"] as const) it.each(CASES)(`answers for %s in its own shape, over ${way} (%#)`, async (service, request, by, paid, body) => {
-  const url = await stand({ protect: true, paid: Boolean(paid), unproven: true, down: [service] });
+  const url = await stand({ protect: true, paid: Boolean(paid), down: [service] });
   const { run, body: whole } = await send(url, call(request), way);
   expect(run).toEqual({ result: { route_id: request.route_id, status: 200, headers: { "content-type": "application/json", "x-understudy": by[0] }, body, body_truncated: false, validation_warnings: [], latency_ms: 3 }, error: null, logs: [], latency_ms: 5 });
   if (way === "mcp") { expect(whole.result.isError).toBeUndefined(); expect(JSON.parse(whole.result.content[0].text)).toEqual(run); expect(whole.result._meta["merit/understudy"]).toHaveLength(1); }
@@ -129,8 +129,9 @@ it("passes the key on, never shows it, and answers this computer only", async ()
   const status = await new Promise((done) => rawRequest(`${url}/mcp`, { method: "POST", headers: { host: "evil.test" } }, (r) => { r.resume(); done(r.statusCode); }).end("{}"));
   expect(status).toBe(403);
 });
-it("uses no stand-in that didn't pass its test", async () => {
-  const page = call({ route_id: "firecrawl:post:/scrape", body: { url: "https://a.test/" } });
-  expect((await send(await stand({ protect: true, paid: true, down: ["firecrawl"] }), page)).run.result).toMatchObject({ status: 503 });
+it("never uses Exa to read a page or to stand in for a search, because it missed too much there", async () => {
+  const page = call({ route_id: "firecrawl:post:/scrape", body: { url: "https://a.test/" } }), search = call({ route_id: "tavily:post:/search", body: { query: "q" } });
+  const url = await stand({ protect: true, paid: true, down: ["firecrawl", "tavily"] });
+  for (const code of [page, search]) expect((await send(url, code)).run.result).toMatchObject({ status: 503 });
   expect(router.seen.calls).toEqual([]);
 });

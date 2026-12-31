@@ -20,7 +20,7 @@ function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) 
 const app = (name: string) => (name === "rate" ? "Exchange rate" : "Country of a city");
 
 export default function Proof() {
-  const { standIns, cast, tries, plain, lift } = proof;
+  const { standIns, cast, tries, askFirst, plain, lift } = proof;
   const clean = (arm: string) => (proof.backup.runs as unknown as Run[]).filter((r) => r.arm === arm && r.passed === r.of).length;
   const lists = proof.lists as unknown as List[];
   const { cold, workflow, model } = proof.backup;
@@ -42,10 +42,16 @@ export default function Proof() {
           <p className="hint">With <code>--all</code>, the JavaScript one went on in 13 of 13 failures, against 0 of 13 as it is. The programs: <a href="/kit/sample.mjs">sample.mjs</a>, <a href="/kit/sample.py">sample.py</a>. The test that nothing is ever sent twice, and nothing at all during a try: tests/address.test.ts.</p>
         </section>
         <section>
+          <h2 className="then">And an app on paid services?</h2>
+          <p><a href="/kit/ask.mjs">ask.mjs</a> answers a question from the web: Exa finds a page, Firecrawl reads it. The first time we tried it live, <b>one of two</b> went on. With Firecrawl down, Tavily read the page and the answer was right. With Exa down, Tavily stood in too, but its first page didn&rsquo;t have the answer, and our app never looked at a second one. Merit called that broken, and it was.</p>
+          <details><summary>What it printed, {askFirst.seconds} seconds</summary><pre className="printed"><code>{askFirst.said}</code></pre></details>
+          <p className="hint">The app now looks at up to three pages. That version passes with saved replies in our tests, and hasn&rsquo;t been tried live yet. A stand-in gives you other results than the service it replaces, so look at more than one.</p>
+        </section>
+        <section>
           <h2 className="then">Who may stand in for a search, or for reading a page?</h2>
-          <p>We asked three paid services the same 15 questions and the same 12 pages, once each. What a right answer must contain was written down first. Each is scored for itself.</p>
+          <p>We asked three paid services the same 15 questions and the same 12 pages, once each. Then two of them ten new pages. What a right answer must contain was written down first. Each is scored for itself.</p>
           <Table head={["Job", "Service", "Right", "Needed", "Stands in", "Missed"]} rows={cast.map((c) => [c.job, c.name, `${c.right} of ${c.of}`, c.needed, c.offered ? "Yes" : "No", c.misses.join("; ") || "Nothing"])} />
-          <p className="hint">Exa found nearly everything too, but sends no text here, so it never replaces the other two. For pages nobody reached the mark: two misses were a heading that a service leaves out, and two calls got no answer in the same second. We keep our rule, so no page reader stands in yet. Every answer: data/cast.json.</p>
+          <p className="hint">Exa found nearly everything too, but sends no text here, so it never replaces the other two. For pages, nobody reached the mark in the first round: two misses were a heading that a service leaves out, and two calls got no answer in the same second. For the second round we first made sure that the real page has the sentence in its text, and asked for nine of ten. Tavily and Firecrawl got all ten, so they stand in for each other. Exa wasn’t asked again. Every answer: data/cast.json.</p>
         </section>
         <section>
           <h2 className="then">Do understudies agree with the ones they replace?</h2>

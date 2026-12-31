@@ -68,6 +68,15 @@ it("doesn't blame the app for trouble from outside", async () => {
   router.change.reply = (r) => (r.route_id.startsWith("coingecko") && ++n === 1 ? { status: 503, headers: {}, body: {} } : undefined);
   expect(await go(PRICE)).toBe(0);
 }, 30_000);
+it("replaces the search or the reader inside one run of a real app", async () => {
+  const { readFileSync } = await import("node:fs");
+  const app = readFileSync("public/kit/ask.mjs", "utf8");
+  expect(await go(app, { paid: true, expect: "danube" })).toBe(0);
+  // The stand-in may find other pages, and the first of them may not have the answer.
+  router.change.reply = (r) => (r.route_id === "tavily:post:/search" ? { status: 200, headers: {}, body: { results: [{ title: "Hotels", url: "https://no.test/", content: "" }, { title: "Danube", url: "https://b.test/", content: "" }] } } : r.route_id === "firecrawl:post:/scrape" && r.body.url === "https://no.test/" ? { status: 200, headers: {}, body: { success: true, data: { markdown: "We have forty rooms with breakfast and a view.", metadata: {} } } } : undefined);
+  expect(await go(app, { paid: true, expect: "danube" })).toBe(0);
+  expect(said).toMatch(/Exa is down[\s\S]*Tavily stood in[\s\S]*Firecrawl is down[\s\S]*Tavily stood in[\s\S]*2 of 2 went on\. As it is, 0 of 2/);
+}, 30_000);
 it("tries a web app that keeps running, through a page", async () => {
   const port = await new Promise<number>((done) => { const s = createServer().listen(0, () => { const p = (s.address() as any).port; s.close(() => done(p)); }); });
   const web = `import { createServer } from "node:http";\nconst rate = async () => { ${RATE} return reply.body.rate; };\ncreateServer(async (q, a) => { try { const r = await rate(); if (!r) throw 0; a.end("<h1>" + r + " rupees</h1>"); } catch { a.writeHead(500); a.end("oops"); } }).listen(${port});`;
