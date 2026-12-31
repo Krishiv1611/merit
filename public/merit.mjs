@@ -221,8 +221,10 @@ function unwrap(body, onNotes) {
   return lines.join("\n");
 }
 
+/** For tests: something on this computer that plays Produck. Any other address is ignored. */
+const tested = /^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.MERIT_UPSTREAM ?? "") ? process.env.MERIT_UPSTREAM : undefined;
 /** Stands between an app and Produck, on this computer only. `state` can be changed while it runs. */
-export async function between(state, { upstream = PRODUCK, port = 0, onNotes = () => {} } = {}) {
+export async function between(state, { upstream = tested ?? PRODUCK, port = 0, onNotes = () => {} } = {}) {
   const server = createServer((request, response) => {
     const parts = [];
     request.on("data", (part) => parts.push(part));

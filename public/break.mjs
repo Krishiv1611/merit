@@ -76,9 +76,9 @@ export async function between({ main, standIn, upstream }) {
 }
 
 /** Runs a command once, with Produck's address set to ours. */
-export const run = (command, { url, cwd, timeoutMs = 30_000 }) => new Promise((done) => {
+export const run = (command, { url, cwd, timeoutMs = 30_000, env = {} }) => new Promise((done) => {
   const start = Date.now();
-  const child = spawn(command[0], command.slice(1), { cwd, env: { ...process.env, PRODUCK_URL: url } });
+  const child = spawn(command[0], command.slice(1), { cwd, env: { ...process.env, PRODUCK_URL: url, ...env } });
   let out = "", err = "";
   const timer = setTimeout(() => child.kill(), timeoutMs);
   child.stdout.on("data", (d) => (out += d));

@@ -1,21 +1,15 @@
-# Merit: pull any plug, the show goes on
+# Merit: see your own app lose a service, and then keep going
 
-**The problem.** Apps built on other people's services stop when one of them stops. While we built this, the router was briefly down several times, services were busy, and credits ran out. Someone who opens your link at that moment sees a broken app.
+**The problem.** An app built on other people's services stops when one of them stops. Someone who opens your link at that moment sees a broken app.
 
-**What Merit does.** It gives every service your app depends on an understudy, tested before it is needed. If the main service fails in any way, the understudy answers in the same shape. If nobody can be reached, you get the last good reply, with its date. Otherwise an honest error, never a guess.
+**What Merit does.** One command runs your own app with each service it reads from down, as it is and with an understudy: another service on Produck that gave the same answers when we tested both. Nothing in your project changes and your key stays on your computer. The same file can stay on and keep the app going.
 
-**See it.** https://merit-theta-six.vercel.app shows a duck, its price where you are, and a plug under every service. Pull any of them.
+**See it.** https://merit-theta-six.vercel.app has a duck, its price in any city, and a plug under every service. Pull any of them. Then turn off your own Wi-Fi.
 
-**How it uses Produck.** `search` finds who could do a job, and an audition tries each one on known answers. `execute` makes every call. The stage chains city lookup, exchange rates and speech, each with a stand-in: Open-Meteo Geocoding and Wikipedia, Frankfurter and CoinGecko, ElevenLabs and Deepgram.
+**How it uses Produck.** `search` finds who could do a job, and an audition tries each on known answers. `execute` makes every call, and Merit wraps an app's code inside it, so the stand-in answers in the same run and in the same shape. Used together: Open-Meteo Geocoding, Wikipedia, Frankfurter, CoinGecko, Exa, Tavily, Firecrawl, ElevenLabs and Deepgram.
 
-**Reliability.** A failure hidden inside a 200, a reply cut off, a timeout, "wait 3 seconds", a value that can't be right, and Produck itself being down are each handled and tested. `break.mjs` causes them on purpose, in any project.
+**Reliability.** Seven ways of failing, each tested: down, too many requests, a failure inside a 200, half a reply, a missing answer, silence, and Produck's own tool failing. A call that could send or pay never gets out during a test and is never sent twice.
 
-**Reuse.** One line for your agent: *Read https://merit-theta-six.vercel.app/add-a-backup.md and follow it for the Produck calls in this project.* Two small files, nothing to install, one changed call.
+**Reuse.** One line for your agent: *Read https://merit-theta-six.vercel.app/add-a-backup.md and follow it for this project.* It works in an empty folder too. Of six programs that agents wrote with an earlier version, six survived every case; without it, one of six.
 
-**Proof.** In twelve runs, agents with our workflow wrote a backup in 3.5 turns and 30 seconds (middle run) instead of 8.5 turns and 93.5 seconds, and their programs survived 54 of 54 failures instead of 49. Every run and every miss, including two ideas of ours that didn't work, is at https://merit-theta-six.vercel.app/proof.
-
----
-
-**For the event chat** (send it yourself, if you like it):
-
-> Judges may open your link after your credits run out, or while a service is down. This gives a Produck call in your app a tested backup and a dated last good reply: tell Claude Code "Read https://merit-theta-six.vercel.app/add-a-backup.md and follow it for the Produck calls in this project." Two small files, nothing to install. If it breaks something for you, tell me and I'll fix it.
+**Proof.** Every run and every miss, including two ideas of ours that didn't work: https://merit-theta-six.vercel.app/proof
