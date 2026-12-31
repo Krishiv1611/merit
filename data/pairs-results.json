@@ -663,5 +663,387 @@
     "agree": true
    }
   ]
+ },
+ "place": {
+  "job": "country of a city",
+  "sides": [
+   "Open-Meteo Geocoding",
+   "Wikipedia"
+  ],
+  "testedAt": "2026-12-31T16:51:01.478Z",
+  "tried": 20,
+  "agreed": 20,
+  "runs": [
+   {
+    "input": "Accra",
+    "a": {
+     "value": {
+      "city": "Accra",
+      "code": "GH",
+      "lat": 5.55602,
+      "lon": -0.1969
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Accra",
+      "code": "GH",
+      "lat": 5.55,
+      "lon": -0.2
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Quito",
+    "a": {
+     "value": {
+      "city": "Quito",
+      "code": "EC",
+      "lat": -0.22985,
+      "lon": -78.52495
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Quito",
+      "code": "EC",
+      "lat": -0.22,
+      "lon": -78.5125
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Helsinki",
+    "a": {
+     "value": {
+      "city": "Helsinki",
+      "code": "FI",
+      "lat": 60.16952,
+      "lon": 24.93545
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Helsinki",
+      "code": "FI",
+      "lat": 60.17083333,
+      "lon": 24.9375
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Karachi",
+    "a": {
+     "value": {
+      "city": "Karachi",
+      "code": "PK",
+      "lat": 24.8608,
+      "lon": 67.0104
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Karachi",
+      "code": "PK",
+      "lat": 24.86,
+      "lon": 67.01
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Porto",
+    "a": {
+     "value": {
+      "city": "Porto",
+      "code": "PT",
+      "lat": 41.1485,
+      "lon": -8.61097
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Porto",
+      "code": "PT",
+      "lat": 41.15,
+      "lon": -8.6108
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Montreal",
+    "a": {
+     "value": {
+      "city": "Montreal",
+      "code": "CA",
+      "lat": 45.50884,
+      "lon": -73.58781
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Montreal",
+      "code": "CA",
+      "lat": 45.50888889,
+      "lon": -73.55416667
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Brisbane",
+    "a": {
+     "value": {
+      "city": "Brisbane",
+      "code": "AU",
+      "lat": -27.46794,
+      "lon": 153.02809
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Brisbane",
+      "code": "AU",
+      "lat": -27.46777778,
+      "lon": 153.02805556
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Kampala",
+    "a": {
+     "value": {
+      "city": "Kampala",
+      "code": "UG",
+      "lat": 0.31628,
+      "lon": 32.58219
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Kampala",
+      "code": "UG",
+      "lat": 0.31361111,
+      "lon": 32.58111111
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Prague",
+    "a": {
+     "value": {
+      "city": "Prague",
+      "code": "CZ",
+      "lat": 50.08804,
+      "lon": 14.42076
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Prague",
+      "code": "CZ",
+      "lat": 50.0875,
+      "lon": 14.42138889
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Jakarta",
+    "a": {
+     "value": {
+      "city": "Jakarta",
+      "code": "ID",
+      "lat": -6.21462,
+      "lon": 106.84513
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Jakarta",
+      "code": "ID",
+      "lat": -6.18,
+      "lon": 106.83
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Pune",
+    "a": {
+     "value": {
+      "city": "Pune",
+      "code": "IN",
+      "lat": 18.51957,
+      "lon": 73.85535
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Pune",
+      "code": "IN",
+      "lat": 18.52111111,
+      "lon": 73.85527778
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Marseille",
+    "a": {
+     "value": {
+      "city": "Marseille",
+      "code": "FR",
+      "lat": 43.29695,
+      "lon": 5.38107
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Marseille",
+      "code": "FR",
+      "lat": 43.2964,
+      "lon": 5.37
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Valencia, Spain",
+    "a": {
+     "value": {
+      "city": "Valencia",
+      "code": "ES",
+      "lat": 39.47391,
+      "lon": -0.37966
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Valencia",
+      "code": "ES",
+      "lat": 39.47,
+      "lon": -0.37638889
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "San Jose, Costa Rica",
+    "a": {
+     "value": {
+      "city": "San José",
+      "code": "CR",
+      "lat": 9.93388,
+      "lon": -84.08489
+     }
+    },
+    "b": {
+     "value": {
+      "city": "San José",
+      "code": "CR",
+      "lat": 9.9325,
+      "lon": -84.08
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Cordoba, Argentina",
+    "a": {
+     "value": {
+      "city": "Córdoba",
+      "code": "AR",
+      "lat": -31.40648,
+      "lon": -64.18853
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Córdoba",
+      "code": "AR",
+      "lat": -31.41666667,
+      "lon": -64.18333333
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Hyderabad, Pakistan",
+    "a": {
+     "value": {
+      "city": "Hyderābād",
+      "code": "PK",
+      "lat": 25.39689,
+      "lon": 68.37718
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Hyderabad",
+      "code": "PK",
+      "lat": 25.37916667,
+      "lon": 68.36833333
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Kuala Lumpur",
+    "a": {
+     "value": {
+      "city": "Kuala Lumpur",
+      "code": "MY",
+      "lat": 3.1412,
+      "lon": 101.68653
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Kuala Lumpur",
+      "code": "MY",
+      "lat": 3.14777778,
+      "lon": 101.69527778
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Varnholt",
+    "a": {
+     "none": "doesn't know Varnholt"
+    },
+    "b": {
+     "none": "answered 404"
+    },
+    "agree": true
+   },
+   {
+    "input": "Quessington",
+    "a": {
+     "none": "doesn't know Quessington"
+    },
+    "b": {
+     "none": "answered 404"
+    },
+    "agree": true
+   },
+   {
+    "input": "Ardelia Bay",
+    "a": {
+     "none": "doesn't know Ardelia Bay"
+    },
+    "b": {
+     "none": "answered 404"
+    },
+    "agree": true
+   }
+  ]
  }
 }
