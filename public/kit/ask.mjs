@@ -9,7 +9,7 @@ async function produck(request) {
     headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${process.env.PRODUCK_API_KEY}` },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "execute", arguments: { code: `async () => produck.call(${JSON.stringify(request)})` } } }),
   });
-  return (await response.json()).result.structuredContent.result.body;
+  return (await response.json()).result.structuredContent.result?.body ?? {};
 }
 
 // The sentence that shares the most words with the question. No model is asked.
@@ -20,6 +20,8 @@ const best = (text) => text.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[
 const { results } = await produck({ route_id: "exa:post:/search", body: { query: question } });
 for (const { title, url } of results.slice(0, 3)) {
   const { data } = await produck({ route_id: "firecrawl:post:/scrape", body: { url, formats: ["markdown"] } });
+  // Some pages can't be read. That is no reason to stop.
+  if (!data?.markdown) continue;
   const answer = best(data.markdown);
   // Half of the question's words have to be in it.
   if (score(answer) < words.length / 2) continue;

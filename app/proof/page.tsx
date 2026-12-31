@@ -20,7 +20,7 @@ function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) 
 const app = (name: string) => (name === "rate" ? "Exchange rate" : "Country of a city");
 
 export default function Proof() {
-  const { standIns, cast, tries, askFirst, plain, lift } = proof;
+  const { standIns, cast, tries, askFirst, askSecond, plain, lift } = proof;
   const clean = (arm: string) => (proof.backup.runs as unknown as Run[]).filter((r) => r.arm === arm && r.passed === r.of).length;
   const lists = proof.lists as unknown as List[];
   const { cold, workflow, model } = proof.backup;
@@ -43,9 +43,14 @@ export default function Proof() {
         </section>
         <section>
           <h2 className="then">And an app on paid services?</h2>
-          <p><a href="/kit/ask.mjs">ask.mjs</a> answers a question from the web: Exa finds a page, Firecrawl reads it. The first time we tried it live, <b>one of two</b> went on. With Firecrawl down, Tavily read the page and the answer was right. With Exa down, Tavily stood in too, but its first page didn&rsquo;t have the answer, and our app never looked at a second one. Merit called that broken, and it was.</p>
-          <details><summary>What it printed, {askFirst.seconds} seconds</summary><pre className="printed"><code>{askFirst.said}</code></pre></details>
-          <p className="hint">The app now looks at up to three pages. That version passes with saved replies in our tests, and hasn&rsquo;t been tried live yet. A stand-in gives you other results than the service it replaces, so look at more than one.</p>
+          <p><a href="/kit/ask.mjs">ask.mjs</a> answers a question from the web: Exa finds pages, Firecrawl reads them. We tried it live twice, and <b>both times one of two went on</b>. With Firecrawl down, Tavily read the page and the answer was right. With Exa down, it broke, for a new reason each time.</p>
+          <ul className="misses">
+            <li><b>First try:</b> Tavily stood in for the search, but its first page didn&rsquo;t have the answer, and our app never looked at a second one. We changed the app.</li>
+            <li><b>Second try:</b> Firecrawl was slow on one page. Merit stopped waiting after 6 seconds, Tavily couldn&rsquo;t read that page either, and Merit gave up, though the reply might still have come. Without Merit, the app would have waited. That was our mistake: now Merit goes on listening when nobody can stand in.</li>
+          </ul>
+          <p>Neither change has been tried live yet. Both pass with saved replies in our tests.</p>
+          <details><summary>What it printed, both times</summary><pre className="printed"><code>{askFirst.said}</code></pre><pre className="printed"><code>{askSecond.said}</code></pre></details>
+          <p className="hint">So a search is harder to replace than a rate. Another service finds other pages, and an app has to be able to live with that.</p>
         </section>
         <section>
           <h2 className="then">Who may stand in for a search, or for reading a page?</h2>

@@ -62,6 +62,14 @@ it("asks the third when the second is down too, and gives the app the real failu
   expect((await send(await stand({ protect: true, paid: true, down: ["exa", "tavily"] }), search)).run.result.headers["x-understudy"]).toBe("firecrawl:post:/search");
   expect((await send(await stand({ protect: true, paid: true, down: ["exa", "tavily", "firecrawl"] }), search)).run.result).toMatchObject({ status: 503 });
 });
+it("goes back to a slow service when nobody can stand in, so it never makes things worse", async () => {
+  router.change.reply = async (r) => (r.route_id.startsWith("frankfurter") ? (await new Promise((done) => setTimeout(done, 400)), undefined) : { status: 503, headers: {}, body: {} });
+  const { run } = await send(await stand({ protect: true, timeoutMs: 100 }), call(RATE));
+  expect(run.result).toMatchObject({ status: 200, body: { rate: 93.56 } });
+  expect(run.result.headers["x-understudy"]).toBeUndefined();
+  // It was asked once. We only went on listening.
+  expect(router.seen.calls.filter((c) => c.route_id.startsWith("frankfurter"))).toHaveLength(1);
+});
 it("waits when the last stand-in asks for a moment", async () => {
   let asked = 0;
   router.change.reply = (r) => (r.route_id.startsWith("coingecko") && ++asked === 1 ? { status: 429, headers: { "retry-after": "0.1" }, body: {} } : undefined);

@@ -147,18 +147,20 @@ async function inside(real, load, SERVICES, opt) {
     notes.calls.push(id);
     if (opt.readsOnly && !/^[^:]+:get:/.test(id) && !opt.reads.includes(id)) { notes.blocked = id; throw new Error(`Merit didn't let ${id} through: it may send or change something`); }
     const faulted = opt.down.includes(id.split(":")[0]);
-    let raw, thrown;
+    let raw, thrown, going;
     if (faulted) {
       notes.caught++;
       if (opt.fault === "hang") { await new Promise((done) => setTimeout(done, opt.timeoutMs)); thrown = new Error("no answer in time"); }
       else raw = { route_id: id, body_truncated: false, validation_warnings: [], ...FAULT[opt.fault] };
     } else {
-      try { raw = await (opt.protect && me?.read ? soon(opt.timeoutMs, real.call(r)) : real.call(r)); } catch (error) { thrown = error; }
+      going = real.call(r);
+      try { raw = await (opt.protect && me?.read ? soon(opt.timeoutMs, going) : going); } catch (error) { thrown = error; }
     }
     const why = thrown ? String(thrown.message ?? thrown) : wrong(raw, me);
     if (!why) return raw;
     if (!faulted) notes.outside.push(`${id} ${why}`);
-    const asItIs = () => { if (thrown) throw thrown; return raw; };
+    // A service that is only slow may still answer. With nobody to stand in, go on listening: never make it worse.
+    const asItIs = async () => { if (thrown && going) return going; if (thrown) throw thrown; return raw; };
     if (!opt.protect || !me?.read) return asItIs();
     const asked = me.read(r);
     if (!asked) { notes.couldnt.push(`${me.name} was asked with an option that no stand-in can match`); return asItIs(); }

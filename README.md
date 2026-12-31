@@ -64,7 +64,7 @@ A duck costs $49, and the page shows its price in any city. Every service behind
 Every number, and everything that went wrong, is on the [proof page](https://merit-theta-six.vercel.app/proof).
 
 - **Two unchanged programs,** JavaScript and Python: both broke every time as they are, and went on with Merit. In all seven ways of failing: 13 of 13, against 0 of 13.
-- **An app on paid services,** [`ask.mjs`](public/kit/ask.mjs), searches with Exa and reads with Firecrawl. In its first live try, one of two failures went on. In the other, the stand-in found a page without the answer and our app never looked at a second one. It does now; that version hasn't been tried live yet.
+- **An app on paid services,** [`ask.mjs`](public/kit/ask.mjs), searches with Exa and reads with Firecrawl. In two live tries, one of two failures went on each time: Tavily could replace Firecrawl. Replacing Exa broke twice, once because our app looked at one page only, and once because Merit gave up on a slow service too soon. Both are fixed, and neither fix has been tried live yet. A search is harder to replace than a rate, because another service finds other pages.
 - **Twelve agents** were asked for a backup that survives everything. With an earlier version of our workflow, 6 of 6 programs did. Without it, 1 of 6; the other five missed the same case, a stand-in that asks for 2 seconds. The middle run took 3.5 turns and 30 seconds, against 8.5 and 93.5.
 - **What didn't work.** Merit began as a tool that fills in facts, and a plain agent was better at it. Our first workflow saved no time. An agent whose service fails often finds another by itself, sometimes a paid one; an app can't.
 
@@ -83,7 +83,7 @@ Needs Node 22 or newer and pnpm.
 pnpm install
 cp .env.example .env.local   # add your Produck key
 pnpm dev
-pnpm test                    # 316 tests, no key needed
+pnpm test                    # 317 tests, no key needed
 ```
 
 ## Thanks
