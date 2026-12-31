@@ -9,6 +9,8 @@
 // - No session has a shell or can touch a file. Each answers with a finished program. So this measures the time to
 //   write a backup, not to prove one.
 // - The workflow isn't saved in Produck yet, so this is "with our workflow's instructions", not a Produck replay.
+// - One change after the first run: this file cut a program out of its answer wrongly when the answer had a second code
+//   block. Runs lost that way, on either side, are kept in results.json under "lost" and were repeated once.
 // - grade.mjs decides. All 12 runs are published. We claim a saving only if the middle time and the middle number of
 //   turns both fall by half or more, and the workflow side passes at least as many cases.
 import { spawn } from "node:child_process";
@@ -43,6 +45,8 @@ ${read("public/add-a-backup.md").replace(/^---[\s\S]*?---\n/, "")}</workflow>
 ` : ""}
 You can't edit files here. End your answer with the complete new program in one code block. I will use it unchanged.`;
 
+/** The longest code block that prints something. An answer can hold other blocks too, such as a command to undo it. */
+const programIn = (answer) => [...answer.matchAll(/^```[^\n]*\n([\s\S]*?)^```/gm)].map((m) => m[1]).filter((p) => p.includes("console.log(")).sort((a, b) => b.length - a.length)[0] ?? "";
 const session = (app, arm, round) => new Promise((done) => {
   const folder = mkdtempSync(join(tmpdir(), "write-"));
   writeFileSync(join(folder, "mcp.json"), JSON.stringify({ mcpServers: arm === "workflow" ? { produck: PRODUCK, merit: MERIT } : { produck: PRODUCK } }));
@@ -56,17 +60,20 @@ const session = (app, arm, round) => new Promise((done) => {
     clearTimeout(timer);
     let reply = {};
     try { reply = JSON.parse(out); } catch { reply = { result: out.slice(0, 300), subtype: "no answer" }; }
-    const program = [...(reply.result ?? "").matchAll(/```(?:js|javascript|mjs)?\n([\s\S]*?)```/g)].map((m) => m[1]).pop() ?? "";
+    const program = programIn(reply.result ?? "");
     rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 400 });
-    const run = { app, arm, round, turns: reply.num_turns ?? null, seconds: Math.round((Date.now() - start) / 1000), dollars: reply.total_cost_usd ?? null, ended: reply.subtype, program };
+    const run = { app, arm, round, turns: reply.num_turns ?? null, seconds: Math.round((Date.now() - start) / 1000), dollars: reply.total_cost_usd ?? null, ended: reply.subtype, program, reply: reply.result ?? "" };
     console.log(app, arm, round, `${run.turns} turns, ${run.seconds} s, ${program.split("\n").length} lines, ${run.ended}`);
     done(run);
   });
   child.stdin.end(request(app, arm === "workflow"));
 });
 
-const data = existsSync(FILE) ? JSON.parse(readFileSync(FILE, "utf8")) : { model: MODEL, turnLimit: TURNS, date: new Date().toISOString().slice(0, 10), runs: [] };
+const data = existsSync(FILE) ? JSON.parse(read(FILE)) : { model: MODEL, turnLimit: TURNS, date: new Date().toISOString().slice(0, 10), runs: [] };
 if (process.argv[2] === "write") {
+  const lost = data.runs.filter((r) => !r.program.includes("console.log("));
+  data.lost = [...(data.lost ?? []), ...lost];
+  data.runs = data.runs.filter((r) => !lost.includes(r));
   for (const round of [1, 2, 3]) {
     // Both sides and both apps at the same moment, so that nobody gets a quieter hour.
     const todo = ["rate", "place"].flatMap((app) => ["cold", "workflow"].map((arm) => [app, arm])).filter(([app, arm]) => !data.runs.some((r) => r.app === app && r.arm === arm && r.round === round));
