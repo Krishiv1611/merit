@@ -1,0 +1,667 @@
+{
+ "rate": {
+  "job": "exchange rate",
+  "sides": [
+   "Frankfurter",
+   "CoinGecko"
+  ],
+  "testedAt": "2026-12-31T16:48:55.796Z",
+  "tried": 12,
+  "agreed": 12,
+  "runs": [
+   {
+    "input": {
+     "from": "USD",
+     "to": "INR"
+    },
+    "a": {
+     "value": {
+      "from": "USD",
+      "to": "INR",
+      "rate": 93.56,
+      "observedAt": "2026-12-31"
+     }
+    },
+    "b": {
+     "value": {
+      "from": "USD",
+      "to": "INR",
+      "rate": 93.6352,
+      "observedAt": "2026-12-31T16:46:27.000Z"
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": {
+     "from": "EUR",
+     "to": "INR"
+    },
+    "a": {
+     "value": {
+      "from": "EUR",
+      "to": "INR",
+      "rate": 99.29,
+      "observedAt": "2026-12-31"
+     }
+    },
+    "b": {
+     "value": {
+      "from": "EUR",
+      "to": "INR",
+      "rate": 98.7963,
+      "observedAt": "2026-12-31T16:46:27.000Z"
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": {
+     "from": "GBP",
+     "to": "JPY"
+    },
+    "a": {
+     "value": {
+      "from": "GBP",
+      "to": "JPY",
+      "rate": 206.86,
+      "observedAt": "2026-12-31"
+     }
+    },
+    "b": {
+     "value": {
+      "from": "GBP",
+      "to": "JPY",
+      "rate": 206.492,
+      "observedAt": "2026-12-31T16:46:27.000Z"
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": {
+     "from": "USD",
+     "to": "BRL"
+    },
+    "a": {
+     "value": {
+      "from": "USD",
+      "to": "BRL",
+      "rate": 5.6955,
+      "observedAt": "2026-12-31"
+     }
+    },
+    "b": {
+     "value": {
+      "from": "USD",
+      "to": "BRL",
+      "rate": 5.7116,
+      "observedAt": "2026-12-31T16:46:36.000Z"
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": {
+     "from": "EUR",
+     "to": "GBP"
+    },
+    "a": {
+     "value": {
+      "from": "EUR",
+      "to": "GBP",
+      "rate": 0.8341,
+      "observedAt": "2026-12-31"
+     }
+    },
+    "b": {
+     "value": {
+      "from": "EUR",
+      "to": "GBP",
+      "rate": 0.832275,
+      "observedAt": "2026-12-31T16:46:36.000Z"
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": {
+     "from": "CHF",
+     "to": "SEK"
+    },
+    "a": {
+     "value": {
+      "from": "CHF",
+      "to": "SEK",
+      "rate": 12.1855,
+      "observedAt": "2026-12-31"
+     }
+    },
+    "b": {
+     "value": {
+      "from": "CHF",
+      "to": "SEK",
+      "rate": 12.1919,
+      "observedAt": "2026-12-31T16:47:36.000Z"
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": {
+     "from": "AUD",
+     "to": "NZD"
+    },
+    "a": {
+     "value": {
+      "from": "AUD",
+      "to": "NZD",
+      "rate": 1.2109,
+      "observedAt": "2026-12-31"
+     }
+    },
+    "b": {
+     "value": {
+      "from": "AUD",
+      "to": "NZD",
+      "rate": 1.21664,
+      "observedAt": "2026-12-31T16:47:36.000Z"
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": {
+     "from": "USD",
+     "to": "ZAR"
+    },
+    "a": {
+     "value": {
+      "from": "USD",
+      "to": "ZAR",
+      "rate": 17.9419,
+      "observedAt": "2026-12-31"
+     }
+    },
+    "b": {
+     "value": {
+      "from": "USD",
+      "to": "ZAR",
+      "rate": 18.0678,
+      "observedAt": "2026-12-31T16:47:46.000Z"
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": {
+     "from": "EUR",
+     "to": "PLN"
+    },
+    "a": {
+     "value": {
+      "from": "EUR",
+      "to": "PLN",
+      "rate": 4.4437,
+      "observedAt": "2026-12-31"
+     }
+    },
+    "b": {
+     "value": {
+      "from": "EUR",
+      "to": "PLN",
+      "rate": 4.43729,
+      "observedAt": "2026-12-31T16:47:36.000Z"
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": {
+     "from": "USD",
+     "to": "KRW"
+    },
+    "a": {
+     "value": {
+      "from": "USD",
+      "to": "KRW",
+      "rate": 1332.5,
+      "observedAt": "2026-12-31"
+     }
+    },
+    "b": {
+     "value": {
+      "from": "USD",
+      "to": "KRW",
+      "rate": 1329.95,
+      "observedAt": "2026-12-31T16:47:46.000Z"
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": {
+     "from": "SGD",
+     "to": "MYR"
+    },
+    "a": {
+     "value": {
+      "from": "SGD",
+      "to": "MYR",
+      "rate": 3.2044,
+      "observedAt": "2026-12-31"
+     }
+    },
+    "b": {
+     "value": {
+      "from": "SGD",
+      "to": "MYR",
+      "rate": 3.20493,
+      "observedAt": "2026-12-31T16:48:48.000Z"
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": {
+     "from": "USD",
+     "to": "EGP"
+    },
+    "a": {
+     "value": {
+      "from": "USD",
+      "to": "EGP",
+      "rate": 53.515,
+      "observedAt": "2026-12-31"
+     }
+    },
+    "b": {
+     "value": {
+      "from": "USD",
+      "to": "EGP",
+      "rate": 53.3168,
+      "observedAt": "2026-12-31T16:48:48.000Z"
+     }
+    },
+    "agree": true
+   }
+  ]
+ },
+ "place, first round": {
+  "job": "country of a city",
+  "sides": [
+   "Open-Meteo Geocoding",
+   "Wikipedia"
+  ],
+  "testedAt": "2026-12-31T16:47:19.543Z",
+  "tried": 20,
+  "agreed": 17,
+  "runs": [
+   {
+    "input": "Lagos",
+    "a": {
+     "value": {
+      "city": "Lagos",
+      "code": "NG",
+      "lat": 6.45407,
+      "lon": 3.39467
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Lagos",
+      "code": "NG",
+      "lat": 6.45611111,
+      "lon": 3.39361111
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Lima",
+    "a": {
+     "value": {
+      "city": "Lima",
+      "code": "PE",
+      "lat": -12.04318,
+      "lon": -77.02824
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Lima",
+      "code": "PE",
+      "lat": -12.06,
+      "lon": -77.0375
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Oslo",
+    "a": {
+     "value": {
+      "city": "Oslo",
+      "code": "NO",
+      "lat": 59.91273,
+      "lon": 10.74609
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Oslo",
+      "code": "NO",
+      "lat": 59.91333333,
+      "lon": 10.73888889
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Hanoi",
+    "a": {
+     "value": {
+      "city": "Hanoi",
+      "code": "VN",
+      "lat": 21.0245,
+      "lon": 105.84117
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Hanoi",
+      "code": "VD",
+      "lat": 21,
+      "lon": 105.85
+     }
+    },
+    "agree": false
+   },
+   {
+    "input": "Bogota",
+    "a": {
+     "value": {
+      "city": "Bogotá",
+      "code": "CO",
+      "lat": 4.60971,
+      "lon": -74.08175
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Bogotá",
+      "code": "CO",
+      "lat": 4.71111111,
+      "lon": -74.07222222
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Kochi",
+    "a": {
+     "value": {
+      "city": "Kochi",
+      "code": "IN",
+      "lat": 9.93988,
+      "lon": 76.26022
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Kochi",
+      "code": "IN",
+      "lat": 9.93119444,
+      "lon": 76.26730556
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Cambridge",
+    "a": {
+     "value": {
+      "city": "Cambridge",
+      "code": "GB",
+      "lat": 52.2,
+      "lon": 0.11667
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Cambridge",
+      "code": "GB",
+      "lat": 52.205,
+      "lon": 0.1225
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Manchester",
+    "a": {
+     "value": {
+      "city": "Manchester",
+      "code": "GB",
+      "lat": 53.48095,
+      "lon": -2.23743
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Manchester",
+      "code": "GB",
+      "lat": 53.47944444,
+      "lon": -2.24527778
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Valencia",
+    "a": {
+     "value": {
+      "city": "Valencia",
+      "code": "VE",
+      "lat": 10.16153,
+      "lon": -68.00044
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Valencia",
+      "code": "ES",
+      "lat": 39.47,
+      "lon": -0.37638889
+     }
+    },
+    "agree": false
+   },
+   {
+    "input": "San Jose",
+    "a": {
+     "value": {
+      "city": "San Jose",
+      "code": "US",
+      "lat": 37.33939,
+      "lon": -121.89496
+     }
+    },
+    "b": {
+     "none": "has no page about a place called San Jose"
+    },
+    "agree": false
+   },
+   {
+    "input": "Birmingham",
+    "a": {
+     "value": {
+      "city": "Birmingham",
+      "code": "GB",
+      "lat": 52.48142,
+      "lon": -1.89983
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Birmingham",
+      "code": "GB",
+      "lat": 52.48,
+      "lon": -1.9025
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Casablanca",
+    "a": {
+     "value": {
+      "city": "Casablanca",
+      "code": "MA",
+      "lat": 33.58831,
+      "lon": -7.61138
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Casablanca",
+      "code": "MA",
+      "lat": 33.53333333,
+      "lon": -7.58333333
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Krakow",
+    "a": {
+     "value": {
+      "city": "Krakow",
+      "code": "PL",
+      "lat": 50.06143,
+      "lon": 19.93658
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Kraków",
+      "code": "PL",
+      "lat": 50.06138889,
+      "lon": 19.93722222
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Auckland",
+    "a": {
+     "value": {
+      "city": "Auckland",
+      "code": "NZ",
+      "lat": -36.84853,
+      "lon": 174.76349
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Auckland",
+      "code": "NZ",
+      "lat": -36.8492,
+      "lon": 174.7653
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Dhaka",
+    "a": {
+     "value": {
+      "city": "Dhaka",
+      "code": "BD",
+      "lat": 23.7104,
+      "lon": 90.40744
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Dhaka",
+      "code": "BD",
+      "lat": 23.76444444,
+      "lon": 90.38888889
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Santiago",
+    "a": {
+     "value": {
+      "city": "Santiago",
+      "code": "CL",
+      "lat": -33.45694,
+      "lon": -70.64827
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Santiago",
+      "code": "CL",
+      "lat": -33.4375,
+      "lon": -70.65
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Singapore",
+    "a": {
+     "value": {
+      "city": "Singapore",
+      "code": "SG",
+      "lat": 1.36667,
+      "lon": 103.8
+     }
+    },
+    "b": {
+     "value": {
+      "city": "Singapore",
+      "code": "SG",
+      "lat": 1.28333333,
+      "lon": 103.83333333
+     }
+    },
+    "agree": true
+   },
+   {
+    "input": "Zyqvornia",
+    "a": {
+     "none": "doesn't know Zyqvornia"
+    },
+    "b": {
+     "none": "answered 404"
+    },
+    "agree": true
+   },
+   {
+    "input": "Brellwick Falls",
+    "a": {
+     "none": "doesn't know Brellwick Falls"
+    },
+    "b": {
+     "none": "answered 404"
+    },
+    "agree": true
+   },
+   {
+    "input": "Ostenmoor",
+    "a": {
+     "none": "doesn't know Ostenmoor"
+    },
+    "b": {
+     "none": "answered 404"
+    },
+    "agree": true
+   }
+  ]
+ }
+}

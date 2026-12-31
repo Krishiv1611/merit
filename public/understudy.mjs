@@ -53,7 +53,9 @@ export function understudy({ main, standIn, valid = (value) => value !== null &&
           const wait = error?.waitSeconds;
           // Only the last one in line is worth waiting for, and only once.
           if (!again && n === cast.length - 1 && wait > 0 && wait <= longestWaitSeconds) { await sleep(wait * 1000); continue; }
-          why.push(`${source.name} ${error instanceof Failed ? error.message : `failed: ${String(error?.message ?? error).slice(0, 120)}`}`);
+          why.push(`${source.name} ${error instanceof Failed ? error.message : String(error?.message ?? error).slice(0, 160)}`);
+          // The question itself has no single answer. Asking someone else would only hide that.
+          if (error?.final) throw new NobodyAnswered(why);
           break;
         }
       }

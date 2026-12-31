@@ -61,6 +61,13 @@ it("never shows a value that breaks the contract", async () => {
   const error = await understudy({ main: works("Main", -1), standIn: works("Second", "seven"), valid: number })("x").catch((e) => e);
   expect(error).toMatchObject({ name: "NobodyAnswered", why: [expect.stringMatching(/^Main /), expect.stringMatching(/^Second /)] });
 });
+it("asks nobody else, and shows no old reply, when the question itself is the problem", async () => {
+  const standIn = works("Second"), keep = inMemory();
+  await keep.set('"x"', { value: 7, service: "Main", at: "2027-01-01" });
+  const main = source("Main", async () => { throw Object.assign(new Error("knows two of them"), { final: true }); });
+  await expect(understudy({ main, standIn, keep })("x")).rejects.toMatchObject({ why: ["Main knows two of them"] });
+  expect(standIn.get).not.toHaveBeenCalled();
+});
 it("tells the contract which question was asked", async () => {
   const valid = vi.fn(() => true);
   await understudy({ main: works("Main"), valid })({ from: "USD" });
