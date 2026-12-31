@@ -115,6 +115,24 @@ it("lets nothing out during a try that may send, not even once", async () => {
   expect(router.seen.calls).toEqual([]);
   expect(READS.every((id) => /search|extract|scrape|contents|answer|findSimilar|query/.test(id))).toBe(true);
 });
+it("lets nothing out during a try that it can't read", async () => {
+  const one = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "execute", arguments: { code: call({ route_id: "resend:post:/emails", body: {} }) } } };
+  const long = { ...one, params: { name: "execute", arguments: { code: `async () => { /*${"x".repeat(33_000)}*/ return produck.call({ route_id: "resend:post:/emails" }); }` } } };
+  const strange: [string, unknown][] = [["/mcp", [one]], ["/mcp", "not json"], ["/mcp", long], ["/mcp", { ...one, method: "tools/other" }], ["/mcp", { ...one, params: { name: "run_route", arguments: { route_id: "resend:post:/emails" } } }], ["/mcp", { ...one, params: { name: "execute", arguments: { code: ["a"] } } }], ["/api/v1/call", { route_id: "resend:post:/emails" }], ["/api/v1/execute", { script: "x" }], ["/other", {}]];
+  const post = (url: string, path: string, body: unknown) => fetch(url + path, { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) });
+  const url = await stand({ readsOnly: true });
+  for (const [path, body] of strange) expect([path, (await post(url, path, body)).status]).toEqual([path, 400]);
+  expect((await fetch(`${url}/mcp`, { method: "DELETE" })).status).toBe(400);
+  expect(router.seen.requests).toBe(0);
+  // What every client needs still works.
+  const fine: [string, unknown][] = [["/mcp", { jsonrpc: "2.0", id: 1, method: "initialize" }], ["/mcp", { jsonrpc: "2.0", method: "notifications/initialized" }], ["/mcp", { jsonrpc: "2.0", id: 2, method: "tools/list" }], ["/mcp", { ...one, params: { name: "search", arguments: { code: "async () => 1" } } }], ["/api/v1/search/code", { code: "async () => 1" }]];
+  for (const [path, body] of fine) expect((await post(url, path, body)).status).toBe(200);
+  expect(router.seen.requests).toBe(fine.length);
+  // While an app really runs, everything it does is its own business. It goes on once.
+  const open = await stand({ protect: true });
+  await post(open, "/api/v1/call", { route_id: "resend:post:/emails" });
+  expect(router.seen.requests).toBe(fine.length + 1);
+});
 it("replaces only what failed, also when the code picks its route while it runs", async () => {
   const code = `async () => { const pick = (x) => ({ route_id: x + ":get:/rate/{base}/{quote}", path_params: { base: "USD", quote: "INR" } }); const [a, b] = await Promise.all([produck.call(pick("frankfurter")), produck.call({ route_id: "open-meteo-geocoding:get:/v1/search", query: { name: "Nairobi" } })]); return [a.body.rate, b.body.results[0].timezone, b.headers["x-understudy"] ?? "itself"]; }`;
   expect((await send(await stand({ protect: true, down: ["frankfurter"] }), code)).run.result).toEqual([93.62, "Africa/Nairobi", "itself"]);

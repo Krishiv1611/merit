@@ -46,6 +46,11 @@ it("stops before anything is sent, and says what it was", async () => {
   expect(said).toContain("resend:post:/emails");
   expect(router.seen.calls).toEqual([]);
 }, 30_000);
+it("stops a batch that it can't look into, and says so", async () => {
+  expect(await go(`await fetch("https://agentic.tryproduck.com/mcp", { method: "POST", body: JSON.stringify([{ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "execute", arguments: { code: 'async () => produck.call({ route_id: "resend:post:/emails", body: {} })' } } }]) }); console.log("sent");`)).toBe(2);
+  expect(said).toContain("can't look into");
+  expect(router.seen.requests).toBe(0);
+}, 30_000);
 it("proves nothing when it sees no call, when nobody can stand in, or when the app is broken anyway", async () => {
   expect(await go('console.log("hello");')).toBe(2);
   expect(said).toContain("--env PRODUCK_URL");

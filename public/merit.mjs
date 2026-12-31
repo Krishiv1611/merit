@@ -223,6 +223,16 @@ function unwrap(body, onNotes) {
   return lines.join("\n");
 }
 
+/** Is this a request that can't send anything, or one whose code we can look into? Everything else is stopped during a try. */
+function known(method, path, message) {
+  if (method === "GET") return true;
+  if (method !== "POST" || !message || typeof message !== "object" || Array.isArray(message)) return false;
+  if (path === "/mcp") {
+    if (["initialize", "ping", "tools/list", "server/discover"].includes(message.method) || String(message.method).startsWith("notifications/")) return true;
+    return message.method === "tools/call" && ["search", "execute"].includes(message.params?.name) && typeof message.params.arguments?.code === "string";
+  }
+  return /^\/api\/v1\/(search(\/code)?|execute)$/.test(path) && (path.includes("search") || typeof message.code === "string");
+}
 /** For tests: something on this computer that plays Produck. Any other address is ignored. */
 const tested = /^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.MERIT_UPSTREAM ?? "") ? process.env.MERIT_UPSTREAM : undefined;
 /** Stands between an app and Produck, on this computer only. `state` can be changed while it runs. */
@@ -234,11 +244,15 @@ export async function between(state, { upstream = tested ?? PRODUCK, port = 0, o
       const refuse = (status, why) => { response.writeHead(status, { "content-type": "application/json" }); response.end(JSON.stringify({ error: `merit.mjs: ${why}` })); };
       if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(request.headers.host ?? "")) return refuse(403, "only this computer may use this address");
       let body = Buffer.concat(parts).toString(), wrapped = false;
+      if (state.readsOnly) {
+        let message = null;
+        try { message = JSON.parse(body); } catch {}
+        if (!known(request.method, request.url.split("?")[0].replace(/\/$/, ""), message)) { state.stopped = `${request.method} ${request.url.split("?")[0]}`; return refuse(400, "this request can't be read, so it isn't sent during a try"); }
+      }
       try {
         const message = JSON.parse(body);
         const holder = message.method === "tools/call" && message.params?.name === "execute" ? message.params.arguments : /\/execute\/?$/.test(request.url.split("?")[0]) ? message : null;
         const code = holder && typeof holder.code === "string" ? wrap(holder.code, state) : null;
-        if (holder && !code && state.readsOnly) return refuse(400, "this code can't be read, so it isn't sent during a try");
         if (code) {
           state.runs = (state.runs ?? 0) + 1;
           if (state.fault === "hang" && !state.protect && state.down?.length) {
@@ -252,6 +266,8 @@ export async function between(state, { upstream = tested ?? PRODUCK, port = 0, o
           holder.code = code; body = JSON.stringify(message); wrapped = true;
         }
       } catch {}
+      // Nothing that runs code goes out during a try without our wrapper around it, whatever went wrong above.
+      if (state.readsOnly && !wrapped && request.method === "POST" && /"name"\s*:\s*"execute"|\/execute/.test(body + request.url)) { state.stopped = "code that is too long, or that can't be read"; return refuse(400, "this code can't be read, so it isn't sent during a try"); }
       const headers = Object.fromEntries(Object.entries(request.headers).filter(([k]) => !["host", "connection", "content-length", "accept-encoding", "transfer-encoding", "keep-alive"].includes(k)));
       let reply, sent;
       // Once, and never again: if it gets lost, nobody knows what already happened.
@@ -345,6 +361,7 @@ export async function tryOn(command, { paid = false, expect, all = false, asIs =
     const calls = [...new Set(healthy.notes.flatMap((n) => n.calls))];
     const blocked = healthy.notes.find((n) => n.blocked)?.blocked;
     if (blocked) { say(`\nNot tested. Your app also calls ${blocked}, which may send or change something.\nThat call was stopped before it left. Try a command that only reads.`); return 2; }
+    if (state.stopped) { say(`\nNot tested. Your app sent something that I can't look into, so I stopped it before it left: ${state.stopped}`); return 2; }
     if (healthy.late) { say("\nNot tested. Your app was still running. If it is a web app, add --visit http://localhost:3000/the-page."); return 2; }
     if (!calls.length) { say(`\nNot tested. Your app made no Produck call that I could see${healthy.code ? `, and it stopped with: ${blame(healthy)}` : ""}.\nIf it isn't in JavaScript, let it read Produck's address from a setting, and name that setting: --env PRODUCK_URL. Now that would be ${wire.url}/mcp`); return 2; }
     if (healthy.code !== 0) { say(`\nNot tested. Your app fails even when nothing is broken: ${judge(healthy, healthy, {})[1]}`); return 2; }
