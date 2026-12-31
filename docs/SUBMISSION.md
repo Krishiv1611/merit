@@ -2,7 +2,7 @@
 
 **The problem.** An app built on other people's services stops when one of them stops. Someone who opens your link at that moment sees a broken app.
 
-**What Merit does.** One command runs your own app with each service it reads from down, as it is and with an understudy: another service on Produck that gave the same answers when we tested both. Nothing in your project changes and your key stays on your computer. The same file can stay on and keep the app going.
+**What Merit does.** One command runs your own app with each service it reads from down, as it is and with an understudy: another service on Produck that gave the same answers when we tested both. Nothing in your project changes and your key goes to Produck only, never to us. The same file can stay on and keep the app going.
 
 **See it.** https://merit-theta-six.vercel.app has a duck, its price in any city, and a plug under every service. Pull any of them. Then turn off your own Wi-Fi.
 
