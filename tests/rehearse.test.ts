@@ -108,6 +108,17 @@ it("fails an app that writes to people twice when something goes wrong", async (
   expect(await check(TICKET.replace("const { id } =", 'if (rate !== 93.56) await produck({ route_id: "resend:post:/emails", body: { from: "a@x.test", to: [to], subject: "Sorry", text: "Try later" } });\nconst { id } ='))).toBe(1);
   expect(said).toContain("TOO MANY");
 }, 60_000);
+const OWN = (sane: string) => TICKET.replace("const { rate } = await", `const second = async () => { const { bitcoin: b } = await produck({ route_id: "coingecko:get:/simple/price", query: { ids: "bitcoin", vs_currencies: "usd,inr" } }); return { rate: b.inr / b.usd }; };
+const { rate } = await`).replace(/path_params: \{ base: "USD", quote: "INR" \} \}\)/, (all) => `${all}.then((x) => ${sane}, second)`);
+it("sees that an app looks after itself, with a stand-in of its own", async () => {
+  expect(await check(OWN("(x.rate > 30 ? x : second())"))).toBe(0);
+  expect(said.match(/as it is {4}THE SAME {2}“your ticket costs ₹4,587\.38/g)).toHaveLength(2);
+  expect(said).toContain("As it is, 0 of 2 would have sent something wrong.");
+}, 60_000);
+it("isn't fooled by an app that has a stand-in and doesn't use it when the rate is wrong", async () => {
+  await check(OWN("(second(), x)"));
+  expect(said).toMatch(/wrong number\n {2}as it is {4}SENDS A WRONG ONE {2}“your ticket costs ₹45\.84/);
+}, 60_000);
 it("proves nothing with an app that sends nothing", async () => {
   expect(await check('console.log("hello");')).toBe(2);
   expect(said).toContain("no email that I can read");

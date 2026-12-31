@@ -225,6 +225,8 @@ async function inside(real, load, SERVICES, opt) {
     if (!why) {
       if (opt.lies.includes(service) && me?.lie && raw.status < 400) { notes.caught++; raw = { ...raw, body: me.lie(raw.body) }; }
       if (me?.kind === "rate" && asked && raw.status < 400) { if (opt.protect) return checked(id, me, asked, raw); notes.rates.push({ ...asked, rate: raw.body.rate }); }
+      // An app may have a stand-in of its own. Remember what that one said, for the comparison.
+      if (me?.kind === "rate" && !me.read && opt.rehearse) { const pair = String(r.query?.vs_currencies ?? "").toUpperCase().split(","), coin = Object.values(raw.body ?? {})[0] ?? {}, rate = coin[pair[1]?.toLowerCase()] / coin[pair[0].toLowerCase()]; if (pair.length === 2 && rate > 0) notes.rates.push({ from: pair[0], to: pair[1], rate, own: true }); }
       return raw;
     }
     if (!faulted) notes.outside.push(`${id} ${why}`);
@@ -635,7 +637,7 @@ export async function rehearseCheck(command, { cwd, longestMs = 40_000, repeats 
       for (const fault of mine.lie ? ["lies", "down"] : ["down"]) {
         const broken = fault === "lies" ? { lies: [service] } : { down: [service] };
         const before = await once(broken), after = await once({ ...broken, protect: true });
-        const [was, is] = [before, after].map((run) => sameDraft(healthy.emails, run.emails, run === after ? changed(healthy.rates, after.rates) : []));
+        const [was, is] = [before, after].map((run) => sameDraft(healthy.emails, run.emails, changed(healthy.rates, run === after ? after.rates : run.rates.filter((x) => x.own))));
         const by = [...new Set(after.notes.flatMap((n) => n.stoodIn).map((x) => x.by))], kept = after.notes.flatMap((n) => n.held)[0];
         rows.push({ was: was.result, is: is.result });
         say(`\n${mine.name} ${fault === "lies" ? "says 200, with a wrong number" : "is down"}`);
@@ -702,7 +704,7 @@ export async function rehearseLive(command, { port = 0, cwd, onReady = () => {},
     const { seen, state } = stage, now = seen.emails, still = calm(), web = !finished;
     // A web app sends one at a time, so the last one counts. A program that ends is judged as a whole.
     const [a, b] = web ? [healthy?.emails.slice(-1) ?? [], now.slice(-1)] : [healthy?.emails ?? [], now];
-    const { result, why } = healthy && !still && (b.length || !web) ? sameDraft(a, b, state.protect ? changed(healthy.rates, seen.rates) : []) : { result: "", why: "" };
+    const { result, why } = healthy && !still && (b.length || !web) ? sameDraft(a, b, changed(healthy.rates, state.protect ? seen.rates : seen.rates.filter((x) => x.own))) : { result: "", why: "" };
     const bad = [...services.values()].filter((x) => x.mode !== "works").map((x) => `${x.name} ${x.mode === "lies" ? "lies" : "is down"}`);
     const stood = [...new Set(seen.notes.flatMap((n) => n.stoodIn).map((x) => (x.why ? `${x.why}. ${x.by} stood in.` : `${x.by} stood in for ${x.for}.`)))];
     const verdict = !healthy ? (web ? "Use your app until it sends an email. It will show up here." : "Your app sent no email that we can read.") : still ? "Everything works. Now make something go wrong." : web && !b.length ? "Now use your app again." : { same: "The same email. This one is safe to send.", wrong: `Would you send this email? ${why.replace(/^./, (c) => c.toUpperCase())}.`, extra: `Too many emails: ${why}.`, missing: "Nobody would have got an email." }[result];
