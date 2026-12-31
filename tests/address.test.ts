@@ -43,9 +43,34 @@ it("knows every field that the real services send, or says what a stand-in lacks
     if (missing.length) expect([request.route_id, missing, me.lacks]).toEqual([request.route_id, ["timezone"], expect.stringContaining("time zone")]);
   }
 });
-it.each(Object.keys(FAULTS))("goes on when a service %s", async (fault) => {
+it.each(Object.keys(FAULTS).filter((f) => f !== "lies"))("goes on when a service %s", async (fault) => {
   const { run } = await send(await stand({ protect: true, down: ["frankfurter"], fault, timeoutMs: 80 }), call(RATE));
   expect(run.result).toMatchObject({ status: 200, body: { rate: 93.62 }, headers: { "x-understudy": "coingecko:get:/simple/price" } });
+});
+/** The main service's rate, the second one's, and what the app must get: a number and who gave it, or an error. */
+it.each([
+  ["they agree", 93.56, 93.62, 93.56, undefined],
+  ["the main one moved the decimal point", 0.9356, 93.62, 93.62, "coingecko:get:/simple/price"],
+  ["the second one is the wrong one", 93.56, 0.94, 93.56, undefined],
+  ["both are possible, and too far apart", 93.56, 103, null, undefined],
+  ["the rate really moved", 103, 103.2, 103, undefined],
+  ["both are impossible", 0.9, 9000, null, undefined],
+  ["the second one says nothing", 93.56, null, 93.56, undefined],
+  ["the second one says nothing and the main one is impossible", 0.9356, null, null, undefined],
+  ["the main one is down and the second one is impossible", null, 0.94, null, undefined],
+])("asks for a second opinion on a rate: %s", async (_, main, second, rate, by) => {
+  router.change.reply = (r) => {
+    const mine = r.route_id.startsWith("frankfurter") ? main : second;
+    if (mine === null) return { status: 503, headers: {}, body: {} };
+    return { status: 200, headers: {}, body: r.route_id.startsWith("frankfurter") ? { date: "2027-01-01", base: "USD", quote: "INR", rate: mine } : { bitcoin: { usd: 50_000, inr: 50_000 * mine, last_updated_at: Math.floor(Date.now() / 1000) } } };
+  };
+  const { run } = await send(await stand({ protect: true }), call(RATE));
+  if (rate === null) { expect(run.result.status).toBe(503); expect(run.result.body.rate).toBeUndefined(); expect(run.result.body.error).toMatch(/Merit held|^$/); }
+  else expect([run.result.body.rate, run.result.headers["x-understudy"]]).toEqual([rate, by]);
+});
+it("lets a rate lie when told to, and tells the truth again with a second opinion", async () => {
+  expect((await send(await stand({ protect: false, lies: ["frankfurter"] }), call(RATE))).run.result).toMatchObject({ status: 200, body: { rate: 0.9356 } });
+  expect((await send(await stand({ lies: ["frankfurter"], protect: true }), call(RATE))).run.result.body.rate).toBe(93.62);
 });
 it("shows the app the service's own failure when nobody protects it", async () => {
   const expected = { down: { status: 503 }, busy: { status: 429 }, hidden: { status: 200, body: { message: expect.any(String) } }, failed: { status: 502 }, cut: { body_truncated: true }, missing: { status: 200, body: {} } };

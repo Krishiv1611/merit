@@ -23,13 +23,14 @@ it("shows an app breaking as it is, and going on with an understudy", async () =
   expect(await go(PRICE)).toBe(0);
   expect(said).toMatch(/Frankfurter is down\n {2}as it is {4}BREAKS {2}stopped with: Error: no rate/);
   expect(said).toMatch(/with Merit {2}GOES ON {2}CoinGecko stood in\. 49 dollars is 4587\.38 rupees/);
-  expect(said).toMatch(/1 of 1 went on\. As it is, 0 of 1\./);
-  expect(said).toContain("The show goes on: 1 of 1");
+  expect(said).toMatch(/Frankfurter says 200, with a wrong number\n {2}as it is {4}BREAKS {2}now says 49 dollars is 45\.84 rupees\n {2}with Merit {2}GOES ON {2}CoinGecko stood in\. 49 dollars is 4587\.38 rupees/);
+  expect(said).toMatch(/2 of 2 went on\. As it is, 0 of 2\./);
+  expect(said).toContain("The show goes on: 2 of 2");
   expect(readdirSync(folder)).toEqual(["app.mjs"]);
 }, 30_000);
 it("does it for every way of failing, and asks the stand-in once only", async () => {
   expect(await go(PRICE, { all: true })).toBe(0);
-  expect(said).toMatch(/7 of 7 went on\. As it is, 0 of 7\./);
+  expect(said).toMatch(/8 of 8 went on\. As it is, 0 of 8\./);
   expect(router.seen.calls.filter((c) => c.route_id.startsWith("coingecko"))).toHaveLength(1);
 }, 60_000);
 it("finds out when the app's answer is wrong, though it ran to the end", async () => {
@@ -92,8 +93,11 @@ it("tries a web app that keeps running, through a page", async () => {
 }, 60_000);
 it("checks an app that has its own backup, without helping it", async () => {
   expect(await go(PRICE, { asIs: true })).toBe(1);
-  const own = `${RATE}let rate = reply.body.rate; if (!rate) { const c = await send(\`async () => produck.call({ route_id: "coingecko:get:/simple/price", query: { ids: "bitcoin", vs_currencies: "usd,inr" } })\`); rate = c.body.bitcoin.inr / c.body.bitcoin.usd; } console.log(\`49 dollars is \${(49 * rate).toFixed(2)} rupees\`);`;
-  expect(await go(own, { asIs: true })).toBe(0);
+  const own = `${RATE}let rate = reply.body.rate; if (WRONG) { const c = await send(\`async () => produck.call({ route_id: "coingecko:get:/simple/price", query: { ids: "bitcoin", vs_currencies: "usd,inr" } })\`); rate = c.body.bitcoin.inr / c.body.bitcoin.usd; } console.log(\`49 dollars is \${(49 * rate).toFixed(2)} rupees\`);`;
+  // A backup for a service that is down doesn't help against one that lies. For that, the app has to look at the number.
+  expect(await go(own.replace("WRONG", "!rate"), { asIs: true })).toBe(1);
+  expect(said).toMatch(/1 of 2 went on/);
+  expect(await go(own.replace("WRONG", "!rate || rate < 20"), { asIs: true })).toBe(0);
   expect(said).toContain("its own backup");
 }, 60_000);
 it("judges words exactly and numbers closely", () => {

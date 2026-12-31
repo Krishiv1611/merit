@@ -5,7 +5,7 @@ import cast from "../data/cast.json";
 import { SERVICES } from "../public/merit.mjs";
 import results from "../data/pairs-results.json";
 import * as pairs from "../public/pairs.mjs";
-import { samePlace, sameRate, validPlace, validRate } from "../public/pairs.mjs";
+import { likelyRate, samePlace, sameRate, validPlace, validRate } from "../public/pairs.mjs";
 import { readReply } from "../public/understudy.mjs";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -44,7 +44,7 @@ const service = (name: string) => (pairs as any)[catalogue.flatMap((p) => p.serv
 it("names a real export for every service, and a contract that works", () => {
   for (const p of catalogue) {
     for (const s of p.services) expect((pairs as any)[s.export](ask)).toMatchObject({ name: s.name, get: expect.any(Function) });
-    expect((0, eval)(p.valid)).toEqual(expect.any(Function));
+    expect((pairs as any)[p.valid] ?? (0, eval)(p.valid)).toEqual(expect.any(Function));
   }
 });
 it("offers only pairs that were really tried and passed", () => {
@@ -73,6 +73,7 @@ it("reads the same rate from both, the right way up", async () => {
   expect(sameRate(a, b) && valid(a, input) && valid(b, input)).toBe(true);
   expect(valid({ ...a, rate: 1 / a.rate }, input)).toBe(false);
   expect(valid(a, { from: "USD", to: "JPY" })).toBe(false);
+  expect([likelyRate(a, input), likelyRate({ ...a, rate: a.rate / 100 }, input), likelyRate({ ...a, rate: a.rate * 10 }, input)]).toEqual([true, false, false]);
   expect(valid({ ...a, observedAt: undefined }, input)).toBe(false);
 });
 it("refuses old rates and currencies a service doesn't know", async () => {

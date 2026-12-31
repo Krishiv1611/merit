@@ -112,6 +112,10 @@ export const validRate = (reference) => (v, { from, to }) => {
   const usual = reference[to] / reference[from];
   return Number.isFinite(usual) && v.rate > usual / 2 && v.rate < usual * 2;
 };
+/** What one dollar was on that day, to tell a possible rate from an impossible one. Written by scripts/catalogue.mjs. */
+const USUAL = /*usual*/{"date":"2026-12-31","rates":{"AED":3.67,"ALL":84,"AMD":357,"ARS":1630,"AUD":1.54,"AZN":1.7,"BAM":1.84,"BDT":125,"BHD":0.376,"BOB":11.8,"BRL":5.7,"CAD":1.44,"CHF":0.868,"CLP":1020,"CNY":6.66,"COP":3450,"CRC":448,"CZK":23.1,"DKK":7.05,"DOP":61.8,"DZD":141,"EGP":53.5,"ETB":162,"EUR":0.942,"FJD":2.33,"GBP":0.786,"GEL":2.58,"GHS":11.8,"GTQ":7.67,"HKD":7.85,"HNL":26.9,"HUF":343,"IDR":18500,"ILS":3.34,"INR":93.6,"ISK":127,"JMD":158,"JOD":0.709,"JPY":163,"KES":130,"KHR":4090,"KRW":1330,"KWD":0.312,"KZT":454,"LAK":22500,"LKR":334,"MAD":10.3,"MDL":18.8,"MKD":57.9,"MMK":2100,"MNT":3630,"MUR":46.7,"MVR":15.4,"MXN":20,"MYR":4.17,"NGN":1390,"NOK":10,"NPR":150,"NZD":1.87,"OMR":0.385,"PEN":3.5,"PGK":4.53,"PHP":64.3,"PKR":276,"PLN":4.19,"PYG":6260,"QAR":3.64,"RON":5.05,"RSD":111,"RUB":83.3,"RWF":1480,"SAR":3.75,"SEK":10.6,"SGD":1.3,"THB":34,"TND":3.14,"TRY":51.8,"TTD":6.78,"TWD":33.1,"TZS":2810,"UAH":45.3,"UGX":4340,"USD":1,"UYU":41.4,"UZS":12300,"VND":26000,"XAF":618,"XOF":618,"ZAR":17.9,"ZMW":22.6}}/*usual*/;
+/** Use it as `valid` for a rate: a decimal point in the wrong place counts as no answer, so the understudy goes on. */
+export const likelyRate = (v, input) => validRate(USUAL.rates)(v, input);
 export const validPlace = (v) => /^[A-Z]{2}$/.test(v?.code ?? "") && Math.abs(v.lat) <= 90 && Math.abs(v.lon) <= 180;
 
 export const sameRate = (a, b) => Math.abs(a.rate / b.rate - 1) < 0.01;

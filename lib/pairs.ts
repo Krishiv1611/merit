@@ -31,7 +31,7 @@ export function understudyFor(route: string, job: string) {
     try_it: `node merit.mjs try${pair.free ? "" : " --paid"} --yes -- <the command that runs your app>   (one file: ${SITE}/merit.mjs. It shows the app without and with the stand-in, and changes nothing)`,
     files: [`${SITE}/understudy.mjs`, `${SITE}/pairs.mjs`],
     use: `import { understudy, viaProduck, inFile } from "./understudy.mjs";
-import { ${main.export}, ${standIn.export} } from "./pairs.mjs";
+import { ${[main.export, standIn.export, ...("validFrom" in pair && pair.validFrom ? [pair.valid] : [])].join(", ")} } from "./pairs.mjs";
 const ask = viaProduck({ key: process.env.PRODUCK_API_KEY, url: process.env.PRODUCK_URL });
 const ${pair.call} = understudy({ main: ${main.export}(ask), standIn: ${standIn.export}(ask), valid: ${pair.valid}, keep: inFile("replies.json") });
 const { value, by, service, at } = await ${pair.call}(${pair.example}); // value: ${pair.gives}. by: "main", "understudy" or "last good reply"`,

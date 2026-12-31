@@ -13,7 +13,7 @@ const service = (fn, route, standsIn, trap) => ({ name: pairs[fn](() => {}).name
 const voices = readdirSync("public/voices").length / 2;
 const list = [
   {
-    job: "exchange rate", call: "rate", valid: "(v, { from, to }) => v.from === from && v.to === to && v.rate > 0", example: "{ from: \"USD\", to: \"INR\" }", free: true, asks: '{ from: "USD", to: "INR" }', gives: "{ from, to, rate, observedAt }",
+    job: "exchange rate", call: "rate", valid: "likelyRate", validFrom: true, example: "{ from: \"USD\", to: \"INR\" }", free: true, asks: '{ from: "USD", to: "INR" }', gives: "{ from, to, rate, observedAt }",
     limits: "Rates between ordinary currencies, for showing a price. Not for trading, and not the price of a coin.",
     agreed: results.rate.agreed, tried: results.rate.tried, testedAt: results.rate.testedAt, meaning: "within 1% of each other at the same moment",
     services: [
@@ -58,6 +58,12 @@ const list = [
 ];
 writeFileSync("data/pairs.json", `${JSON.stringify(list, null, 1)}\n`);
 for (const p of list) console.log(p.job, `${p.agreed}/${p.tried}`, p.services.map((s) => s.name).join(", "));
+// The same dated rates go into merit.mjs, which has to stand on its own.
+{
+  const { date, rates } = JSON.parse(readFileSync("data/reference-rates.json", "utf8"));
+  const kept = [...new Set(Object.values(JSON.parse(readFileSync("data/currencies.json", "utf8"))))].filter((c) => rates[c]).sort();
+  for (const path of ["public/merit.mjs", "public/pairs.mjs"]) writeFileSync(path, readFileSync(path, "utf8").replace(/\/\*usual\*\/.*?\/\*usual\*\//, `/*usual*/${JSON.stringify({ date, rates: Object.fromEntries(kept.map((c) => [c, Number(rates[c].toPrecision(3))])) })}/*usual*/`));
+}
 if (process.argv.includes("--rates")) {
   const rows = await viaProduck({ key: process.env.PRODUCK_API_KEY })({ route_id: "frankfurter:get:/rates", query: { base: "USD" } });
   const rates = Object.fromEntries((Array.isArray(rows) ? rows : Object.entries(rows.rates).map(([quote, rate]) => ({ quote, rate }))).map((r) => [r.quote, r.rate]));

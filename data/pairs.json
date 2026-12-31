@@ -2,7 +2,8 @@
  {
   "job": "exchange rate",
   "call": "rate",
-  "valid": "(v, { from, to }) => v.from === from && v.to === to && v.rate > 0",
+  "valid": "likelyRate",
+  "validFrom": true,
   "example": "{ from: \"USD\", to: \"INR\" }",
   "free": true,
   "asks": "{ from: \"USD\", to: \"INR\" }",
