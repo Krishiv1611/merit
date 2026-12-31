@@ -68,13 +68,21 @@ node break.mjs frankfurter coingecko -- node rate.mjs USD INR 49
 | Nobody ever answered that question | An error that says why, for each service |
 | Our visitor limit is reached | The stage goes on with dated replies |
 
-Produck was briefly down three times while we were building this, as any router can be. The third time, `understudy.mjs` had just been written, and said so correctly.
+Produck was briefly down several times while we were building this, as any router can be. One of those times, `understudy.mjs` had just been written, and said so correctly.
 
 ## Does it hold?
 
 Every number is on the [proof page](https://merit-theta-six.vercel.app/proof), with everything that went wrong.
 
-BACKUP_RESULTS
+**Does the workflow help an agent?** Twelve runs, two programs, half with it. Rules and programs were committed before grading.
+
+| Middle run | Without | With the workflow |
+|---|---|---|
+| Turns | 8.5 | **3.5** |
+| Time to write the backup | 93.5 s | **30 s** |
+| Cases survived, all runs together | 49 of 54 | **54 of 54** |
+
+An agent without us writes a good backup too, in about 170 lines instead of 29. Five of those six gave up when the backup said "wait 2 seconds": Produck marks such a reply as an error, and the wait gets lost with it. The workflow side had our tool and files, which is the point of them. This measures writing, not proving, and it isn't a Produck replay.
 
 **What didn't work.** Merit began as a tool that fills in facts. We tested it against a plain agent, and the plain agent won: 18 of 18 right in about 38 seconds, against 15 and 16 with Merit. So that left the front page. It is still at [/lookup](https://merit-theta-six.vercel.app/lookup). Our first workflow, [is my repo ready to submit](workflows/ready-to-submit.md), saved no time.
 
@@ -93,7 +101,7 @@ Needs Node 22 or newer and pnpm.
 pnpm install
 cp .env.example .env.local   # add your Produck key
 pnpm dev
-pnpm test                    # TEST_COUNT tests, no key needed
+pnpm test                    # 266 tests, no key needed
 ```
 
 ## Others in this space

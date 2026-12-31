@@ -81,7 +81,7 @@ export function App({ opening }: { opening: Opening }) {
   return (
     <div className="app" data-panel={open ? "open" : undefined}>
       <header className="bar">
-        <span className="brand">Merit</span>
+        <Link className="brand" href="/">Merit</Link>
         <nav aria-label="List">
           <button onClick={() => setMaking(true)}>New list</button>
           <button onClick={download}>Download</button>

@@ -93,11 +93,19 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const command = process.argv.slice(cut + 1);
   if (cut < 0 || !main || !command.length) { console.error("Usage: node break.mjs <main service> <its stand-in> -- <command>"); process.exit(1); }
   const wire = await between({ main, standIn });
+  const pause = (ms) => new Promise((done) => setTimeout(done, ms));
   for (const [fault, says] of Object.entries(FAULTS)) {
-    Object.assign(wire.state, { fault, busyUntil: 0, tooEarly: 0, outside: [] });
-    const { code, out, err, seconds } = await run(command, { url: wire.url });
+    let played;
+    for (let tries = 1; tries <= 5; tries++) {
+      Object.assign(wire.state, { fault, busyUntil: 0, tooEarly: 0, outside: [] });
+      played = await run(command, { url: wire.url });
+      if (!wire.state.outside.length) break;
+      // Something broke that we didn't break. That says nothing about your program, so ask again.
+      if (tries < 5) { console.log(`  (not us: ${wire.state.outside[0]}. Asking again in 6 seconds.)`); await pause(6000); }
+    }
+    const { code, out, err, seconds } = played;
     console.log(`${says}\n  ${code === 0 ? "answered" : "gave no answer"} in ${seconds} s: ${(out || err).split("\n").pop().slice(0, 220)}${wire.state.tooEarly ? "  (asked again too early)" : ""}${wire.state.outside.length ? `  (not us: ${wire.state.outside[0]})` : ""}`);
-    await new Promise((r) => setTimeout(r, 1500));
+    await pause(1500);
   }
   wire.close();
 }
