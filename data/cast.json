@@ -1,0 +1,565 @@
+{
+ "testedAt": "2026-12-31T18:00:31.619Z",
+ "search": [
+  {
+   "input": "What is the tallest building in the world?",
+   "want": "burj khalifa",
+   "Exa": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://www.skyscrapercenter.com/building/building/3",
+    "ms": 4059
+   },
+   "Tavily": {
+    "right": true,
+    "results": 5,
+    "foundIn": "https://currentaffairs.adda247.com/tallest-building-in-the-world",
+    "ms": 5731
+   },
+   "Firecrawl": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://wikipedia.org/wiki/World%27s_tallest_building",
+    "ms": 3985
+   }
+  },
+  {
+   "input": "What is the capital of Australia?",
+   "want": "canberra",
+   "Exa": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://www.nca.gov.au/education/canberras-history/canberra-seat-government",
+    "ms": 4476
+   },
+   "Tavily": {
+    "right": true,
+    "results": 5,
+    "foundIn": "https://www.f4-mg.com/blog/what-is-the-capital-of-australia",
+    "ms": 4621
+   },
+   "Firecrawl": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://britannica.com/question/What-is-the-capital-of-Australia",
+    "ms": 4134
+   }
+  },
+  {
+   "input": "Who painted Girl with a Pearl Earring?",
+   "want": "vermeer",
+   "Exa": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://www.mauritshuis.nl/en/our-collection/artworks/670-girl-with-a-pearl-earring",
+    "ms": 3788
+   },
+   "Tavily": {
+    "right": true,
+    "results": 5,
+    "foundIn": "https://study.com/academy/lesson/the-girl-with-a-pearl-earring-by-vermeer-painting-analysis-lesson-quiz.html",
+    "ms": 2909
+   },
+   "Firecrawl": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://en.wikipedia.org/wiki/Girl_with_a_Pearl_Earring",
+    "ms": 2904
+   }
+  },
+  {
+   "input": "Which element has atomic number 79?",
+   "want": "\\bgold\\b",
+   "Exa": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://periodic-table.rsc.org/element/79/gold",
+    "ms": 2405
+   },
+   "Tavily": {
+    "right": true,
+    "results": 5,
+    "foundIn": "https://biotech.fyicenter.com/1000897_Chemical_Element_%2379_Gold_Au_.html",
+    "ms": 2879
+   },
+   "Firecrawl": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://periodic-table.rsc.org/element/79/gold%C3%82%C2%A0",
+    "ms": 2546
+   }
+  },
+  {
+   "input": "Who wrote the novel The White Tiger?",
+   "want": "adiga",
+   "Exa": {
+    "right": true,
+    "results": 10,
+    "foundIn": "http://www.aravindadiga.com/bio/index.html",
+    "ms": 3236
+   },
+   "Tavily": {
+    "right": true,
+    "results": 5,
+    "foundIn": "https://testbook.com/question-answer/the-white-tiger-was-written-by-_____--59d8cfc3be8e791e80707c4f",
+    "ms": 2513
+   },
+   "Firecrawl": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://en.wikipedia.org/wiki/White_Tiger_(Adiga_novel)",
+    "ms": 3529
+   }
+  },
+  {
+   "input": "In which year was Rust 1.0 released?",
+   "want": "2015",
+   "Exa": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://blog.rust-lang.org/2015/05/15/Rust-1.0/",
+    "ms": 2757
+   },
+   "Tavily": {
+    "right": true,
+    "results": 5,
+    "foundIn": "https://history.itlibra.com/ja/events/rust-1-0-2015",
+    "ms": 4121
+   },
+   "Firecrawl": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://wikipedia.org/wiki/Rust_(programming_language)",
+    "ms": 2478
+   }
+  },
+  {
+   "input": "What is the default port of Redis?",
+   "want": "6379",
+   "Exa": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://www.iana.org/assignments/service-names-port-numbers?search=6379",
+    "ms": 3149
+   },
+   "Tavily": {
+    "right": true,
+    "results": 5,
+    "foundIn": "https://monovm.com/blog/redis-port",
+    "ms": 2527
+   },
+   "Firecrawl": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://redis.io/docs/latest/operate/oss_and_stack/install/archive/install-redis",
+    "ms": 2208
+   }
+  },
+  {
+   "input": "Who is called the father of the Indian space program?",
+   "want": "sarabhai",
+   "Exa": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://www.isro.gov.in/ISRO_EN/sarabhaiformer.html",
+    "ms": 2424
+   },
+   "Tavily": {
+    "right": true,
+    "results": 5,
+    "foundIn": "https://prepp.in/question/who-is-known-as-the-father-of-the-indian-space-pro-67b46fdf2137a222cc1bf850",
+    "ms": 2568
+   },
+   "Firecrawl": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://en.wikipedia.org/wiki/Vikram_Sarabhai",
+    "ms": 2312
+   }
+  },
+  {
+   "input": "What does HTTP status 504 mean?",
+   "want": "gateway time-?\\s?out",
+   "Exa": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/504",
+    "ms": 2555
+   },
+   "Tavily": {
+    "right": true,
+    "results": 5,
+    "foundIn": "https://www.holisticseo.digital/technical-seo/status-code/500s/504",
+    "ms": 2469
+   },
+   "Firecrawl": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/504",
+    "ms": 2316
+   }
+  },
+  {
+   "input": "What is the currency of Vietnam?",
+   "want": "\\bdong\\b|đồng",
+   "Exa": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://en.wikipedia.org/wiki/Vietnamese_%C4%91%E1%BB%93ng",
+    "ms": 3204
+   },
+   "Tavily": {
+    "right": true,
+    "results": 5,
+    "foundIn": "https://talkpal.ai/culture/what-is-the-currency-of-vietnam",
+    "ms": 2476
+   },
+   "Firecrawl": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://en.wikipedia.org/wiki/Currency_of_Vietnam",
+    "ms": 2545
+   }
+  },
+  {
+   "input": "What is the longest river in India?",
+   "want": "gang(a|es)",
+   "Exa": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://www.mapsofindia.com/answers/india/which-is-the-longest-river-of-india",
+    "ms": 2366
+   },
+   "Tavily": {
+    "right": true,
+    "results": 5,
+    "foundIn": "https://generalknowledge.quora.com/Which-one-is-the-longest-river-of-India",
+    "ms": 2664
+   },
+   "Firecrawl": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://testbook.com/question-answer/the-longest-river-in-india-is--5f61b6a6325ba39a6d35a4af",
+    "ms": 3301
+   }
+  },
+  {
+   "input": "Who invented the World Wide Web?",
+   "want": "berners-lee",
+   "Exa": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://www.w3.org/People/Berners-Lee/",
+    "ms": 2282
+   },
+   "Tavily": {
+    "right": true,
+    "results": 5,
+    "foundIn": "https://olevelexam.com/qus-who-invented-www-world-wide-web",
+    "ms": 2445
+   },
+   "Firecrawl": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://wikipedia.org/wiki/History_of_the_World_Wide_Web",
+    "ms": 2272
+   }
+  },
+  {
+   "input": "Which planet has a moon called Titan?",
+   "want": "saturn",
+   "Exa": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://science.nasa.gov/saturn/moons/titan/",
+    "ms": 2832
+   },
+   "Tavily": {
+    "right": true,
+    "results": 5,
+    "foundIn": "https://www.nasa.gov/wp-content/uploads/2009/12/Moons_of_Saturn_Lithograph_h.pdf",
+    "ms": 2756
+   },
+   "Firecrawl": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://esa.int/articles/about-us/directorates/science/cassini-huygens/facts-about-titan",
+    "ms": 2391
+   }
+  },
+  {
+   "input": "Who was the first woman to win a Nobel Prize?",
+   "want": "curie",
+   "Exa": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://en.wikipedia.org/wiki/Marie_Curie",
+    "ms": 2262
+   },
+   "Tavily": {
+    "right": true,
+    "results": 5,
+    "foundIn": "https://www.vedantu.com/question-answer/who-was-the-first-woman-to-win-a-nobel-prize-69300cc2fd13621f5a508003",
+    "ms": 2631
+   },
+   "Firecrawl": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://en.wikipedia.org/wiki/Female_Nobel_Prize_laureates",
+    "ms": 3724
+   }
+  },
+  {
+   "input": "Under which licence is the Linux kernel published?",
+   "want": "\\bGPL|general public licen[sc]e",
+   "Exa": {
+    "right": false,
+    "results": 10,
+    "foundIn": null,
+    "ms": 2411
+   },
+   "Tavily": {
+    "right": true,
+    "results": 5,
+    "foundIn": "https://www.kernel.org/doc/html/v4.16/process/license-rules.html",
+    "ms": 2700
+   },
+   "Firecrawl": {
+    "right": true,
+    "results": 10,
+    "foundIn": "https://kernel.org/doc/linux/COPYING",
+    "ms": 2149
+   }
+  }
+ ],
+ "page": [
+  {
+   "input": "https://example.com/",
+   "want": "Example Domain",
+   "Exa": {
+    "right": true,
+    "characters": 172,
+    "ms": 2646
+   },
+   "Tavily": {
+    "right": false,
+    "characters": 958,
+    "ms": 1919
+   },
+   "Firecrawl": {
+    "right": false,
+    "characters": 959,
+    "ms": 2126
+   }
+  },
+  {
+   "input": "https://www.iana.org/help/example-domains",
+   "want": "RFC 2606",
+   "Exa": {
+    "right": false,
+    "characters": 673,
+    "ms": 1987
+   },
+   "Tavily": {
+    "right": true,
+    "characters": 936,
+    "ms": 1925
+   },
+   "Firecrawl": {
+    "right": true,
+    "characters": 882,
+    "ms": 2204
+   }
+  },
+  {
+   "input": "https://nodejs.org/en/about",
+   "want": "event-driven JavaScript runtime",
+   "Exa": {
+    "right": true,
+    "characters": 4789,
+    "ms": 2909
+   },
+   "Tavily": {
+    "right": true,
+    "characters": 4839,
+    "ms": 2555
+   },
+   "Firecrawl": {
+    "right": true,
+    "characters": 5284,
+    "ms": 3042
+   }
+  },
+  {
+   "input": "https://www.postgresql.org/about/",
+   "want": "object-relational database system",
+   "Exa": {
+    "right": true,
+    "characters": 6687,
+    "ms": 3279
+   },
+   "Tavily": {
+    "right": true,
+    "characters": 3883,
+    "ms": 3380
+   },
+   "Firecrawl": {
+    "right": true,
+    "characters": 8649,
+    "ms": 3301
+   }
+  },
+  {
+   "input": "https://peps.python.org/pep-0020/",
+   "want": "Explicit is better than implicit",
+   "Exa": {
+    "right": true,
+    "characters": 1676,
+    "ms": 2063
+   },
+   "Tavily": {
+    "right": true,
+    "characters": 1645,
+    "ms": 2686
+   },
+   "Firecrawl": {
+    "right": true,
+    "characters": 2148,
+    "ms": 2237
+   }
+  },
+  {
+   "input": "https://www.gnu.org/philosophy/free-sw.en.html",
+   "want": "free speech",
+   "Exa": {
+    "right": false,
+    "characters": 0,
+    "ms": 2218
+   },
+   "Tavily": {
+    "right": true,
+    "characters": 25636,
+    "ms": 2817
+   },
+   "Firecrawl": {
+    "right": true,
+    "characters": 25484,
+    "ms": 2919
+   }
+  },
+  {
+   "input": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429",
+   "want": "Too Many Requests",
+   "Exa": {
+    "right": true,
+    "characters": 1712,
+    "ms": 2491
+   },
+   "Tavily": {
+    "right": true,
+    "characters": 2285,
+    "ms": 2134
+   },
+   "Firecrawl": {
+    "right": true,
+    "characters": 4259,
+    "ms": 2923
+   }
+  },
+  {
+   "input": "https://www.sqlite.org/about.html",
+   "want": "serverless",
+   "Exa": {
+    "right": true,
+    "characters": 4067,
+    "ms": 2052
+   },
+   "Tavily": {
+    "right": true,
+    "characters": 4884,
+    "ms": 2471
+   },
+   "Firecrawl": {
+    "right": true,
+    "characters": 4828,
+    "ms": 2829
+   }
+  },
+  {
+   "input": "https://semver.org/",
+   "want": "incompatible API changes",
+   "Exa": {
+    "right": true,
+    "characters": 17019,
+    "ms": 2934
+   },
+   "Tavily": {
+    "right": true,
+    "characters": 14018,
+    "ms": 2252
+   },
+   "Firecrawl": {
+    "right": true,
+    "characters": 17792,
+    "ms": 2295
+   }
+  },
+  {
+   "input": "https://docs.python.org/3/library/json.html",
+   "want": "JavaScript Object Notation",
+   "Exa": {
+    "right": true,
+    "characters": 26700,
+    "ms": 2022
+   },
+   "Tavily": {
+    "right": true,
+    "characters": 30901,
+    "ms": 1958
+   },
+   "Firecrawl": {
+    "right": true,
+    "characters": 35092,
+    "ms": 2823
+   }
+  },
+  {
+   "input": "https://en.wikipedia.org/wiki/Rubber_duck_debugging",
+   "want": "The Pragmatic Programmer",
+   "Exa": {
+    "right": true,
+    "characters": 4233,
+    "ms": 2752
+   },
+   "Tavily": {
+    "right": true,
+    "characters": 7896,
+    "ms": 2391
+   },
+   "Firecrawl": {
+    "right": true,
+    "characters": 10332,
+    "ms": 2938
+   }
+  },
+  {
+   "input": "https://opensource.org/license/mit",
+   "want": "WITHOUT WARRANTY OF ANY KIND",
+   "Exa": {
+    "right": true,
+    "characters": 1285,
+    "ms": 2883
+   },
+   "Tavily": {
+    "right": false,
+    "failed": "The operation was aborted due to timeout",
+    "ms": 25026
+   },
+   "Firecrawl": {
+    "right": false,
+    "failed": "The operation was aborted due to timeout",
+    "ms": 25011
+   }
+  }
+ ]
+}

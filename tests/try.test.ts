@@ -1,0 +1,85 @@
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { alike, judge, tryOn } from "../public/merit.mjs";
+import { fakeRouter } from "./fake-router";
+
+let router: Awaited<ReturnType<typeof fakeRouter>>, folder = "", said = "";
+beforeEach(async () => { router = await fakeRouter(); folder = mkdtempSync(join(tmpdir(), "try it ")); said = ""; vi.spyOn(console, "log").mockImplementation((line) => void (said += `${line}\n`)); });
+afterEach(() => { vi.restoreAllMocks(); router.close(); rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); });
+
+/** A small program with Produck's address written into it, as most are. */
+const ASK = (request: string) => `const send = async (code) => { const r = await fetch("https://agentic.tryproduck.com/mcp", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer k" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "execute", arguments: { code } } }) }); return (await r.json()).result.structuredContent.result; };
+const reply = await send(\`async () => produck.call(${request})\`);
+`;
+const RATE = ASK('{ route_id: "frankfurter:get:/rate/{base}/{quote}", path_params: { base: "USD", quote: "INR" } }');
+const PRICE = `${RATE}if (!reply.body.rate) throw new Error("no rate"); console.log(\`49 dollars is \${(49 * reply.body.rate).toFixed(2)} rupees\`);`;
+const SEARCH = `${ASK('{ route_id: "exa:post:/search", body: { query: "river in Budapest" } }')}console.log(reply.body.results.map((x) => x.title).join(", "));`;
+const go = (program: string, options = {}) => { writeFileSync(join(folder, "app.mjs"), program); return tryOn(["node", "app.mjs"], { cwd: folder, upstream: router.url, timeoutMs: 300, givesUpMs: 300, longestMs: 8000, ...options }); };
+
+it("shows an app breaking as it is, and going on with an understudy", async () => {
+  expect(await go(PRICE)).toBe(0);
+  expect(said).toMatch(/Frankfurter is down\n {2}as it is {4}BREAKS {2}stopped with: Error: no rate/);
+  expect(said).toMatch(/with Merit {2}GOES ON {2}CoinGecko stood in\. 49 dollars is 4587\.38 rupees/);
+  expect(said).toMatch(/1 of 1 went on\. As it is, 0 of 1\./);
+  expect(said).toContain("The show goes on: 1 of 1");
+  expect(readdirSync(folder)).toEqual(["app.mjs"]);
+}, 30_000);
+it("does it for every way of failing, and asks the stand-in once only", async () => {
+  expect(await go(PRICE, { all: true })).toBe(0);
+  expect(said).toMatch(/7 of 7 went on\. As it is, 0 of 7\./);
+  expect(router.seen.calls.filter((c) => c.route_id.startsWith("coingecko"))).toHaveLength(1);
+}, 60_000);
+it("finds out when the app's answer is wrong, though it ran to the end", async () => {
+  router.change.reply = (r) => (r.route_id.startsWith("coingecko") ? { status: 200, headers: {}, body: { bitcoin: { usd: 50_000, inr: 5_681_000, last_updated_at: Math.floor(Date.now() / 1000) } } } : undefined);
+  expect(await go(PRICE)).toBe(1);
+  expect(said).toMatch(/with Merit {2}BREAKS {2}CoinGecko stood in\. now says 49 dollars is 5567/);
+  expect(said).not.toContain("README");
+}, 30_000);
+it("never calls it a pass when the app breaks with an understudy too", async () => {
+  expect(await go(`${RATE}if (reply.headers["x-understudy"] || !reply.body.rate) process.exit(3); console.log(reply.body.rate);`)).toBe(1);
+}, 30_000);
+it("stops before anything is sent, and says what it was", async () => {
+  expect(await go(`${ASK('{ route_id: "resend:post:/emails", body: { to: "a" } }')}console.log("done");`)).toBe(2);
+  expect(said).toContain("resend:post:/emails");
+  expect(router.seen.calls).toEqual([]);
+}, 30_000);
+it("proves nothing when it sees no call, when nobody can stand in, or when the app is broken anyway", async () => {
+  expect(await go('console.log("hello");')).toBe(2);
+  expect(said).toContain("--env PRODUCK_URL");
+  expect(await go(`${ASK('{ route_id: "osv:post:/v1/query", body: {} }')}console.log("safe");`)).toBe(2);
+  expect(said).toContain("Nobody can stand in for osv:post:/v1/query");
+  expect(await go(`${RATE}process.exit(1);`)).toBe(2);
+  expect(said).toContain("even when nothing is broken");
+  expect(said).not.toContain("README");
+}, 30_000);
+it("asks before it spends credits, and needs to know what a right search has", async () => {
+  expect(await go(SEARCH)).toBe(2);
+  expect(said).toContain("--paid");
+  expect(await go(SEARCH, { paid: true })).toBe(2);
+  expect(said).toContain("UNPROVEN");
+  expect(await go(SEARCH, { paid: true, expect: "danube" })).toBe(0);
+  expect(await go(SEARCH, { paid: true, expect: "rhine" })).toBe(2);
+}, 60_000);
+it("doesn't blame the app for trouble from outside", async () => {
+  let n = 0;
+  router.change.reply = (r) => (r.route_id.startsWith("coingecko") && ++n === 1 ? { status: 503, headers: {}, body: {} } : undefined);
+  expect(await go(PRICE)).toBe(0);
+}, 30_000);
+it("tries a web app that keeps running, through a page", async () => {
+  const port = await new Promise<number>((done) => { const s = createServer().listen(0, () => { const p = (s.address() as any).port; s.close(() => done(p)); }); });
+  const web = `import { createServer } from "node:http";\nconst rate = async () => { ${RATE} return reply.body.rate; };\ncreateServer(async (q, a) => { try { const r = await rate(); if (!r) throw 0; a.end("<h1>" + r + " rupees</h1>"); } catch { a.writeHead(500); a.end("oops"); } }).listen(${port});`;
+  expect(await go(web, { longestMs: 2500 })).toBe(2);
+  expect(said).toContain("--visit");
+  expect(await go(web, { visit: `http://localhost:${port}/` })).toBe(0);
+  expect(said).toMatch(/GOES ON {2}CoinGecko stood in\. 93\.62 rupees/);
+}, 60_000);
+it("judges words exactly and numbers closely", () => {
+  expect(alike("49 USD is 4,584.44 INR", "49 USD is 4,589.10 INR")).toBe(true);
+  expect(alike("49 USD is 4,584.44 INR", "49 USD is 45.84 INR")).toBe(false);
+  expect(alike("Nairobi is in KE", "Nairobi is in TZ")).toBe(false);
+  expect(judge({ code: 0, out: "", err: "" }, { out: "x" }, {})[0]).toBe("wrong");
+  expect(judge({ code: 0, out: "x", err: "" }, { out: "x" }, { kind: "search" })[0]).toBe("unknown");
+});
