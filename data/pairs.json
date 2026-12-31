@@ -1,6 +1,9 @@
 [
  {
   "job": "exchange rate",
+  "call": "rate",
+  "valid": "(v, { from, to }) => v.from === from && v.to === to && v.rate > 0",
+  "example": "{ from: \"USD\", to: \"INR\" }",
   "free": true,
   "asks": "{ from: \"USD\", to: \"INR\" }",
   "gives": "{ from, to, rate, observedAt }",
@@ -15,19 +18,22 @@
     "route": "frankfurter:get:/rate/{base}/{quote}",
     "standsIn": true,
     "trap": "New rates on working days only, so check the date.",
-    "code": "(ask) => ({\n  name: \"Frankfurter\",\n  get: async ({ from, to }, signal) => {\n    const r = await ask({ route_id: \"frankfurter:get:/rate/{base}/{quote}\", path_params: { base: from, quote: to } }, signal);\n    // Working days only, so on a Monday the newest rate can be three days old. Holidays make it longer.\n    if (!(Date.now() - Date.parse(r.date) < 6 * 864e5)) throw new Error(\"the rate is old\");\n    return { from, to, rate: r.rate, observedAt: r.date };\n  },\n})"
+    "export": "frankfurter"
    },
    {
     "name": "CoinGecko",
     "route": "coingecko:get:/simple/price",
     "standsIn": true,
     "trap": "Price one coin in both currencies and divide `to` by `from`; the other way round is upside down. Often busy: it asks for about 3 seconds, so wait once.",
-    "code": "(ask) => ({\n  name: \"CoinGecko\",\n  get: async ({ from, to }, signal) => {\n    const [a, b] = [from.toLowerCase(), to.toLowerCase()];\n    const r = await ask({ route_id: \"coingecko:get:/simple/price\", query: { ids: \"bitcoin\", vs_currencies: `${a},${b}`, precision: \"full\", include_last_updated_at: \"true\" } }, signal);\n    const coin = r.bitcoin ?? {};\n    for (const c of [a, b]) if (!(coin[c] > 0)) throw new Error(`doesn't know ${c.toUpperCase()}`);\n    if (!(Date.now() / 1000 - coin.last_updated_at < 3600)) throw new Error(\"the price is old\");\n    // One coin's price in both currencies. The one you want goes on top.\n    return { from, to, rate: Number((coin[b] / coin[a]).toPrecision(6)), observedAt: new Date(coin.last_updated_at * 1000).toISOString() };\n  },\n})"
+    "export": "coingecko"
    }
   ]
  },
  {
   "job": "country of a city",
+  "call": "place",
+  "valid": "(v) => /^[A-Z]{2}$/.test(v.code)",
+  "example": "\"Mumbai\"",
   "free": true,
   "asks": "\"Mumbai\", or \"Valencia, Spain\"",
   "gives": "{ city, code, lat, lon }, where code is the country's two letters",
@@ -42,19 +48,22 @@
     "route": "open-meteo-geocoding:get:/v1/search",
     "standsIn": true,
     "trap": "The first result isn't always the big one: Kochi gives Japan before India. Take the most populous.",
-    "code": "(ask) => ({\n  name: \"Open-Meteo Geocoding\",\n  get: async (input, signal) => {\n    const [city, country] = input.split(\",\").map((s) => s.trim());\n    const r = await ask({ route_id: \"open-meteo-geocoding:get:/v1/search\", query: { name: city, count: \"20\" } }, signal);\n    const plain = (s) => s.normalize(\"NFD\").replace(/\\p{M}/gu, \"\").toLowerCase();\n    // Its first result isn't always the one people mean: for Kochi, that is a smaller city in Japan.\n    const [best, ...rest] = (r.results ?? []).filter((p) => p.population && p.country_code && plain(p.name) === plain(city) && (!country || [p.country ?? \"\", p.country_code].map(plain).includes(plain(country)))).sort((a, b) => b.population - a.population);\n    if (!best) throw new Error(`doesn't know ${input}`);\n    const other = rest.find((p) => p.country_code !== best.country_code && p.population > best.population / 4);\n    if (other) throw Object.assign(new Error(`knows a ${city} in ${best.country} and one in ${other.country}, so add the country`), { final: true });\n    return { city: best.name, code: best.country_code, lat: best.latitude, lon: best.longitude };\n  },\n})"
+    "export": "geocoding"
    },
    {
     "name": "Wikipedia",
     "route": "wikipedia:get:/page/summary/{title}",
     "standsIn": true,
     "trap": "Underscores in titles. A shared name can be a page that only lists meanings, with status 200.",
-    "code": "(ask) => ({\n  name: \"Wikipedia\",\n  get: async (input, signal) => {\n    const names = { England: \"GB\", Scotland: \"GB\", Wales: \"GB\", \"Northern Ireland\": \"GB\", \"U.S.\": \"US\", USA: \"US\", \"South Korea\": \"KR\", \"Czech Republic\": \"CZ\", Turkey: \"TR\", Myanmar: \"MM\" };\n    const region = new Intl.DisplayNames(\"en\", { type: \"region\", fallback: \"none\" });\n    // Old codes still have names: VD is a Vietnam that is gone. Intl.Locale turns them into today's.\n    for (let n = 0; n < 676; n++) { const code = String.fromCharCode(65 + (n / 26 | 0), 65 + n % 26), name = region.of(code); if (name) names[name] ??= new Intl.Locale(`und-${code}`).region; }\n    const r = await ask({ route_id: \"wikipedia:get:/page/summary/{title}\", path_params: { title: input.trim().replace(/ /g, \"_\") } }, signal);\n    if (r.type !== \"standard\" || !r.coordinates) throw new Error(`has no page about one place called ${input}`);\n    // \"City in Kerala, India\": the country comes last. A city-state's own title is its country.\n    const last = (text) => Object.entries(names).map(([name, code]) => [` ${text} `.search(new RegExp(`[ ,(]${name.replace(/\\W/g, \"\\\\$&\")}[ ,.)]`)), name.length, code]).filter(([at]) => at >= 0).sort((a, b) => b[0] - a[0] || b[1] - a[1])[0]?.[2];\n    const code = last(r.description ?? \"\") ?? names[r.title] ?? last((r.extract ?? \"\").split(/(?<=[a-z]{3})\\. /)[0]);\n    const wanted = names[input.split(\",\")[1]?.trim()];\n    if (!code || (wanted && wanted !== code)) throw new Error(`doesn't say which country ${input} is in`);\n    return { city: r.title.split(\",\")[0], code, lat: r.coordinates.lat, lon: r.coordinates.lon };\n  },\n})"
+    "export": "wikipedia"
    }
   ]
  },
  {
   "job": "web search",
+  "call": "search",
+  "valid": "(v) => v.length > 0",
+  "example": "\"your question\"",
   "free": false,
   "asks": "a question",
   "gives": "[{ title, url, text }]",
@@ -69,19 +78,22 @@
     "route": "exa:post:/search",
     "standsIn": false,
     "trap": "On Produck's shared account it sends titles and links, without text.",
-    "code": "(ask) => ({\n  name: \"Exa\",\n  get: async (query, signal) => (await ask({ route_id: \"exa:post:/search\", body: { query } }, signal)).results.map((r) => ({ title: r.title ?? \"\", url: r.url, text: r.text ?? \"\" })),\n})"
+    "export": "exa"
    },
    {
     "name": "Tavily",
     "route": "tavily:post:/search",
     "standsIn": true,
     "trap": "The text is in `content`, not `text`.",
-    "code": "(ask) => ({\n  name: \"Tavily\",\n  get: async (query, signal) => (await ask({ route_id: \"tavily:post:/search\", body: { query, max_results: 10 } }, signal)).results.map((r) => ({ title: r.title ?? \"\", url: r.url, text: r.content ?? \"\" })),\n})"
+    "export": "tavily"
    }
   ]
  },
  {
   "job": "say a text aloud",
+  "call": "say",
+  "valid": "(v) => v.length > 2000",
+  "example": "\"Good evening.\"",
   "free": false,
   "asks": "a text of up to a few sentences",
   "gives": "the bytes of an MP3",
@@ -96,14 +108,14 @@
     "route": "elevenlabs:post:/v1/text-to-speech/{voice_id}",
     "standsIn": true,
     "trap": "Sends a link that stops working after an hour. Produck's shared account allows about 40 voices only; this is one of them.",
-    "code": "(ask) => ({\n  name: \"ElevenLabs\",\n  get: async (text, signal) => {\n    const { file } = await ask({ route_id: \"elevenlabs:post:/v1/text-to-speech/{voice_id}\", path_params: { voice_id: \"JBFqnCBsd6RMkjVDRZzb\" }, body: { text, model_id: \"eleven_multilingual_v2\" } }, signal);\n    // It sends a link that stops working after an hour. Fetch it now, or keep nothing.\n    return new Uint8Array(await (await fetch(file.s3url, { signal })).arrayBuffer());\n  },\n})"
+    "export": "elevenlabs"
    },
    {
     "name": "Deepgram",
     "route": "deepgram:post:/v1/speak",
     "standsIn": true,
     "trap": "Sends the sound itself as base64 in `audio`, not a link.",
-    "code": "(ask) => ({\n  name: \"Deepgram\",\n  get: async (text, signal) => Uint8Array.from(atob((await ask({ route_id: \"deepgram:post:/v1/speak\", body: { text } }, signal)).audio), (c) => c.charCodeAt(0)),\n})"
+    "export": "deepgram"
    }
   ]
  }

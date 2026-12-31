@@ -1,7 +1,7 @@
 import currencies from "@/data/currencies.json";
 import reference from "@/data/reference-rates.json";
 import { Failed, NobodyAnswered, understudy, type Answer, type Keep, type Kept as Entry, type Request, type Source } from "@/public/understudy.mjs";
-import { coingecko, frankfurter, geocoding, validPlace, validRate, wikipedia } from "./pairs.mjs";
+import { coingecko, frankfurter, geocoding, validPlace, validRate, wikipedia } from "@/public/pairs.mjs";
 
 /** The app on the stage: what a $49 duck costs where you are. Every service in it has an understudy. */
 export const DOLLARS = 49;

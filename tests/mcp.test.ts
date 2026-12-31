@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { POST } from "../app/mcp/route";
+import catalogue from "../data/pairs.json";
 
 const COUNTRY: Record<string, string> = { Jaipur: "India", Osaka: "Japan", Lyon: "France", Quito: "Ecuador" };
 const field = { name: "name", in: "query", required: true, type: "string", choices: false };
@@ -51,11 +52,33 @@ it("passes on a limit as an error an agent can read", async () => {
   expect(await fill()).toMatchObject({ isError: true, content: [{ text: expect.stringContaining("today's limit") }] });
 });
 const rpc = async (method: string, params: unknown = {}) => (await (await POST(new Request("https://merit.test/mcp", { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }))).json()).result;
-it("offers the audition first, and answers it with a call and a file", async () => {
+it("answers an audition briefly, and with a call and a file when asked", async () => {
   world([offer("geo", "public"), offer("rich", "instant")]);
-  expect((await rpc("tools/list")).tools.map((t: { name: string }) => t.name)).toEqual(["audition", "fill_list"]);
-  const { content } = await rpc("tools/call", { name: "audition", arguments: { want: "Country", kind: "City", known: [["Jaipur", "India"], ["Osaka", "Japan"], ["Lyon", "France"]] } });
+  expect((await rpc("tools/list")).tools.map((t: { name: string }) => t.name)).toEqual(["understudy_for", "audition", "fill_list"]);
+  const args = { want: "Country", kind: "City", known: [["Jaipur", "India"], ["Osaka", "Japan"], ["Lyon", "France"]] };
+  const short = (await rpc("tools/call", { name: "audition", arguments: args })).content[0].text;
+  expect(JSON.parse(short)).toMatchObject({ winner: { name: "geo", reads: expect.any(String) } });
+  expect(short).not.toContain("async (input)");
+  expect(short.length).toBeLessThan(2000);
+  const { content } = await rpc("tools/call", { name: "audition", arguments: { ...args, code: true } });
   expect(JSON.parse(content[0].text)).toMatchObject({ winner: { name: "geo", call: expect.stringContaining("produck"), file: expect.stringContaining("lookup") } });
   expect(content[0].text).not.toContain('"sig"');
   expect(await rpc("tools/call", { name: "audition", arguments: { want: "Country", known: "India" } })).toMatchObject({ isError: true, content: [{ text: expect.stringContaining("known") }] });
+});
+it("names a tested understudy for a route and a job, briefly, without calling anyone", async () => {
+  const sent = world([]);
+  const ask = async (route: string, job: string) => { const { text } = (await rpc("tools/call", { name: "understudy_for", arguments: { route, job } })).content[0]; expect(text.length).toBeLessThan(1700); return JSON.parse(text); };
+  for (const pair of catalogue) for (const [n, main] of pair.services.entries()) {
+    const other = pair.services[1 - n]!;
+    expect(await ask(main.route, pair.job)).toMatchObject(other.standsIn ? { tested: true, job: pair.job, standIn: { name: other.name, route: other.route }, agreed: `${pair.agreed} of ${pair.tried}` } : { tested: false });
+  }
+  expect(await ask("frankfurter:get:/rate/{base}/{quote}", "convert a price in dollars to rupees")).toMatchObject({ standIn: { name: "CoinGecko" }, use: expect.stringContaining("standIn: coingecko(ask)") });
+  expect(sent).toEqual([]);
+});
+it("doesn't offer an understudy it hasn't tested for that job", async () => {
+  world([]);
+  for (const [route, job] of [["coingecko:get:/simple/price", "price of bitcoin"], ["wikipedia:get:/page/summary/{title}", "headquarters of a company"], ["open-meteo-geocoding:get:/v1/search", "time zone of a city"], ["stripe:post:/charges", "exchange rate"], ["", ""]]) {
+    const { text } = (await rpc("tools/call", { name: "understudy_for", arguments: { route, job } })).content[0];
+    expect(JSON.parse(text)).toMatchObject({ tested: false, next: expect.stringContaining("audition") });
+  }
 });

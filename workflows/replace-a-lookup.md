@@ -29,7 +29,7 @@ You leave with a working function in the project, tested there, and a backup if 
    *Check:* three pairs of input and answer, with at least two different answers. If the project has none, ask the person for three.
 2. **Audition.** Call Merit's `audition` tool with `want` (what the answer is), `kind` (what the input is) and `known` (the three pairs).
    *Check:* there is a `winner`. If there isn't, say why in the tool's own words and stop. If it says one of your answers looks wrong, ask the person about that row.
-3. **Put it in place.** Save `winner.file` in the project as a module, and call its `lookup(input)` from the old function. It gives the answer, or `null`.
+3. **Put it in place.** Ask again with `code: true`, save `winner.file` in the project as a module, and call its `lookup(input)` from the old function. It gives the answer, or `null`.
    *Check:* the old function's name, arguments and return type are unchanged, and a `null` is handled the way the old code handled "not found".
 4. **Prove it in the project.** Run the project's tests. Add one test with a fourth real input that was not among the three, and one made-up input.
    *Check:* all pass, and the made-up input gives "not found", never a guess.

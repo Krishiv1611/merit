@@ -1,7 +1,12 @@
 /**
- * Services on Produck that can stand in for each other. Each is a function of `ask` (see viaProduck in
- * public/understudy.mjs) that gives a source in one agreed shape. They refer to nothing outside themselves,
- * because an agent gets their text to paste: `understudy_for` sends it.
+ * Services on Produck that can stand in for each other, tested by Merit. No dependencies.
+ *
+ *   import { understudy, viaProduck, inFile } from "./understudy.mjs";
+ *   import { frankfurter, coingecko } from "./pairs.mjs";
+ *   const ask = viaProduck({ key: process.env.PRODUCK_API_KEY });
+ *   const rate = understudy({ main: frankfurter(ask), standIn: coingecko(ask), keep: inFile("replies.json") });
+ *
+ * How often each pair agreed, and every time it didn't: https://merit-theta-six.vercel.app/proof
  */
 
 /** { from, to } → { from, to, rate, observedAt } */

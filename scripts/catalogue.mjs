@@ -1,16 +1,16 @@
-// Writes data/pairs.json, the list agents read, from the code in lib/pairs.mjs and the results in data/pairs-results.json.
+// Writes data/pairs.json, the list agents read, from the results in data/pairs-results.json.
 // Also keeps today's rates for one dollar, so that an upside-down rate can be told from a real one.
 // Usage: node --env-file=.env.local scripts/catalogue.mjs [--rates]
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
-import * as pairs from "../lib/pairs.mjs";
+import * as pairs from "../public/pairs.mjs";
 import { viaProduck } from "../public/understudy.mjs";
 
 const results = JSON.parse(readFileSync("data/pairs-results.json", "utf8"));
-const service = (fn, route, standsIn, trap) => ({ name: pairs[fn](() => {}).name, route, standsIn, trap, code: pairs[fn].toString() });
+const service = (fn, route, standsIn, trap) => ({ name: pairs[fn](() => {}).name, route, standsIn, trap, export: fn });
 const voices = readdirSync("public/voices").length / 2;
 const list = [
   {
-    job: "exchange rate", free: true, asks: '{ from: "USD", to: "INR" }', gives: "{ from, to, rate, observedAt }",
+    job: "exchange rate", call: "rate", valid: "(v, { from, to }) => v.from === from && v.to === to && v.rate > 0", example: "{ from: \"USD\", to: \"INR\" }", free: true, asks: '{ from: "USD", to: "INR" }', gives: "{ from, to, rate, observedAt }",
     limits: "Rates between ordinary currencies, for showing a price. Not for trading, and not the price of a coin.",
     agreed: results.rate.agreed, tried: results.rate.tried, testedAt: results.rate.testedAt, meaning: "within 1% of each other at the same moment",
     services: [
@@ -19,7 +19,7 @@ const list = [
     ],
   },
   {
-    job: "country of a city", free: true, asks: '"Mumbai", or "Valencia, Spain"', gives: "{ city, code, lat, lon }, where code is the country's two letters",
+    job: "country of a city", call: "place", valid: "(v) => /^[A-Z]{2}$/.test(v.code)", example: "\"Mumbai\"", free: true, asks: '"Mumbai", or "Valencia, Spain"', gives: "{ city, code, lat, lon }, where code is the country's two letters",
     limits: "Known cities. When several countries have a city of that name, the country has to be given. Not for companies, addresses or villages.",
     agreed: results.place.agreed, tried: results.place.tried, testedAt: results.place.testedAt, meaning: "the same country and within half a degree, or no answer from both for a city that doesn't exist",
     services: [
@@ -28,7 +28,7 @@ const list = [
     ],
   },
   {
-    job: "web search", free: false, asks: "a question", gives: "[{ title, url, text }]",
+    job: "web search", call: "search", valid: "(v) => v.length > 0", example: "\"your question\"", free: false, asks: "a question", gives: "[{ title, url, text }]",
     limits: "Costs credits. The results differ, so compare whether the answer is there, not the lists. Exa sends no text here, so it can't stand in for an app that reads the text.",
     agreed: results.search.right.Tavily, tried: results.search.tried, testedAt: results.search.testedAt, meaning: "a known answer was in the first five results",
     services: [
@@ -37,7 +37,7 @@ const list = [
     ],
   },
   {
-    job: "say a text aloud", free: false, asks: "a text of up to a few sentences", gives: "the bytes of an MP3",
+    job: "say a text aloud", call: "say", valid: "(v) => v.length > 2000", example: "\"Good evening.\"", free: false, asks: "a text of up to a few sentences", gives: "the bytes of an MP3",
     limits: "Costs credits. The voice changes. English lines tested. We checked that both spoke, not which sounds better.",
     agreed: voices, tried: voices, testedAt: "2026-12-31", meaning: "both sent a playable MP3 of the same short line",
     services: [
@@ -47,7 +47,7 @@ const list = [
   },
 ];
 writeFileSync("data/pairs.json", `${JSON.stringify(list, null, 1)}\n`);
-for (const p of list) console.log(p.job, `${p.agreed}/${p.tried}`, p.services.map((s) => `${s.name} ${s.code.length}`).join(", "));
+for (const p of list) console.log(p.job, `${p.agreed}/${p.tried}`, p.services.map((s) => s.name).join(", "));
 if (process.argv.includes("--rates")) {
   const rows = await viaProduck({ key: process.env.PRODUCK_API_KEY })({ route_id: "frankfurter:get:/rates", query: { base: "USD" } });
   const rates = Object.fromEntries((Array.isArray(rows) ? rows : Object.entries(rows.rates).map(([quote, rate]) => ({ quote, rate }))).map((r) => [r.quote, r.rate]));

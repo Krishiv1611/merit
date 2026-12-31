@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import catalogue from "../data/pairs.json";
 import reference from "../data/reference-rates.json";
 import results from "../data/pairs-results.json";
-import { samePlace, sameRate, validPlace, validRate } from "../lib/pairs.mjs";
+import * as pairs from "../public/pairs.mjs";
+import { samePlace, sameRate, validPlace, validRate } from "../public/pairs.mjs";
 import { readReply } from "../public/understudy.mjs";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -34,12 +34,13 @@ const WORLD: Record<string, (r: any) => unknown> = {
   "deepgram:post:/v1/speak": () => ({ audio: btoa("ID3 sound") }),
 };
 const ask = async (r: any) => { const body = WORLD[r.route_id]!(r); return readReply(body ? { status: 200, body } : { status: 404 }); };
-/** Runs the very text that an agent is given. */
-const service = (name: string) => { const found = catalogue.flatMap((p) => p.services).find((s) => s.name === name)!; return (0, eval)(`(${found.code})`)(ask); };
+const service = (name: string) => (pairs as any)[catalogue.flatMap((p) => p.services).find((s) => s.name === name)!.export](ask);
 
-it("gives agents the same code that we tested", () => {
-  const source = readFileSync("lib/pairs.mjs", "utf8").replace(/\r/g, "");
-  for (const s of catalogue.flatMap((p) => p.services)) expect(source).toContain(s.code);
+it("names a real export for every service, and a contract that works", () => {
+  for (const p of catalogue) {
+    for (const s of p.services) expect((pairs as any)[s.export](ask)).toMatchObject({ name: s.name, get: expect.any(Function) });
+    expect((0, eval)(p.valid)).toEqual(expect.any(Function));
+  }
 });
 it("offers only pairs that were really tried and passed", () => {
   expect(catalogue.map((p) => p.job)).toEqual(["exchange rate", "country of a city", "web search", "say a text aloud"]);

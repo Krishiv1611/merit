@@ -1,5 +1,6 @@
 import { audition } from "@/lib/audition";
 import { fillTable } from "@/lib/fill";
+import { understudyFor } from "@/lib/pairs";
 import { Stopped } from "@/lib/stopped";
 import { checkTable, knownRows, LIMITS } from "@/lib/table";
 import type { Ports } from "@/lib/types";
@@ -15,10 +16,22 @@ export const maxDuration = 60;
 const DEADLINE_MS = 50_000;
 const STATUS = { confirmed: "two sources", single: "one source", doubted: "in doubt", blank: "not found" } as const;
 
-/** Merit for agents: two tools over MCP's plain HTTP transport, with no session to keep. */
+/** Merit for agents: three tools over MCP's plain HTTP transport, with no session to keep. */
+const UNDERSTUDY = {
+  name: "understudy_for",
+  description: "Gives the service on Produck that can stand in for one your app already calls, if Merit has tested that pair for that job: who it is, how often the two agreed, what goes wrong with each, and the few lines to use it. Costs nothing and calls no service. For reading only, never for a call that sends, pays, posts or deletes. If the pair hasn't been tested it says so.",
+  inputSchema: {
+    type: "object",
+    required: ["route", "job"],
+    properties: {
+      route: { type: "string", description: 'The Produck route your app calls today, such as "frankfurter:get:/rate/{base}/{quote}"' },
+      job: { type: "string", description: 'What your app uses it for, such as "convert a price to rupees" or "find a city\'s country"' },
+    },
+  },
+};
 const AUDITION = {
   name: "audition",
-  description: "Finds the service that can be trusted with one kind of question. Give the question and at least 3 answers you already know, with different answers. Services found through Produck are tested on them, free ones only. You get the winner, a backup if one passed, who failed and what it said, and the winner ready to use: `call` is an async (input) => value function for Produck's execute tool, `file` is a JavaScript module for any project. Never pass an answer you made up. Use it before you rely on a service, and when one stops working or starts to cost money.",
+  description: "Finds the service that can be trusted with one kind of question. Give the question and at least 3 answers you already know, with different answers. Services found through Produck are tested on them, free ones only. You get the winner, a backup if one passed, who failed and what it said, and where the winner keeps its answer; with `code: true`, also as `call`, an async (input) => value function for Produck's execute tool, and as `file`, a JavaScript module for any project. Never pass an answer you made up. Use it before you rely on a service, and when one stops working or starts to cost money.",
   inputSchema: {
     type: "object",
     required: ["want", "kind", "known"],
@@ -26,6 +39,7 @@ const AUDITION = {
       want: { type: "string", description: 'What you want to know, such as "Headquarters city" or "Time zone"' },
       kind: { type: "string", description: 'What you have, such as "Company", "City" or "Currency code"' },
       known: { type: "array", minItems: 3, maxItems: 5, description: 'Pairs you know to be right, such as [["Shopify", "Ottawa"], ["Spotify", "Stockholm"], ["Canva", "Sydney"]]', items: { type: "array", minItems: 2, maxItems: 2, items: { type: "string" } } },
+      code: { type: "boolean", description: "Send the winner as code too, about 5 KB. Off unless you ask." },
     },
   },
 };
@@ -65,15 +79,17 @@ function portsFor(request: Request, key: string | undefined): Ports {
   };
 }
 
-async function hold(args: { want?: unknown; kind?: unknown; known?: unknown }, request: Request): Promise<{ text: string; isError?: boolean }> {
+async function hold(args: { want?: unknown; kind?: unknown; known?: unknown; code?: unknown }, request: Request): Promise<{ text: string; isError?: boolean }> {
   const known = Array.isArray(args.known) ? args.known.filter((p): p is unknown[] => Array.isArray(p)).map((p) => [text(p[0], LIMITS.cell), text(p[1], LIMITS.cell)] as [string, string]).filter(([a, b]) => a && b) : [];
   const [want, kind] = [text(args.want, LIMITS.name), text(args.kind, LIMITS.name)];
   if (!want || !kind || !known.length) return { text: 'Give `want`, `kind` and `known`: pairs you know, such as {"want": "Headquarters city", "kind": "Company", "known": [["Shopify", "Ottawa"], ["Spotify", "Stockholm"], ["Canva", "Sydney"]]}.', isError: true };
   const key = ownKey(request);
-  const { backup, ...rest } = await audition({ want, kind, known: known.slice(0, 5) }, portsFor(request, key), { freeOnly: !key });
+  const { backup, winner, ...rest } = await audition({ want, kind, known: known.slice(0, 5) }, portsFor(request, key), { freeOnly: !key });
   // Two copies of the code would fill an agent's memory. The backup's can be had by asking for it.
   const second = backup && { name: backup.name, route: backup.route, reads: backup.reads, checks: backup.checks };
-  return { text: JSON.stringify({ ...rest, backup: second }) };
+  if (!winner || args.code === true) return { text: JSON.stringify({ ...rest, winner, backup: second }) };
+  const { call: _call, file: _file, ...first } = winner;
+  return { text: JSON.stringify({ ...rest, winner: first, backup: second, code: "Ask again with code: true to get the winner as code." }) };
 }
 
 async function fillList(args: Args, request: Request): Promise<{ text: string; isError?: boolean }> {
@@ -104,14 +120,14 @@ export async function POST(request: Request) {
   if (message.id === undefined) return new Response(null, { status: 202 });
   switch (message.method) {
     case "initialize":
-      return reply({ protocolVersion: message.params?.protocolVersion ?? "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "merit", version: "2.0.0" }, instructions: "Use audition before you rely on a service, or when one stops working: give a question and three answers you already know. Use fill_list when a list has blanks." });
+      return reply({ protocolVersion: message.params?.protocolVersion ?? "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "merit", version: "3.0.0" }, instructions: "Use understudy_for when an app needs a backup for a service it calls. Use audition before you rely on a service, or when one stops working: give a question and three answers you already know. Use fill_list when a list has blanks." });
     case "ping":
       return reply({});
     case "tools/list":
-      return reply({ tools: [AUDITION, TOOL] });
+      return reply({ tools: [UNDERSTUDY, AUDITION, TOOL] });
     case "tools/call": {
-      const run = { [AUDITION.name]: hold, [TOOL.name]: fillList }[String(message.params?.name)];
-      if (!run) return Response.json({ jsonrpc: "2.0", id: message.id, error: { code: -32602, message: "Merit has two tools: audition and fill_list." } });
+      const run = { [UNDERSTUDY.name]: async (args: { route?: unknown; job?: unknown }): Promise<{ text: string; isError?: boolean }> => ({ text: JSON.stringify(understudyFor(text(args.route, 200), text(args.job, 200))) }), [AUDITION.name]: hold, [TOOL.name]: fillList }[String(message.params?.name)];
+      if (!run) return Response.json({ jsonrpc: "2.0", id: message.id, error: { code: -32602, message: "Merit has three tools: understudy_for, audition and fill_list." } });
       try {
         const answer = await run(message.params.arguments ?? {}, request);
         const { isError } = answer;

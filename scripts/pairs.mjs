@@ -6,7 +6,7 @@
 // After the fixes, a new round of cities was written down and run once. Shared names now need the country.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { Failed, viaProduck } from "../public/understudy.mjs";
-import { coingecko, exa, frankfurter, geocoding, samePlace, sameRate, tavily, validResults, wikipedia } from "../lib/pairs.mjs";
+import { coingecko, exa, frankfurter, geocoding, samePlace, sameRate, tavily, validResults, wikipedia } from "../public/pairs.mjs";
 
 const ROUNDS = {
   rate: { job: "exchange rate", sides: [frankfurter, coingecko], same: sameRate, inputs: ["USD INR", "EUR INR", "GBP JPY", "USD BRL", "EUR GBP", "CHF SEK", "AUD NZD", "USD ZAR", "EUR PLN", "USD KRW", "SGD MYR", "USD EGP"].map((p) => ({ from: p.slice(0, 3), to: p.slice(4) })) },
