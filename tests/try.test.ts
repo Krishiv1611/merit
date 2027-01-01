@@ -83,6 +83,13 @@ it("replaces the search or the reader inside one run of a real app", async () =>
   expect(await go(app, { paid: true, expect: "danube" })).toBe(0);
   expect(said).toMatch(/Exa is down[\s\S]*Tavily stood in[\s\S]*Firecrawl is down[\s\S]*Tavily stood in[\s\S]*2 of 2 went on\. As it is, 0 of 2/);
 }, 30_000);
+it("doesn't take the page's own question for an answer", async () => {
+  // Seen live on 1 January: a page with exam questions stood in, and the app answered with the question.
+  const { readFileSync } = await import("node:fs");
+  router.change.reply = (r) => (r.route_id === "firecrawl:post:/scrape" ? { status: 200, headers: {}, body: { success: true, data: { markdown: "# Which river flows through Budapest?\n\nThe river that flows through the city is the Danube.", metadata: {} } } } : undefined);
+  await go(readFileSync("public/kit/ask.mjs", "utf8"), { paid: true, expect: "danube" });
+  expect(said).toMatch(/All is well\n {2}“The river that flows through the city is the Danube/);
+}, 30_000);
 it("tries a web app that keeps running, through a page", async () => {
   const port = await new Promise<number>((done) => { const s = createServer().listen(0, () => { const p = (s.address() as any).port; s.close(() => done(p)); }); });
   const web = `import { createServer } from "node:http";\nconst rate = async () => { ${RATE} return reply.body.rate; };\ncreateServer(async (q, a) => { try { const r = await rate(); if (!r) throw 0; a.end("<h1>" + r + " rupees</h1>"); } catch { a.writeHead(500); a.end("oops"); } }).listen(${port});`;
