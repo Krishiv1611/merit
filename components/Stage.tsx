@@ -162,7 +162,7 @@ export function Stage({ first }: { first: Show }) {
           <Evidence show={show} />
         </details>
         <Audition />
-        <footer className="foot"><p className="hint">Built for the Produck Quackathon. <a href="https://agentic.tryproduck.com">Produck</a> reaches every service here.</p></footer>
+        <footer className="foot"><p className="hint"><a href="https://agentic.tryproduck.com">Produck</a> reaches every service here.</p></footer>
       </main>
     </div>
   );

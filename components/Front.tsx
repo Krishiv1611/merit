@@ -105,7 +105,7 @@ export function Front({ known, children }: { known: Rate; children: ReactNode })
         <Opening known={known} />
         {children}
         <AskFirst />
-        <footer className="foot"><p className="hint">Built for the Produck Quackathon, on <a href="https://agentic.tryproduck.com">Produck</a>&rsquo;s <code>search</code> and <code>execute</code>.</p></footer>
+        <footer className="foot"><p className="hint">Built on <a href="https://agentic.tryproduck.com">Produck</a>&rsquo;s <code>search</code> and <code>execute</code>.</p></footer>
       </main>
     </div>
   );

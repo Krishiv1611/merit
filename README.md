@@ -2,7 +2,7 @@
 
 **Your agent looks up a price and emails it, in one tool call. Merit stops just the email, and asks you first.**
 
-[Try it](https://merit-theta-six.vercel.app), free and without an account. Built for the Produck Quackathon, 30 December 2026 to 1 January 2027. Theme: give your agents the best services for any task.
+[Try it](https://merit-theta-six.vercel.app), free and without an account.
 
 ![A duck on a small stage holds an email from an agent. The price, ₹45.84, gets pressed: Not 49 × 93.56. That is ₹4,584.44. The decimal point moved. Then: Don't send](docs/email.gif)
 
@@ -150,4 +150,4 @@ pnpm test                    # 511 tests, no key needed
 
 ## Thanks
 
-Ideas we learned from others in this hackathon: [Thousand Bad Days](https://github.com/sidlikesgrapess/thousand-bad-days) replays workflows on bad replies, [Still Stands](https://github.com/vignesh69420/still-stands) lets you knock a source out, [CrashTest](https://crashtest.fly.dev) gives a receipt for what it ran, and [PackTriage](https://github.com/Inward17/packtriage) does its whole job in one command. Outside it, ActionProxy, Cordon, mcp-gatekeeper and PrivacyFence hold back an agent's tool calls; they judge a whole call, and Merit looks inside one. No code of theirs is in here.
+Ideas we learned from other projects: [Thousand Bad Days](https://github.com/sidlikesgrapess/thousand-bad-days) replays workflows on bad replies, [Still Stands](https://github.com/vignesh69420/still-stands) lets you knock a source out, [CrashTest](https://crashtest.fly.dev) gives a receipt for what it ran, and [PackTriage](https://github.com/Inward17/packtriage) does its whole job in one command. ActionProxy, Cordon, mcp-gatekeeper and PrivacyFence hold back an agent's tool calls; they judge a whole call, and Merit looks inside one. No code of theirs is in here.
