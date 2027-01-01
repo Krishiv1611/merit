@@ -6,7 +6,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--inter" });
 
 export const metadata: Metadata = {
   title: "Merit: would you send this email?",
-  description: "Your agent can look things up, and can’t send through Produck without you. You read the real message, and see where each number comes from. One file, your key stays with you.",
+  description: "Your agent can look things up, and can’t send through Produck without you. You read the real message, see where each number comes from, and what OSV and GitHub know about the packages in it. One file, your key stays with you.",
 };
 export const viewport: Viewport = {
   width: "device-width",

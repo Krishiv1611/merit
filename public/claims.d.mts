@@ -4,6 +4,7 @@ export type Receipt = { text: string; level: "bad" | "note" | "unknown" };
 export function claims(message: string): { packages: Package[]; projects: Project[] };
 export function blanks(message: string): { text: string; at: [number, number] }[];
 export function holes(records: any[]): { count: number; worst: "CRITICAL" | "HIGH" | "MODERATE" | "LOW" | null };
+export function namesOf(p: Package, ecosystem: string): string[];
 export function osvRecords(reply: { status: number; body: any } | null): { records: any[]; more: boolean } | null;
 export function fixFor(version: string, records: any[], own?: { name: string; ecosystem: string }): string | null;
 export function aboutPackage(p: Package, found: { ecosystem: string; records: any[]; more?: boolean; fix?: { version: string; count: number } }[] | null): Receipt;

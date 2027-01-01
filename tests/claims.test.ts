@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { aboutPackage, aboutProject, blanks, claims, fixFor, holes, osvRecords } from "../public/claims.mjs";
+import { aboutPackage, aboutProject, blanks, claims, fixFor, holes, namesOf, osvRecords } from "../public/claims.mjs";
 
 const range = (...pairs: [string, string?][]) => pairs.map(([introduced, fixed]) => ({ package: { name: "django", ecosystem: "PyPI" }, ranges: [{ type: "ECOSYSTEM", events: [{ introduced }, ...(fixed ? [{ fixed }] : [])] }] }));
 const DJANGO = [
@@ -19,6 +19,7 @@ it.each([
   ['{ "version": "1.2.3", "dependencies": { "lodash": "4.17.20" } } in package.json', [["lodash", "4.17.20", "npm"]]],
   ["npm install redis@4.6.0. Deadline 01.01.2027. Then docker 24.1.0", [["redis", "4.6.0", "npm"]]],
   ["npm install bar@1.2.3\nrequirements.txt: bar==1.2.3", [["bar", "1.2.3", "npm"], ["bar", "1.2.3", "PyPI"]]],
+  ["Bump axios from 1.15.0 to 1.23.0 in package.json, and ws from v8.18.3 to v8.23.4.", [["axios", "1.23.0", "npm"], ["ws", "8.23.4", "npm"]]],
   ["ssh root@10.0.0.1, mail asha@example.com, needs Node 24.13.0 and Python 3.12.1", []],
   ["upgrade to 5.2.8, version 1.2.3, lodash@^4.17.20, @types/node, it costs 4,584.44", []],
 ])("finds the packages in %j", (message, want) => {
@@ -86,4 +87,11 @@ it("puts the worst first, not the most, and says when the list goes on", () => {
   const q = { ...p, ecosystem: null }, low = { id: "L1", database_specific: { severity: "LOW" } };
   expect(aboutPackage(q, [{ ecosystem: "npm", records: [low, { ...low, id: "L2" }] }, { ecosystem: "PyPI", records: DJANGO.slice(0, 1) }])).toEqual({ text: "OSV lists 1 known hole in Django 5.2.8 on PyPI, rated critical. It also lists 2 on npm.", level: "bad" });
   expect(aboutPackage(p, [{ ecosystem: "PyPI", records: [low], more: true }])).toEqual({ text: "OSV lists at least 1 known hole in Django 5.2.8. The list goes on, and we read only its first page.", level: "unknown" });
+});
+it("knows that people write names that aren't the package's", () => {
+  expect(namesOf({ ...p, name: "Next.js", loose: true }, "npm")).toEqual(["next.js", "next"]);
+  expect(namesOf({ ...p, name: "React", loose: true }, "npm")).toEqual(["react"]);
+  expect(namesOf({ ...p, name: "JSONStream" }, "npm")).toEqual(["JSONStream"]);
+  expect(namesOf({ ...p, name: "Django", loose: true }, "PyPI")).toEqual(["Django"]);
+  expect(aboutPackage({ ...p, name: "Next.js", ecosystem: "npm" }, [{ ecosystem: "npm", records: [] }, { ecosystem: "npm", records: [] }]).text).toBe("OSV lists no hole in Next.js 5.2.8 on npm. A wrong name looks the same.");
 });
