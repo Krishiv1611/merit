@@ -11,8 +11,16 @@ Written and committed on 1 January 2027, before the first run.
 5. No session is repeated, except one that the service refused to answer at all.
 6. **We say that it helps only if** it finds at least as many mistakes with no more false alarms, and needs both fewer calls and less time (the middle of ten). Otherwise we publish that it doesn't.
 
+## Round 1, and why there is a round 2
+
+With the workflow: 6 of 6 mistakes. Cold: 3 of 6. No false alarms. Fewer calls (4 against 5), but not less time (44.5 seconds against 36). By rule 6 that isn't enough, so we don't say that round 1 shows a lift. Cold, the agent read an OSV advisory about the very version in the draft, and reported no error.
+
+The workflow was slower because the agent writes out its script each time, and the script had 3,500 characters. We made it half as long and wrote down that its four services are public, so that nobody has to look that up.
+
+**Round 2, written before its first run:** ten new drafts ([drafts-2.json](drafts-2.json)) with other packages, projects and amounts, looked up beforehand in the same way. The same model, request and grader, and all six rules. Both rounds are published, whatever comes out.
+
 ## What it doesn't show
 
 One model, ten small drafts that we wrote ourselves, one run each. The mistakes are of the kind that the workflow was written for. And this is "with the workflow's text", not a replay of a workflow saved in Produck.
 
-`node --env-file=.env.local workflows/check/run.mjs`
+`node --env-file=.env.local workflows/check/run.mjs`, and with a 2 at the end for round 2.

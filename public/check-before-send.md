@@ -21,34 +21,24 @@ description: Check the facts in a draft before it goes out. Takes an email, a pu
 
 1. **List what can be looked up,** with its exact words from the draft: package versions (`name@1.2.3`, `name==1.2.3`), GitHub projects (`owner/repo`), money converted into another currency, prices that the draft takes from a web page. Also blanks that nobody filled in, such as `[Your Name]`: those need no service.
    *Check:* each has its words from the draft. Nothing in the list? Then say that there is nothing to look up, and stop.
-2. **Ask all at once.** Put your list into the first three lines of this script and run it with `execute`. Leave a list empty if you have nothing for it. Ecosystems are written `npm`, `PyPI`, `crates.io`, `Go`, `RubyGems`, `Maven`. If the draft doesn't say which, ask for each that is possible.
+2. **Ask all at once,** with one `execute`. Put your list into the first line and leave the rest as it is. A list may be empty. Ecosystems are `npm`, `PyPI`, `crates.io`, `Go`, `RubyGems`, `Maven`; if the draft doesn't say which, ask for each that is possible. These four services are public and free, so there is no need to `search` for them first.
 
    ```js
-   async () => {
-     const versions = [["npm", "next", "16.2.6"]];
-     const projects = [["vercel", "next.js"]];
-     const money = [[240, "USD", "INR"]];
-     const ask = async (r) => { try { const a = await produck.call(r); return a.status === 200 && !a.body_truncated ? a.body : { failed: a.status }; } catch (e) { return { failed: String(e.message ?? e) }; } };
-     // One hole has several records, one per database. Records that share a name are one hole.
-     const count = (vulns) => { const groups = []; for (const v of vulns.filter((x) => !x.withdrawn)) { const names = new Set([v.id, ...(v.aliases ?? [])]), same = groups.filter((g) => [...names].some((n) => g.names.has(n))), g = { names, rank: ["LOW", "MODERATE", "HIGH", "CRITICAL"].indexOf(v.database_specific?.severity) }; for (const s of same) { s.names.forEach((n) => names.add(n)); g.rank = Math.max(g.rank, s.rank); groups.splice(groups.indexOf(s), 1); } groups.push(g); } return { holes: groups.length, worst: ["LOW", "MODERATE", "HIGH", "CRITICAL"][Math.max(-1, ...groups.map((g) => g.rank))] ?? null }; };
-     const osv = async (ecosystem, name, version) => { const b = await ask({ route_id: "osv:post:/v1/query", body: { version, package: { name, ecosystem } } }); return b.failed ? b : { vulns: b.vulns ?? [] }; };
-     const num = (v) => v.split(/[-+]/)[0].split(".").map(Number), less = (a, b) => { const [x, y] = [num(a), num(b)]; for (let i = 0; i < 4; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) < (y[i] ?? 0); return false; };
-     const coins = [...new Set(money.flatMap(([, a, b]) => [a, b]))].join(",").toLowerCase();
-     const [coin, v, p, m] = await Promise.all([
-       money.length ? ask({ route_id: "coingecko:get:/simple/price", query: { ids: "bitcoin", vs_currencies: coins, precision: "full" } }) : {},
-       Promise.all(versions.map(async ([e, n, ver]) => { const a = await osv(e, n, ver); if (a.failed) return { asked: `${n} ${ver} on ${e}`, failed: a.failed }; const fixes = a.vulns.flatMap((x) => (x.affected ?? []).flatMap((f) => (f.ranges ?? []).flatMap((r) => (r.events ?? []).map((ev) => ev.fixed)))).filter((f) => /^\d+\.\d/.test(f ?? "") && num(f)[0] === num(ver)[0] && less(ver, f)), best = fixes.reduce((x, y) => (x && !less(x, y) ? x : y), null), again = best && (await osv(e, n, best)); return { asked: `${n} ${ver} on ${e}`, ...count(a.vulns), better: again?.vulns && !count(again.vulns).holes ? best : null }; })),
-       Promise.all(projects.map(async ([owner, repo]) => { const a = await ask({ route_id: "github:get:/repos/{owner}/{repo}", path_params: { owner, repo } }); return { asked: `${owner}/${repo}`, ...(a.failed ? { failed: a.failed === 404 ? "not there, renamed or private" : a.failed } : { archived: a.archived, last_change: a.pushed_at }) }; })),
-       Promise.all(money.map(async ([amount, base, quote]) => { const a = await ask({ route_id: "frankfurter:get:/rate/{base}/{quote}", path_params: { base, quote } }); return { asked: `${amount} ${base} in ${quote}`, amount, base, quote, frankfurter: a.rate ? amount * a.rate : null, rate: a.rate ?? null, failed: a.failed }; })),
-     ]);
-     return { versions: v, projects: p, money: m.map((x) => { const c = coin.bitcoin?.[x.quote.toLowerCase()] / coin.bitcoin?.[x.base.toLowerCase()]; return { ...x, coingecko: c ? x.amount * c : null, agree: c && x.rate ? Math.abs(x.rate / c - 1) < 0.03 : null }; }) };
-   }
+   async () => { const V = [["npm", "next", "16.2.6"]], P = ["vercel/next.js"], M = [[240, "USD", "INR"]];
+   const get = (r) => produck.call(r).then((a) => (a.status === 200 && !a.body_truncated ? a.body : { failed: a.status }), (e) => ({ failed: e.message }));
+   const osv = (ecosystem, name, version) => get({ route_id: "osv:post:/v1/query", body: { version, package: { name, ecosystem } } });
+   const holes = (b) => new Set((b.vulns ?? []).filter((v) => !v.withdrawn).map((v) => [...(v.aliases ?? []), v.id].sort().find((n) => /^CVE/.test(n)) ?? v.id)).size;
+   return { versions: await Promise.all(V.map(async (v) => { const b = await osv(...v), major = v[2].split(".")[0] + ".", fixed = (b.vulns ?? []).flatMap((x) => (x.affected ?? []).flatMap((a) => (a.ranges ?? []).flatMap((r) => r.events.map((e) => e.fixed ?? "")))).filter((f) => f.startsWith(major)).sort((x, y) => x.localeCompare(y, "en", { numeric: true })).pop();
+     return { asked: v, failed: b.failed, holes: holes(b), worst: ["CRITICAL", "HIGH", "MODERATE", "LOW"].find((w) => b.vulns?.some((x) => x.database_specific?.severity === w)), last_fix: fixed, holes_in_last_fix: fixed && holes(await osv(v[0], v[1], fixed)) }; })),
+   projects: await Promise.all(P.map(async (p) => { const [owner, repo] = p.split("/"), b = await get({ route_id: "github:get:/repos/{owner}/{repo}", path_params: { owner, repo } }); return { asked: p, failed: b.failed, archived: b.archived }; })),
+   money: await Promise.all(M.map(async ([n, base, quote]) => { const [a, b] = await Promise.all([get({ route_id: "frankfurter:get:/rate/{base}/{quote}", path_params: { base, quote } }), get({ route_id: "coingecko:get:/simple/price", query: { ids: "bitcoin", vs_currencies: `${base},${quote}`.toLowerCase() } })]), c = b.bitcoin; return { asked: [n, base, quote], frankfurter: n * a.rate, coingecko: c && (n * c[quote.toLowerCase()]) / c[base.toLowerCase()] }; })) }; }
    ```
 
    *Check:* every item of your list has an answer, or a `failed`. Ask a failed one once more, on its own. If it fails again, it goes under "couldn't be checked".
 3. **Compare with the draft.**
-   - A version is wrong when OSV lists a HIGH or CRITICAL hole. Name the number of holes, the worst, and `better` if there is one. Lower ones are worth a mention, not an alarm. No hole: "OSV lists none".
-   - A project is wrong when it is archived or not there.
-   - Money is wrong when it is more than 2% away from `frankfurter`, and the two services agree. If they don't agree, nobody knows: say that.
+   - A version is wrong when OSV lists a HIGH or CRITICAL hole. Name the number of holes and the worst, and `last_fix` if `holes_in_last_fix` is 0. Lower ones are worth a mention, not an alarm. No hole: "OSV lists none".
+   - A project is wrong when it is archived, or `failed` is 404: not there, renamed or private.
+   - Money is wrong when it is more than 2% away from `frankfurter`, and the two services are within 3% of each other. If they aren't, nobody knows: say that.
    *Check:* each "wrong" has the words from the draft and the name of the service.
 4. **Only if the draft quotes a price from a web page,** and only after a yes, because it costs about half a credit: `firecrawl:post:/scrape` with `{ url, formats: ["markdown"] }`, or `tavily:post:/extract` with `{ urls: [url] }` if that fails. Quote the passage with the price, with "a month" or "a year" and everything else around it. Don't decide whether it is the same plan.
    *Check:* the passage is quoted, or "the price isn't on this page".

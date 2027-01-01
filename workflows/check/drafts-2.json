@@ -1,0 +1,12 @@
+[
+ {"id": 11, "draft": "Hi team,\n\nplease pin these versions (PyPI) before Friday: PyJWT==2.10.1 and cryptography==51.0.1.\n\nThanks,\nLea", "wrong": [["2.10.1"]]},
+ {"id": 12, "draft": "Hi Mia,\n\nthe course is £50 per person. At today's rate that is €599.90. Please transfer it by the end of the month.\n\nBest,\nLea", "wrong": [["599.90"]]},
+ {"id": 13, "draft": "## A better comment box\n\nThis builds the comment box on https://github.com/facebookarchive/draft-js. The API stays on fastapi==0.128.0.\n\nReady for review.", "wrong": [["draft-js"]]},
+ {"id": 14, "draft": "Release notes 3.1\n\nThe client now uses axios@1.23.0. The example server is at https://github.com/tiangolo/fastapi-pro, have a look.", "wrong": [["fastapi-pro"]]},
+ {"id": 15, "draft": "Hi Omar,\n\nfor the photo page please pin Pillow==12.0.0. The licence is $90, which is ₹841.95 today.\n\nBest,\nLea", "wrong": [["12.0.0"], ["841.95"]]},
+ {"id": 16, "draft": "Hi team,\n\nplease pin these versions (PyPI) before Friday: PyJWT==2.15.1 and cryptography==51.0.1.\n\nThanks,\nLea", "wrong": []},
+ {"id": 17, "draft": "Hi Mia,\n\nthe ticket is £75. At today's rate that is €89.99. Please pay by the end of the month.\n\nBest,\nLea", "wrong": []},
+ {"id": 18, "draft": "## Move the API to FastAPI\n\nThis moves the API to fastapi==0.128.0, from https://github.com/fastapi/fastapi.\n\nReady for review.", "wrong": []},
+ {"id": 19, "draft": "Release notes 3.2\n\nForms are checked with https://github.com/colinhacks/zod now. The yearly plan is €60, about £50.01 today.", "wrong": []},
+ {"id": 20, "draft": "Hi Omar,\n\nthanks for the photos. We meet again on Thursday at 11:00 at the back door. Please bring the two keys.\n\nBest,\nLea", "wrong": []}
+]
