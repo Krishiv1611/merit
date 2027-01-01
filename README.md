@@ -138,3 +138,7 @@ node scripts/evidence.mjs    # every number above, from the raw runs
 cp .env.example .env.local   # add your Produck key, for live lookups
 pnpm dev
 ```
+
+## Licence
+
+[MIT](LICENSE).
