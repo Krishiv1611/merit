@@ -364,7 +364,10 @@ const { claims, blanks, holes, namesOf, osvRecords, fixFor, aboutPackage, aboutP
       const owner = m[1], repo = m[2].replace(/\.+$/, "").replace(/\.git$/, "");
       if (repo && !["about", "apps", "collections", "enterprise", "features", "login", "marketplace", "orgs", "search", "settings", "sponsors", "topics", "users"].includes(owner.toLowerCase()) && !projects.some((p) => `${p.owner}/${p.repo}`.toLowerCase() === `${owner}/${repo}`.toLowerCase())) projects.push({ owner, repo, at: [m.index, m.index + m[0].length] });
     }
-    return { packages: packages.sort((a, b) => a.at[0] - b.at[0]), projects };
+    // The same version written in two ways, such as django@5.2.8 and django==5.2.8: one of them says where it is from.
+    packages.sort((a, b) => a.at[0] - b.at[0]);
+    for (const p of packages.filter((p) => !p.ecosystem)) { const same = packages.filter((q) => q.ecosystem && q.version === p.version && q.name.toLowerCase() === p.name.toLowerCase()); if (same.length === 1) { p.ecosystem = same[0].ecosystem; packages.splice(packages.indexOf(same[0].at[0] > p.at[0] ? same[0] : p), 1); } }
+    return { packages, projects };
   };
 
   /** Places that a template or an agent left open. */

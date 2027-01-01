@@ -141,3 +141,11 @@ it("doesn't take a word about a version for a package", () => {
   for (const word of ["the unreleased", "the latest", "our current", "the stable", "below", "at least", "the newest", "the patched", "the vulnerable"]) expect(claims(`It is fixed in ${word} 13.1.0.`).packages, word).toEqual([]);
   expect(claims("lodash 4.17.20 and the unreleased 4.18.1").packages.map((x) => x.name)).toEqual(["lodash"]);
 });
+
+// Claude Code wrote the pins in both ways on 1 January, and the card said everything twice.
+it("takes a version that is written in two ways for one", () => {
+  const text = "- Django@6.1.4\n- Pillow@13.0.0\n\nIn requirements.txt:\n\nDjango==6.1.4\nPillow==13.0.0";
+  expect(claims(text).packages.map((x) => [text.slice(...x.at), x.ecosystem])).toEqual([["Django@6.1.4", "PyPI"], ["Pillow@13.0.0", "PyPI"]]);
+  // Two different ecosystems stay two.
+  expect(claims('pip install marked==5.2.1, and "marked": "5.2.1" in package.json').packages).toHaveLength(2);
+});
