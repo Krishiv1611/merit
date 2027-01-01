@@ -15,7 +15,7 @@ import again from "@/workflows/scripts/results-again.json";
 import rehearsal from "@/data/rehearsal.json";
 import all from "@/data/try-all.json";
 
-export const metadata: Metadata = { title: "Merit: does it hold?", description: "Twenty-four scripts with and without Merit, what two real agents did, and everything that went wrong." };
+export const metadata: Metadata = { title: "Merit: does it hold?", description: "Twenty-four scripts with and without Merit, what three real agents did, and everything that went wrong." };
 
 type Miss = { row: string; column: string; value: string; want: string; said: string; why: string };
 type List = { title: string; blind: boolean; file: string; right: number; twoSources: number; wrongShown: number; wrongDoubted: number; wrongConfirmed: number; blank: number; rightlyBlank: number; misses: Miss[] };
