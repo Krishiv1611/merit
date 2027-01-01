@@ -460,3 +460,70 @@ it("passes a rate of tomorrow on as it is when nobody else can be asked, and say
   await execute(priced());
   expect(await says()).toBe(`49 × 93.56. Frankfurter said 93.56, just now. Frankfurter dated its rate ${here(1)}, which isn't today. No second service answered.`);
 });
+
+// Receipts: what OSV and GitHub say about a held message.
+const OSV: Record<string, any[]> = {
+  "Django 5.2.8 PyPI": [{ id: "GHSA-1", aliases: ["CVE-1"], database_specific: { severity: "CRITICAL" }, details: "long", affected: [{ package: { name: "django", ecosystem: "PyPI" }, ranges: [{ type: "ECOSYSTEM", events: [{ introduced: "5.2" }, { fixed: "5.2.17" }] }] }] }, { id: "PYSEC-1", aliases: ["CVE-1"] }],
+  "left-pad 1.0.0 npm": [],
+};
+const known = (more: (r: any) => any = () => null) => (r: any) => more(r) ?? (r.route_id === "osv:post:/v1/query" ? { status: 200, headers: {}, body: { vulns: OSV[`${r.body.package.name} ${r.body.version} ${r.body.package.ecosystem}`] } } : r.route_id === "github:get:/repos/{owner}/{repo}" ? { status: r.path_params.repo === "gone" ? 404 : 200, headers: {}, body: { archived: r.path_params.repo === "old" } } : r.route_id.endsWith("/releases/latest") ? { status: 200, headers: {}, body: { tag_name: "v2", published_at: "2026-12-17T14:03:24Z" } } : null);
+const checked = async () => { for (let i = 0; i < 60; i++) { const [c] = await cards(); if (!c.checking) return c; await new Promise((r) => setTimeout(r, 20)); } throw new Error("still checking"); };
+const note = (text: string) => `async () => ${email({ subject: "Please update", text })}`;
+it("says on the card what OSV and GitHub know, without keeping the agent waiting", async () => {
+  let open = () => {};
+  const gate = new Promise<void>((r) => { open = r; });
+  router.change.reply = known((r) => (/osv/.test(r.route_id) ? gate.then(() => null) : null) as any);
+  const slow = known(); router.change.reply = (async (r: any) => { if (/osv/.test(r.route_id)) await gate; return slow(r); }) as any;
+  const result = await execute(note("Pin Django==5.2.8 and see github.com/a/old, github.com/a/new and github.com/a/gone."));
+  expect(result.structuredContent.result.held).toHaveLength(1);
+  expect((await cards())[0]).toMatchObject({ checking: true, receipts: [] });
+  open();
+  expect((await checked()).receipts.map((x: any) => x.text)).toEqual(["OSV lists 1 known hole in Django 5.2.8, rated critical. It lists none in 5.2.17.", "GitHub: a/old is archived. Nobody looks after it any more.", "GitHub doesn't show a/gone: it is private, renamed or not there.", "GitHub: a/new is there. Its newest release is v2, of 17 Dec 2026."]);
+  expect(writes().filter((c) => !/osv/.test(c.route_id))).toEqual([]);
+  expect(await decision()).toContain("OSV lists 1 known hole in Django 5.2.8");
+});
+it("says when a service can't be asked, and lets the person send anyway", async () => {
+  router.change.reply = known((r) => (/osv|github/.test(r.route_id) ? { status: 503, body: {} } : null));
+  await execute(note("Pin Django==5.2.8, github.com/a/new"));
+  const card = await checked();
+  expect(card.receipts.map((x: any) => x.text)).toEqual(["OSV couldn't be asked about Django 5.2.8.", "GitHub couldn't be asked about a/new."]);
+  await decide(card.id, true);
+  expect((await cards())[0].status).toBe("sent");
+});
+it("sends once when the yes comes before the answers", async () => {
+  let open = () => {};
+  const gate = new Promise<void>((r) => { open = r; }), slow = known();
+  router.change.reply = (async (r: any) => { if (/osv/.test(r.route_id)) await gate; return slow(r); }) as any;
+  await execute(note("Pin Django==5.2.8"));
+  await decide((await cards())[0].id, true);
+  open();
+  expect((await checked()).status).toBe("sent");
+  expect(writes().filter((c) => /resend/.test(c.route_id))).toHaveLength(1);
+});
+it("checks six things at most, and names the rest", async () => {
+  router.change.reply = known();
+  await execute(note(`npm: ${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `pack${n}@1.0.0`).join(", ")}`));
+  const { receipts } = await checked();
+  expect(receipts).toHaveLength(7);
+  expect(receipts.at(-1)).toEqual({ text: "Not checked, because six at a time is the limit: pack7 1.0.0, pack8 1.0.0.", level: "unknown" });
+});
+it("asks both when no ecosystem is named, and keeps quiet about a number that is hardly a package", async () => {
+  router.change.reply = known();
+  await execute(note("Use Django 5.2.8. Your Booking 7.3.1 is fine."));
+  expect((await checked()).receipts.map((x: any) => x.text)).toEqual(["OSV lists 1 known hole in Django 5.2.8 on PyPI, rated critical. It lists none in 5.2.17."]);
+});
+it("asks nobody when the person doesn't want it", async () => {
+  await start({ check: false });
+  router.change.reply = known();
+  await execute(note("Pin Django==5.2.8"));
+  expect((await cards())[0]).toMatchObject({ checking: false, receipts: [] });
+  expect(router.seen.calls).toEqual([]);
+});
+it("marks a version as one thing, and a blank that nobody filled in", async () => {
+  router.change.reply = known();
+  await execute(note("Pin Django==5.2.8, left-pad==1.0.0.\nIt costs ₹45.84.\n[Your Name]"));
+  const card = await checked();
+  expect(card.named.map((n: any) => [card.text.slice(...n.at), n.bad])).toEqual([["Django==5.2.8", true], ["left-pad==1.0.0", false], ["[Your Name]", true]]);
+  expect(card.numbers.map((n: any) => n.text)).toEqual(["45.84"]);
+  expect(card.receipts[0]).toEqual({ text: "“[Your Name]” looks like a blank that nobody filled in.", level: "bad" });
+});

@@ -21,6 +21,9 @@ const all = /*claims*/(() => {
     return { packages: packages.sort((a, b) => a.at[0] - b.at[0]), projects };
   };
 
+  /** Places that a template or an agent left open. */
+  const blanks = (message) => [...message.matchAll(/\[(?:your|my|insert|add|enter|recipient|customer|client|company|sender|name|date|link|phone|title)\b[^\]\n]{0,40}\](?!\()|\{\{[^{}\n]{1,40}\}\}|<(?:your|insert|enter)\b[^<>\n]{0,40}>|(?<=\b(?:hi|hello|dear)\s)(?:undefined|null|NaN)\b|[₹$€£]\s?(?:undefined|null|NaN)\b/gi)].map((m) => ({ text: m[0], at: [m.index, m.index + m[0].length] }));
+
   /** One hole often has several records, one per database. Those that share a name are the same hole. */
   const holes = (records) => {
     const groups = [], RANK = ["LOW", "MODERATE", "HIGH", "CRITICAL"];
@@ -68,6 +71,6 @@ const all = /*claims*/(() => {
     const tag = release?.status === 200 && release.body?.tag_name, day = tag && new Date(release.body.published_at ?? NaN);
     return { text: `GitHub: ${name} is there.${tag ? ` Its newest release is ${tag}${Number.isNaN(day.getTime()) ? "" : `, of ${day.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}`}.` : ""}`, level: "note" };
   };
-  return { claims, holes, fixFor, aboutPackage, aboutProject };
+  return { claims, blanks, holes, fixFor, aboutPackage, aboutProject };
 })()/*claims*/;
-export const { claims, holes, fixFor, aboutPackage, aboutProject } = all;
+export const { claims, blanks, holes, fixFor, aboutPackage, aboutProject } = all;

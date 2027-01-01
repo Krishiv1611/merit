@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { aboutPackage, aboutProject, claims, fixFor, holes } from "../public/claims.mjs";
+import { aboutPackage, aboutProject, blanks, claims, fixFor, holes } from "../public/claims.mjs";
 
 const range = (...pairs: [string, string?][]) => pairs.map(([introduced, fixed]) => ({ package: { name: "django", ecosystem: "PyPI" }, ranges: [{ type: "ECOSYSTEM", events: [{ introduced }, ...(fixed ? [{ fixed }] : [])] }] }));
 const DJANGO = [
@@ -63,4 +63,8 @@ it("says what GitHub shows", () => {
 it("is the same in the one file that people download", () => {
   const cut = (path: string) => /\/\*claims\*\/([\s\S]*?)\/\*claims\*\//.exec(readFileSync(path, "utf8"))![1]!.replace(/\r/g, "");
   expect(cut("public/merit.mjs")).toBe(cut("public/claims.mjs"));
+});
+it("finds the blanks that nobody filled in", () => {
+  expect(blanks("Hi undefined,\nyour price is €NaN, {{price}}.\nBest,\n[Your Name]\n<insert link>").map((b) => b.text)).toEqual(["undefined", "€NaN", "{{price}}", "[Your Name]", "<insert link>"]);
+  expect(blanks("Hi Asha, see [1] and [the docs](https://a.test). TypeError: undefined is not a function. array[index], {a: 1}, <b>bold</b>, [x] done, NaN means not a number")).toEqual([]);
 });
