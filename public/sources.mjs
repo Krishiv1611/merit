@@ -16,7 +16,7 @@ export const sources = /*sources*/function (message, { facts = [], rates = [], l
     const write = (x, to) => { const number = x.toLocaleString(to === "INR" ? "en-IN" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return n.sign ? `${n.sign}${n.sign.length > 1 ? " " : ""}${number}` : `${number} ${n.tail}`; };
     const mine = n.money ? known.rates.filter((r) => n.money.includes(r.to)) : [], loose = [...new Set([...literals, ...all.filter((x) => x !== n).map((x) => x.value)])].filter((b) => b > 0 && b !== 1);
     // When the message names amounts in the rate's own money, only those count. A number from somewhere in the code must not explain a price away.
-    const basesOf = (r) => { const named = all.filter((x) => x !== n && x.money?.includes(r.from)).map((x) => x.value); return named.length ? named : loose; };
+    const basesOf = (r) => { const named = all.filter((x) => x !== n && x.money?.includes(r.from)).map((x) => x.value); return named.length ? named : n.money && known.rates.some((o) => n.money.includes(o.to) && all.some((x) => x !== n && x.money?.includes(o.from))) ? [] : loose; };
     const give = (kind, says) => ({ text: n.text, at: n.at, kind, says, money: Boolean(n.money) });
     if (n.digits >= 3) {
       for (const r of mine) for (const b of basesOf(r)) if (is(b * r.rate)) {

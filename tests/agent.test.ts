@@ -9,7 +9,8 @@ afterEach(() => { merit.close(); merit = null; router.close(); });
 
 const ask = async (method: string, params: unknown = {}, headers: Record<string, string> = {}, path = "/mcp") => {
   const response = await fetch(merit.url + path, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer from-the-agent", ...headers }, body: JSON.stringify({ jsonrpc: "2.0", id: 7, method, params }) });
-  return { status: response.status, body: await response.json() };
+  const text = await response.text();
+  return { status: response.status, body: JSON.parse(/^\s*\{/.test(text) ? text : text.split("\n").filter((l) => l.startsWith("data:")).pop()!.slice(5)) };
 };
 const execute = async (code: string) => (await ask("tools/call", { name: "execute", arguments: { code } })).body.result;
 const decision = async (id?: string) => (await ask("tools/call", { name: "merit_decision", arguments: { ...(id && { id }) } })).body.result.content[0].text as string;
@@ -295,4 +296,64 @@ it("holds a zero that nobody can replace", async () => {
   router.change.reply = (r) => rate(0)(r) ?? (/coingecko/.test(r.route_id) ? { status: 503, body: {} } : null);
   const result = await execute('async () => produck.call({ route_id: "frankfurter:get:/rate/{base}/{quote}", path_params: { base: "USD", quote: "INR" } })');
   expect(result.structuredContent.result).toMatchObject({ status: 503, body: { error: expect.stringContaining("Merit held this rate") } });
+});
+
+// Found in the second review.
+it("gives no id twice, so that a page from before a restart can't approve something else", async () => {
+  await execute(`async () => ${email({ to: "alice@x.test" })}`);
+  const [alice] = await cards();
+  await start();
+  await execute(`async () => ${email({ to: "bob@x.test" })}`);
+  expect((await decide(alice.id, true)).status).toBe(400);
+  expect(writes()).toEqual([]);
+});
+it("knows the same message in another order, and tells apart what differs in a header", async () => {
+  const say = (body: string, headers = "{}") => execute(`async () => produck.call({ route_id: "resend:post:/emails", headers: ${headers}, body: ${body} })`);
+  await say('{ from: "a@x.test", to: "b@x.test", subject: "s", text: "t" }');
+  const [first] = await cards();
+  router.change.loseReply = true; await decide(first.id, true); router.change.loseReply = false;
+  await say('{ subject: "s", text: "t", to: "b@x.test", from: "a@x.test" }');
+  const again = (await cards()).find((c) => c.status === "waiting");
+  expect(again.request.headers).toEqual(first.request.headers);
+  expect(again.again).toContain("nobody knows if it arrived");
+  for (const account of ["one", "two"]) await execute(`async () => produck.call({ route_id: "stripe:post:/v1/refunds", headers: { "Stripe-Account": "${account}" }, body: { charge: "c" } })`);
+  expect((await cards()).filter((c) => c.service === "Stripe")).toHaveLength(2);
+});
+it.each([
+  [{ status: 200, body: { success: false, sent: ["Alice"], errors: ["Bob rejected"] } }, /^Nobody knows if it arrived.*Bob rejected/],
+  [{ status: 200, body_truncated: true, body: '{"ok":false,"error":"channel_not_' }, /^Nobody knows if it arrived/],
+])("doesn't say that nothing was sent when it can't know: %j", async (answer, why) => {
+  await execute('async () => produck.call({ route_id: "slack:post:/chat.postMessage", body: { channel: "c", text: "hi" } })');
+  const [{ id }] = await cards();
+  router.change.reply = () => answer;
+  await decide(id, true);
+  expect((await cards())[0]).toMatchObject({ status: "unknown", why: expect.stringMatching(why) });
+});
+it("finds where a link really goes, however it is written", async () => {
+  const html = '<a data-href="https://shop.test" href="https://track.test/t">shop.test</a> <a title="a > b" href=\'https://two.test/\'>two</a> <a href="https://three.test/">never closed <area href="https://four.test/"><form action="https&#58;//five.test/"><button formaction="https://six.test/">Pay</button></form>';
+  await execute(`async () => ${email({ text: undefined, html })}`);
+  const [{ links }] = await cards();
+  expect(links.map((l: any) => l.goes)).toEqual(["https://track.test/t", "https://two.test/", "https://three.test/", "https://four.test/", "https://five.test/", "https://six.test/"]);
+  expect(links[0]).toMatchObject({ says: "shop.test", odd: true });
+});
+it("holds a rate that both services give, and that can't be right", async () => {
+  router.change.reply = (r) => rate(0.9356)(r) ?? coin(93.62)(r);
+  const result = await execute('async () => produck.call({ route_id: "frankfurter:get:/rate/{base}/{quote}", path_params: { base: "USD", quote: "INR" } })');
+  expect(result.structuredContent.result).toMatchObject({ status: 503, body: { error: expect.stringContaining("can't be right") } });
+});
+it("never puts today's rate in the place of yesterday's", async () => {
+  router.change.reply = (r) => (/frankfurter/.test(r.route_id) ? { route_id: r.route_id, status: 503, headers: {}, body: {} } : null);
+  const day = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  const result = await execute(`async () => produck.call({ route_id: "frankfurter:get:/rate/{base}/{quote}", path_params: { base: "USD", quote: "INR" }, query: { date: "${day}" } })`);
+  expect(result.structuredContent.result.status).toBe(503);
+});
+it("reads the result out of a stream that reports progress first", async () => {
+  router.change.stream = true;
+  expect((await ask("tools/list")).body.result.tools).toHaveLength(3);
+  const result = await execute(`async () => { const { body } = await ${RATE}; await ${email()}; return body; }`);
+  expect(result.structuredContent.result.held).toHaveLength(1);
+  const [{ id }] = await cards();
+  await decide(id, true);
+  expect((await cards())[0].status).toBe("sent");
+  expect((await execute(`async () => (await ${RATE}).body.rate`)).structuredContent.result).toBe(93.56);
 });

@@ -75,3 +75,7 @@ it("says it when the second service disagreed, or when nobody else was asked", (
   expect(price("It costs ₹4,584.44.", { rates: [{ ...RATE, agrees: undefined, but: "CoinGecko said 0.9356, which can't be right" }] }).says).toBe("49 × 93.56. Frankfurter said 93.56, just now. CoinGecko said 0.9356, which can't be right.");
   expect(price("It costs ₹4,584.44.", { rates: [{ ...RATE, agrees: undefined, alone: true }] }).says).toBe("49 × 93.56. Frankfurter said 93.56, just now. Nobody else was asked.");
 });
+it("doesn't explain a price with a currency that the message doesn't name", () => {
+  const rates = [RATE, { from: "EUR", to: "INR", rate: 101.87, by: "Frankfurter", at: now }];
+  expect(look("Your $49 ticket costs ₹45.84.", { rates, literals: [0.45, 49] })[1]).toMatchObject({ kind: "moved", says: "Not 49 × 93.56. That is ₹4,584.44. The decimal point moved." });
+});

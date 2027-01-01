@@ -1,6 +1,6 @@
 // Keeps the stage in the browser, for when there is no internet at all. The network always comes first,
 // so nobody sees an old page while there is a newer one.
-const NAME = "merit-stage";
+const NAME = "merit-stage", PAGES = ["/", "/rehearse"];
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", (event) => {
@@ -10,10 +10,10 @@ self.addEventListener("fetch", (event) => {
     const kept = await caches.open(NAME);
     try {
       const fresh = await fetch(request);
-      if (fresh.ok && (request.mode !== "navigate" || url.pathname === "/")) await kept.put(request.mode === "navigate" ? "/" : request, fresh.clone());
+      if (fresh.ok && (request.mode !== "navigate" || PAGES.includes(url.pathname))) await kept.put(request.mode === "navigate" ? url.pathname : request, fresh.clone());
       return fresh;
     } catch (error) {
-      const old = await kept.match(request.mode === "navigate" && url.pathname === "/" ? "/" : request, { ignoreVary: true });
+      const old = await kept.match(request.mode === "navigate" && PAGES.includes(url.pathname) ? url.pathname : request, { ignoreVary: true });
       if (old) return old;
       throw error;
     }

@@ -37,8 +37,8 @@ const PRODUCK = "https://agentic.tryproduck.com";
 export const SERVICES = {
   "frankfurter:get:/rate/{base}/{quote}": {
     name: "Frankfurter", kind: "rate",
-    // A date of today asks for the same as no date. About another day, no stand-in can say anything.
-    read: (r) => { const q = r.query ?? {}; return r.path_params?.base && r.path_params?.quote && Object.keys(q).every((k) => k === "date" && Math.abs(Date.parse(q.date) - Date.now()) < 36 * 3_600_000) ? { from: r.path_params.base, to: r.path_params.quote } : null; },
+    // A date of today, here or further east, asks for the same as no date. About another day, no stand-in can say anything.
+    read: (r) => { const q = r.query ?? {}; return r.path_params?.base && r.path_params?.quote && Object.keys(q).every((k) => k === "date" && [0, 14].some((h) => new Date(Date.now() + h * 3_600_000).toISOString().startsWith(q.date) && q.date.length === 10)) ? { from: r.path_params.base, to: r.path_params.quote } : null; },
     whole: (b) => typeof b.rate === "number" && b.rate > 0,
     ask: ({ from, to }) => ({ route_id: "frankfurter:get:/rate/{base}/{quote}", path_params: { base: from, quote: to } }),
     take: (b) => (b.rate > 0 ? { rate: b.rate, date: b.date } : null),
@@ -196,6 +196,7 @@ async function inside(real, load, SERVICES, opt) {
       if (odd || !theirsOdd) return hold(id, `${me.name} says ${mine} and ${other.it.name} says ${theirs}. Nobody knows which is right.`);
       but = `${other.it.name} said ${theirs}, which can't be right`;
     }
+    else if (odd) return hold(id, `${me.name} says ${mine} and ${other.it.name} says ${theirs}, and that can't be right.`);
     notes.rates.push({ ...asked, rate: mine, by: me.name, ...(but ? { but } : { agrees: other.it.name }) });
     return raw;
   };
@@ -304,7 +305,7 @@ export const sources = /*sources*/function (message, { facts = [], rates = [], l
     const write = (x, to) => { const number = x.toLocaleString(to === "INR" ? "en-IN" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return n.sign ? `${n.sign}${n.sign.length > 1 ? " " : ""}${number}` : `${number} ${n.tail}`; };
     const mine = n.money ? known.rates.filter((r) => n.money.includes(r.to)) : [], loose = [...new Set([...literals, ...all.filter((x) => x !== n).map((x) => x.value)])].filter((b) => b > 0 && b !== 1);
     // When the message names amounts in the rate's own money, only those count. A number from somewhere in the code must not explain a price away.
-    const basesOf = (r) => { const named = all.filter((x) => x !== n && x.money?.includes(r.from)).map((x) => x.value); return named.length ? named : loose; };
+    const basesOf = (r) => { const named = all.filter((x) => x !== n && x.money?.includes(r.from)).map((x) => x.value); return named.length ? named : n.money && known.rates.some((o) => n.money.includes(o.to) && all.some((x) => x !== n && x.money?.includes(o.from))) ? [] : loose; };
     const give = (kind, says) => ({ text: n.text, at: n.at, kind, says, money: Boolean(n.money) });
     if (n.digits >= 3) {
       for (const r of mine) for (const b of basesOf(r)) if (is(b * r.rate)) {
@@ -339,9 +340,7 @@ export function wrap(code, { down = [], fault = "down", protect = true, paid = f
 
 /** Takes our notes out of a reply again, so that the app sees exactly what Produck would have sent. */
 function unwrap(body, onNotes, change = () => {}) {
-  const lines = body.startsWith("{") ? null : body.split("\n");
-  const at = lines?.findIndex((l) => l.startsWith("data:")) ?? -1;
-  const message = JSON.parse(lines ? lines[at].slice(5) : body);
+  const { message, put } = answerIn(body);
   const run = message.result?.structuredContent ?? message;
   if (!run?.result?.__merit) return body;
   const { __merit: notes, value = null, error = null } = run.result;
@@ -353,9 +352,18 @@ function unwrap(body, onNotes, change = () => {}) {
     if (run.error || run.result?.status >= 400) message.result.isError = true; else delete message.result.isError;
     if (notes.stoodIn.length) message.result._meta = { ...message.result._meta, "merit/understudy": notes.stoodIn.map(({ for: a, by }) => `${by} for ${a}`) };
   }
-  if (!lines) return JSON.stringify(message);
-  lines[at] = `data: ${JSON.stringify(message)}`;
-  return lines.join("\n");
+  return put(message);
+}
+/** The answer in a reply, and a way to put it back. In a stream, news about the progress may come before it. */
+function answerIn(body) {
+  if (/^\s*\{/.test(body)) return { message: JSON.parse(body), put: JSON.stringify };
+  const lines = body.split("\n");
+  for (const [at, line] of lines.entries()) if (line.startsWith("data:")) {
+    let message = null;
+    try { message = JSON.parse(line.slice(5)); } catch {}
+    if (message && ("result" in message || "error" in message)) return { message, put: (m) => { lines[at] = `data: ${JSON.stringify(m)}`; return lines.join("\n"); } };
+  }
+  throw new Error("no answer in this reply");
 }
 
 /** Is this a request that can't send anything, or one whose code we can look into? Everything else is stopped during a try. */
@@ -418,7 +426,7 @@ export async function between(state, { upstream = tested ?? PRODUCK, port = 0, o
       catch { state.onTrouble?.("Produck couldn't be reached"); return refuse(502, "Produck couldn't be reached"); }
       if (reply.status >= 500) state.onTrouble?.(`Produck answered ${reply.status}`);
       if (wrapped && reply.ok) try { sent = unwrap(sent, (notes) => { for (const [key, heard] of notes.heard) if (state.keepHeard) (state.heard ??= {})[key] = heard; onNotes(notes); }, (notes, run) => state.onHeld?.(notes, run, own)); } catch {}
-      if (state.tools && asks === "tools/list" && reply.ok) try { const lines = sent.startsWith("{") ? null : sent.split("\n"), at = lines?.findIndex((l) => l.startsWith("data:")) ?? -1, list = JSON.parse(lines ? lines[at].slice(5) : sent); state.tools(list.result.tools); if (lines) { lines[at] = `data: ${JSON.stringify(list)}`; sent = lines.join("\n"); } else sent = JSON.stringify(list); } catch {}
+      if (state.tools && asks === "tools/list" && reply.ok) try { const { message, put } = answerIn(sent); state.tools(message.result.tools); sent = put(message); } catch {}
       response.writeHead(reply.status, Object.fromEntries(["content-type", "mcp-session-id", "www-authenticate", "retry-after", "location"].flatMap((k) => (reply.headers.get(k) ? [[k, reply.headers.get(k)]] : []))));
       response.end(sent);
     });
@@ -896,9 +904,14 @@ function toCard(route, request) {
     else if (at !== "route_id") fields.push([at === "body.text" && html ? "text, for programs that show no HTML" : at === "headers.Idempotency-Key" ? "so that it can’t arrive twice" : at.replace(/^(body|path_params|query)\./, "").replace(/\.0$/, ""), typeof v === "string" ? v : JSON.stringify(v)]);
   };
   walk(request, "");
-  const real = (s) => s.replace(/&amp;/g, "&"), host = (s) => /^(?:https?:\/\/)?((?:[\w-]+\.)+[a-z]{2,})/i.exec(s.trim())?.[1].toLowerCase().replace(/^www\./, "");
-  const links = [...html.matchAll(/<a\b[^>]*?href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>([\s\S]*?)<\/a>/gi)].map((m) => { const says = plain(m[4]), goes = real(m[1] ?? m[2] ?? m[3]); return { says, goes, odd: Boolean(host(says) && host(says) !== host(goes)) }; })
-    .concat([...html.matchAll(/<img\b[^>]*?src\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)].map((m) => ({ says: "image", goes: real(m[1] ?? m[2] ?? m[3]), odd: false })));
+  const real = (s) => s.replace(/&#(x[\da-f]+|\d+);?/gi, (_, n) => String.fromCodePoint(Math.min(0x10ffff, /^x/i.test(n) ? parseInt(n.slice(1), 16) : Number(n)))).replace(/&colon;/gi, ":").replace(/&sol;/gi, "/").replace(/&quot;/gi, '"').replace(/&amp;/gi, "&").trim(), host = (s) => /^(?:https?:\/\/)?((?:[\w-]+\.)+[a-z]{2,})/i.exec(s.trim())?.[1].toLowerCase().replace(/^www\./, "");
+  // Every address in every tag, as a browser reads it: the first attribute of a name counts.
+  const links = [...html.matchAll(/<([a-z][\w-]*)((?:"[^"]*"|'[^']*'|[^'">])*)>/gi)].flatMap((m) => {
+    const has = {};
+    for (const [, name, a, b, c] of m[2].matchAll(/([^\s=/"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"']+)))?/g)) has[name.toLowerCase()] ??= a ?? b ?? c ?? "";
+    const tag = m[1].toLowerCase(), says = tag === "a" ? plain(/^[\s\S]*?(?=<\/a>|<a\b|$)/i.exec(html.slice(m.index + m[0].length))[0]) : { img: "image", area: "map", form: "form", button: "button" }[tag] ?? tag;
+    return ["href", "src", "action", "formaction", "background", "poster"].filter((k) => has[k]).map((k) => ({ says, goes: real(has[k]), odd: Boolean(tag === "a" && host(says) && host(says) !== host(real(has[k]))) }));
+  });
   const verb = { post: "Creates or sends something", put: "Changes something", patch: "Changes something", delete: "Deletes something" }[method.toLowerCase()] ?? "Does something";
   return { service: named(route), what: mail ? `email to ${[body.to ?? [], body.cc ?? [], body.bcc ?? []].flat().join(", ") || "nobody"}` : `${verb}: ${method.toUpperCase()} ${path.replace(/\{([^}]+)\}/g, (all, k) => String(request.path_params?.[k] ?? all))}`, mail, to, who, subject, text, links, fields, computes: COMPUTES.includes(route) };
 }
@@ -909,8 +922,10 @@ function toCard(route, request) {
  * It guards against mistakes. An agent that has the key itself, or sends without Produck, isn't stopped.
  */
 export async function askFirst({ key, port = 0, upstream, paid = false, timeoutMs = 6000, waitMs = 45_000, onChange = () => {} } = {}) {
-  const secret = randomBytes(32).toString("base64url"), held = new Map(), known = { facts: [], rates: [], literals: [] }, always = new Set(), waiters = new Set();
-  const same = (route, request) => JSON.stringify([route, { ...request, headers: undefined }]), old = (x) => Date.now() - x.at > KEPT_MS;
+  const secret = randomBytes(32).toString("base64url"), held = new Map(), known = { facts: [], rates: [], literals: [] }, always = new Set(), waiters = new Set(), session = randomBytes(3).toString("hex");
+  /** The same message, in whatever order its fields come. A header may change what is done, or for whom; only the key for "don't send twice" doesn't. */
+  const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
+  const same = (route, request) => JSON.stringify(sorted([route, { ...request, headers: Object.fromEntries(Object.entries(request.headers ?? {}).map(([k, v]) => [k.toLowerCase(), v]).filter(([k]) => k !== "idempotency-key")) }])), old = (x) => Date.now() - x.at > KEPT_MS;
   const changed = (it) => { onChange(it); for (const look of waiters) look(); };
   const state = { ask: true, protect: true, paid, timeoutMs, key, get also() { return [...always]; } };
   const words = (it) => ({
@@ -935,7 +950,7 @@ export async function askFirst({ key, port = 0, upstream, paid = false, timeoutM
       const key = (x) => Object.entries(x?.request.headers ?? {}).find(([h]) => h.toLowerCase() === "idempotency-key")?.[1], lost = before?.status === "unknown", ago = before ? (minutes < 1 ? "just now" : `${minutes} minute${minutes === 1 ? "" : "s"} ago`) : "";
       if (route.toLowerCase() === "resend:post:/emails" && !Object.keys(request.headers ?? {}).some((h) => h.toLowerCase() === "idempotency-key")) request.headers = { ...request.headers, "Idempotency-Key": (lost && key(before)) || `merit-${randomUUID()}` };
       const card = toCard(route, request), number = (s) => sources(s, { facts: known.facts, rates: known.rates, literals: known.literals.map((l) => l.value), now: at });
-      const it = { id: `held-${held.size + 1}`, route, request, same: same(route, { ...request }), status: "waiting", at, ...card, numbers: number(card.text), inSubject: number(card.subject), again: !before ? "" : !lost ? `You already sent exactly this, ${ago}.` : `You pressed Send for exactly this ${ago}, and nobody knows if it arrived. ${route.toLowerCase() === "resend:post:/emails" && key({ request }) === key(before) ? "It has the same key, so Resend won't deliver it twice." : "It may arrive twice."}` };
+      const it = { id: `held-${held.size + 1}-${session}`, route, request, same: same(route, { ...request }), status: "waiting", at, ...card, numbers: number(card.text), inSubject: number(card.subject), again: !before ? "" : !lost ? `You already sent exactly this, ${ago}.` : `You pressed Send for exactly this ${ago}, and nobody knows if it arrived. ${route.toLowerCase() === "resend:post:/emails" && key({ request }) === key(before) ? "It has the same key, so Resend won't deliver it twice." : "It may arrive twice."}` };
       held.set(it.id, it); ids.push(it.id); changed(it);
     }
     if (!ids.length) return;
@@ -943,7 +958,7 @@ export async function askFirst({ key, port = 0, upstream, paid = false, timeoutM
     run.result = { held: ids, message: `Held by Merit, not sent: ${list}. The person sees it now and decides. Your code ended there, so don't run it again and don't send it in another way. Ask for the decision with the tool merit_decision.` };
     run.error = null;
   };
-  state.tools = (tools) => { for (const t of tools) if (t.name === "execute") t.description += " Merit stands in between: a call that sends, pays or changes something isn't made. It is shown to the person, and your code ends at that call. Put one such call in a run, as the last step."; tools.push({ name: "merit_decision", description: "What the person decided about something that Merit held. Waits up to 45 seconds. Returns: still waiting, sent (with the service's answer), or no (with the reason).", inputSchema: { type: "object", properties: { id: { type: "string", description: "Such as held-1. Without it, the newest one." } }, additionalProperties: false }, annotations: { readOnlyHint: true } }); };
+  state.tools = (tools) => { for (const t of tools) if (t.name === "execute") t.description += " Merit stands in between: a call that sends, pays or changes something isn't made. It is shown to the person, and your code ends at that call. Put one such call in a run, as the last step."; tools.push({ name: "merit_decision", description: "What the person decided about something that Merit held. Waits up to 45 seconds. Returns: still waiting, sent (with the service's answer), or no (with the reason).", inputSchema: { type: "object", properties: { id: { type: "string", description: "As Merit gave it, such as held-1-3fa9c1. Without it, the newest one." } }, additionalProperties: false }, annotations: { readOnlyHint: true } }); };
   state.decision = async (message, response) => {
     // Some agents give up when nothing arrives for a minute. Spaces before JSON mean nothing, and keep the line open.
     response.writeHead(200, { "content-type": "application/json" });
@@ -962,7 +977,7 @@ export async function askFirst({ key, port = 0, upstream, paid = false, timeoutM
       const body = await reply.text();
       if (reply.status === 401 || reply.status === 403) return Object.assign(it, { status: "failed", why: "Produck didn't accept the key. Nothing was sent." });
       let run = null;
-      try { run = JSON.parse(body.startsWith("{") ? body : body.split("\n").find((l) => l.startsWith("data:")).slice(5)).result.structuredContent; } catch {}
+      try { run = answerIn(body).message.result.structuredContent; } catch {}
       const answer = run?.result, missing = [answer?.error, run?.error, answer?.body?.error].some((e) => /service_not_connected/.test(JSON.stringify(e ?? ""))), link = /https:\/\/[^\s"\\]+/.exec(JSON.stringify(run?.connect_url ?? answer?.connect_url ?? answer?.body?.connect_url ?? ""))?.[0];
       if (missing) return Object.assign(it, { status: "failed", why: `${it.service} isn't connected to Produck yet. Nothing was sent.`, connect: link && /(^|\.)tryproduck\.com$/.test(new URL(link).hostname) ? link : undefined });
       if (answer?.error && !answer.status && /preflight|not_found|invalid|unauth/i.test(JSON.stringify(answer.error))) return Object.assign(it, { status: "failed", why: `Produck refused it: ${JSON.stringify(answer.error).slice(0, 200)}. Nothing was sent.` });
@@ -970,6 +985,9 @@ export async function askFirst({ key, port = 0, upstream, paid = false, timeoutM
       if (answer.status >= 400) return Object.assign(it, { status: "failed", why: `${it.service} refused it: ${answer.status} ${JSON.stringify(answer.body ?? "").slice(0, 300)}. Nothing was sent.` });
       // Some services say 200 and mean no.
       const b = answer.body && typeof answer.body === "object" ? answer.body : {}, trouble = [b.error, b.errors].find((e) => e && (!Array.isArray(e) || e.length));
+      // A clear no says nothing else. If it lists what did happen, or is cut off, or is about many at once, then nobody knows.
+      const clear = Object.keys(b).every((k) => ["ok", "success", "error", "errors", "message", "code", "status", "detail", "request_id", "warning", "response_metadata"].includes(k)) && !/batch|bulk/i.test(it.route);
+      if (answer.body_truncated || ((b.ok === false || b.success === false) && !clear)) return Object.assign(it, { status: "unknown", why: `${mystery} It answered: ${JSON.stringify(answer.body).slice(0, 300)}` });
       if (b.ok === false || b.success === false) return Object.assign(it, { status: "failed", why: `${it.service} said no: ${String(typeof (trouble ?? b.message) === "string" ? trouble ?? b.message : JSON.stringify(trouble ?? b.message ?? "without a reason")).slice(0, 300)}. Nothing was sent.` });
       if (trouble) return Object.assign(it, { status: "unknown", why: `${mystery} It answered: ${JSON.stringify(b).slice(0, 300)}` });
       Object.assign(it, { status: "sent", status_code: answer.status, answer: JSON.stringify(answer.body ?? null).slice(0, 2000) });

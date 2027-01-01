@@ -21,7 +21,7 @@ export const REPLIES: Record<string, (r: any) => unknown> = {
 /** A Produck of our own on a local port: it runs the code it is sent, over MCP and REST. */
 export async function fakeRouter() {
   const seen: { calls: any[]; auth: Set<string>; requests: number } = { calls: [], auth: new Set(), requests: 0 };
-  const change: { reply?: (r: any) => any; status?: number; loseReply?: boolean; run?: any } = {};
+  const change: { reply?: (r: any) => any; status?: number; loseReply?: boolean; run?: any; stream?: boolean } = {};
   const produck = {
     search: async () => ({ mode: "providers" }), getRoute: async () => ({}),
     call: async (r: any) => {
@@ -39,7 +39,7 @@ export async function fakeRouter() {
       seen.requests++; seen.auth.add(String(request.headers.authorization));
       if (change.status) { response.writeHead(change.status, { "content-type": "text/html" }); return response.end(`<h1>${change.status}</h1>`); }
       const message = JSON.parse(text || "{}");
-      const json = (body: unknown, headers = {}) => { if (change.loseReply) return response.destroy(); response.writeHead(200, { "content-type": "application/json", ...headers }); response.end(JSON.stringify(body)); };
+      const json = (body: unknown, headers = {}) => { if (change.loseReply) return response.destroy(); if (change.stream) { response.writeHead(200, { "content-type": "text/event-stream" }); return response.end(`event: message\ndata: {"jsonrpc":"2.0","method":"notifications/progress","params":{"progress":1}}\n\nevent: message\ndata: ${JSON.stringify(body)}\n\n`); } response.writeHead(200, { "content-type": "application/json", ...headers }); response.end(JSON.stringify(body)); };
       if (message.method === "initialize") return json({ jsonrpc: "2.0", id: message.id, result: { protocolVersion: "2025-06-18" } }, { "mcp-session-id": "s1" });
       if (message.method === "tools/list") return json({ jsonrpc: "2.0", id: message.id, result: { tools: [{ name: "search", description: "Find" }, { name: "execute", description: "Run" }] } });
       const code = message.params?.arguments?.code ?? message.code;
