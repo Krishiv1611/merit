@@ -147,7 +147,3 @@ cp .env.example .env.local   # add your Produck key
 pnpm dev
 pnpm test                    # 511 tests, no key needed
 ```
-
-## Thanks
-
-Ideas we learned from other projects: [Thousand Bad Days](https://github.com/sidlikesgrapess/thousand-bad-days) replays workflows on bad replies, [Still Stands](https://github.com/vignesh69420/still-stands) lets you knock a source out, [CrashTest](https://crashtest.fly.dev) gives a receipt for what it ran, and [PackTriage](https://github.com/Inward17/packtriage) does its whole job in one command. ActionProxy, Cordon, mcp-gatekeeper and PrivacyFence hold back an agent's tool calls; they judge a whole call, and Merit looks inside one. No code of theirs is in here.
