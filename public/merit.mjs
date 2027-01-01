@@ -121,6 +121,9 @@ export const SERVICES = {
 /** Reads that use POST. Every GET is a read too. Anything else might send, pay or change something. */
 export const READS = [...Object.keys(SERVICES).filter((id) => id.includes(":post:")), "exa:post:/answer", "exa:post:/findSimilar", "osv:post:/v1/query", "osv:post:/v1/querybatch", "parallel:post:/v1/images/search"];
 
+/** What a read may ask for. Some reads can also press buttons or call an address, so a field that isn't in here makes it no read. */
+const ASKS = "query q url urls ids limit count max_results numResults num_results type category categories topic days time_range start_date end_date country search_depth extract_depth chunks_per_source include_answer include_raw_content include_images include_image_descriptions include_favicon include_domains exclude_domains include_usage auto_parameters exact_match format formats timeout text highlights summary livecrawl livecrawlTimeout maxAgeHours subpages subpageTarget extras links imageLinks contents context includeDomains excludeDomains startPublishedDate endPublishedDate startCrawlDate endCrawlDate includeText excludeText useAutoprompt userLocation moderation additionalQueries excludeSourceDomain onlyMainContent includeTags excludeTags waitFor mobile location languages maxAge minAge parsers blockAds removeBase64Images storeInCache proxy fastMode skipTlsVerification scrapeOptions sources tbs ignoreInvalidURLs prompt schema outputSchema stream maxCharacters numSentences highlightsPerUrl includeHtmlTags includeSections excludeSections verbosity package version name ecosystem purl commit queries page_token objective search_queries mode fullPage quality viewport width height maxPages".split(" ");
+
 /** The ways a service lets you down. */
 export const FAULTS = {
   down: "is down",
@@ -239,11 +242,16 @@ async function inside(real, load, SERVICES, opt) {
     if (opt.ask) learn(r, raw);
     return raw;
   };
+  /** Does it only ask? Every GET, and the POSTs that we know, as long as we know each of their fields. */
+  const asksOnly = (id, r) => {
+    const plain = (v) => !v || typeof v !== "object" || (Array.isArray(v) ? v.every(plain) : Object.entries(v).every(([k, x]) => opt.asks.includes(k) && (/schema/i.test(k) || plain(x))));
+    return /^[^:]+:get:/.test(id) || opt.also.includes(id) || (opt.reads.includes(id) && plain(r.body));
+  };
   const answer = async (r) => {
     const id = String(r?.route_id), me = SERVICES[id], service = id.split(":")[0];
     notes.calls.push(id);
     // Decided before anything can leave. What isn't surely a read never reaches Produck's own call.
-    if (!/^[^:]+:get:/.test(id) && !opt.reads.includes(id)) {
+    if ((opt.ask || opt.rehearse || opt.readsOnly) && !asksOnly(id, r)) {
       if (opt.ask) { notes.outbox.push({ route: id, request: r }); throw new Error("Held by Merit: the person has to say yes first. Nothing was sent."); }
       if (opt.rehearse) return notSent(id, r);
       if (opt.readsOnly) { notes.blocked = id; throw new Error(`Merit didn't let ${id} through: it may send or change something`); }
@@ -304,8 +312,8 @@ export const sources = /*sources*/function (message, { facts = [], rates = [], l
     const is = (x) => Math.abs(x - n.value) <= n.half * 1.000001;
     const write = (x, to) => { const number = x.toLocaleString(to === "INR" ? "en-IN" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return n.sign ? `${n.sign}${n.sign.length > 1 ? " " : ""}${number}` : `${number} ${n.tail}`; };
     const mine = n.money ? known.rates.filter((r) => n.money.includes(r.to)) : [], loose = [...new Set([...literals, ...all.filter((x) => x !== n).map((x) => x.value)])].filter((b) => b > 0 && b !== 1);
-    // When the message names amounts in the rate's own money, only those count. A number from somewhere in the code must not explain a price away.
-    const basesOf = (r) => { const named = all.filter((x) => x !== n && x.money?.includes(r.from)).map((x) => x.value); return named.length ? named : n.money && known.rates.some((o) => n.money.includes(o.to) && all.some((x) => x !== n && x.money?.includes(o.from))) ? [] : loose; };
+    // When the message names amounts in the rate's own money, only those count. When it names other money, this rate explains nothing. A number from somewhere in the code must not explain a price away.
+    const basesOf = (r) => { const named = all.filter((x) => x !== n && x.money?.includes(r.from) && x.value !== 1).map((x) => x.value); return named.length ? named : all.some((x) => x !== n && x.money && !x.money.some((m) => n.money?.includes(m))) ? [] : loose; };
     const give = (kind, says) => ({ text: n.text, at: n.at, kind, says, money: Boolean(n.money) });
     if (n.digits >= 3) {
       for (const r of mine) for (const b of basesOf(r)) if (is(b * r.rate)) {
@@ -331,7 +339,8 @@ export function wrap(code, { down = [], fault = "down", protect = true, paid = f
   try { new Function(`return (${own}\n);`); new Function(`return [${own}\n];`); } catch { return null; }
   // While asking, only what can really stand in goes along. It leaves more room for the agent's own code.
   const services = ask && !paid ? Object.fromEntries(Object.entries(SERVICES).filter(([, it]) => !it.paid)) : SERVICES, slim = (code) => code.replace(/^[ \t]+/gm, "").replace(/^(\/\/.*|\/\*\*.*\*\/)\n/gm, "");
-  const all = (kept) => `async () => (${slim(String(inside))})(produck, (produck) => (${own}\n), ${slim(text(services))}, ${JSON.stringify({ down, fault, protect, paid, unproven, readsOnly, rehearse, ask, lies, timeoutMs, reads: [...READS, ...also], usual: USUAL.rates, heard: kept })})`;
+  const strict = ask || rehearse || readsOnly;
+  const all = (kept) => `async () => (${slim(String(inside))})(produck, (produck) => (${own}\n), ${slim(text(services))}, ${JSON.stringify({ down, fault, protect, paid, unproven, readsOnly, rehearse, ask, lies, timeoutMs, reads: strict ? READS : [], also, asks: strict ? ASKS : [], usual: USUAL.rates, heard: kept })})`;
   const full = all(heard);
   if (full.length <= LONGEST) return full;
   const short = all({});
@@ -384,10 +393,14 @@ export async function between(state, { upstream = tested ?? PRODUCK, port = 0, o
     const parts = [];
     request.on("data", (part) => parts.push(part));
     request.on("end", async () => {
-      const refuse = (status, why) => { response.writeHead(status, { "content-type": "application/json" }); response.end(JSON.stringify({ error: `merit.mjs: ${why}` })); };
-      if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(request.headers.host ?? "")) return refuse(403, "only this computer may use this address");
       let body = Buffer.concat(parts).toString(), wrapped = false, own = "", asks = "";
       const path = request.url.split("?")[0].replace(/\/$/, ""), strict = state.readsOnly || state.rehearse || state.ask;
+      const refuse = (status, why) => {
+        // To an agent, in the form that it reads. "Bad Request" makes some of them give up on all tools.
+        if (state.ask && status === 400 && path === "/mcp") { let m = null; try { m = JSON.parse(body); } catch {} if (m?.jsonrpc && m.id !== undefined) { response.writeHead(200, { "content-type": "application/json" }); return response.end(JSON.stringify({ jsonrpc: "2.0", id: m.id, ...(m.method === "tools/call" ? { result: { content: [{ type: "text", text: `merit.mjs: ${why}` }], isError: true } } : { error: { code: -32601, message: `merit.mjs: ${why}` } }) })); } }
+        response.writeHead(status, { "content-type": "application/json" }); response.end(JSON.stringify({ error: `merit.mjs: ${why}` }));
+      };
+      if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(request.headers.host ?? "")) return refuse(403, "only this computer may use this address");
       // With our key on every request, a website in the browser must not be able to use this address.
       if (state.ask && !path.startsWith("/__merit") && path !== "" && (request.headers.origin || request.headers["sec-fetch-site"])) return refuse(403, "a website may not use this address");
       if (path.startsWith("/__merit") || (path === "" && state.local)) return state.local ? void state.local(request, path, body, response) : refuse(404, "nothing here");
@@ -395,8 +408,10 @@ export async function between(state, { upstream = tested ?? PRODUCK, port = 0, o
         let message = null;
         try { message = JSON.parse(body); } catch {}
         if (state.ask && path === "/mcp" && message?.method === "tools/call" && message.params?.name === "merit_decision") return void state.decision(message, response);
-        // An agent ends its session with DELETE.
-        if (!known(request.method, path, message) && !(state.ask && request.method === "DELETE" && path === "/mcp")) { state.stopped = `${request.method} ${request.url.split("?")[0]}`; return refuse(400, `this request can't be read, so it isn't sent${state.ask ? "" : " during a try or a rehearsal"}`); }
+        // An agent ends its session with DELETE. And a search can't change anything, so Produck may judge a wrong one.
+        const fine = state.ask && path === "/mcp" && (request.method === "DELETE" || (message?.method === "tools/call" && message.params?.name === "search"));
+        if (state.ask && message?.method === "tools/call" && message.params?.name === "execute" && typeof message.params.arguments?.code !== "string") return refuse(400, "execute needs a text called code: one async arrow function. Nothing was run.");
+        if (!known(request.method, path, message) && !fine) { state.stopped = `${request.method} ${request.url.split("?")[0]}`; return refuse(400, `this request can't be read, so it isn't sent${state.ask ? "" : " during a try or a rehearsal"}`); }
       }
       try {
         const message = JSON.parse(body);
@@ -645,7 +660,7 @@ async function look(url, longestMs) {
 const JOB = { rate: "Exchange rate", place: "Country of a city", search: "Web search", page: "Reading a page" };
 /** An email as somebody would read it. */
 function toEmail(b) {
-  const words = b.text ?? String(b.html ?? "").replace(/<(style|script)[\s\S]*?<\/\1>/gi, " ").replace(/<br\s*\/?>|<\/(p|div|h\d|li|tr)>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+  const words = b.text ?? plain(String(b.html ?? ""));
   return { to: [b.to ?? [], b.cc ?? [], b.bcc ?? []].flat().map(String), subject: String(b.subject ?? ""), text: words.split("\n").map((l) => l.replace(/[ \t]+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim() };
 }
 /**
@@ -889,7 +904,7 @@ export async function rehearseLive(command, { port = 0, cwd, onReady = () => {},
 const COMPUTES = ["mistral:post:/v1/chat/completions", "mistral:post:/v1/responses", "mistral:post:/v1/embeddings", "elevenlabs:post:/v1/text-to-speech/{voice_id}", "deepgram:post:/v1/speak", "deepgram:post:/v1/listen", "exa:post:/research", "firecrawl:post:/map", "firecrawl:post:/extract", "tavily:post:/crawl", "tavily:post:/map"];
 const KEPT_MS = 30 * 60_000, NAMES = { github: "GitHub", sendgrid: "SendGrid", elevenlabs: "ElevenLabs", paypal: "PayPal", openai: "OpenAI", gitlab: "GitLab" };
 const named = (route) => { const id = route.split(":")[0].toLowerCase(); return NAMES[id] ?? id.replace(/(^|-)[a-z]/g, (c) => c.toUpperCase()); };
-const plain = (html) => html.replace(/<(style|script)[\s\S]*?<\/\1>/gi, " ").replace(/<br\s*\/?>|<\/(p|div|h\d|li|tr)>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").split("\n").map((l) => l.replace(/[ \t]+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+const plain = (html) => html.replace(/<(style|script)[\s\S]*?<\/\1>/gi, " ").replace(/<\/t[dh]\s*>/gi, " | ").replace(/<(br|hr)\b[^>]*>|<\/(p|div|h\d|li|tr|table|ul|ol|dt|dd|section|article|header|footer|blockquote|pre|option)\s*>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").split("\n").map((l) => l.replace(/[ \t]+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 /** A request as somebody would read it. What we have no place for is listed under its own name: nothing is left out. */
 function toCard(route, request) {
   const [, method = "", path = ""] = /^[^:]+:([^:]+):(.*)$/.exec(route) ?? [], body = request.body && typeof request.body === "object" && !Array.isArray(request.body) ? request.body : {}, mail = route.toLowerCase() === "resend:post:/emails", used = new Set();
@@ -925,7 +940,7 @@ export async function askFirst({ key, port = 0, upstream, paid = false, timeoutM
   const secret = randomBytes(32).toString("base64url"), held = new Map(), known = { facts: [], rates: [], literals: [] }, always = new Set(), waiters = new Set(), session = randomBytes(3).toString("hex");
   /** The same message, in whatever order its fields come. A header may change what is done, or for whom; only the key for "don't send twice" doesn't. */
   const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
-  const same = (route, request) => JSON.stringify(sorted([route, { ...request, headers: Object.fromEntries(Object.entries(request.headers ?? {}).map(([k, v]) => [k.toLowerCase(), v]).filter(([k]) => k !== "idempotency-key")) }])), old = (x) => Date.now() - x.at > KEPT_MS;
+  const same = (route, request, withKey) => JSON.stringify(sorted([route, { ...request, headers: Object.fromEntries(Object.entries(request.headers ?? {}).map(([k, v]) => [k.toLowerCase(), v]).filter(([k]) => withKey || k !== "idempotency-key")) }])), old = (x) => Date.now() - x.at > KEPT_MS;
   const changed = (it) => { onChange(it); for (const look of waiters) look(); };
   const state = { ask: true, protect: true, paid, timeoutMs, key, get also() { return [...always]; } };
   const words = (it) => ({
@@ -943,14 +958,15 @@ export async function askFirst({ key, port = 0, upstream, paid = false, timeoutM
     known.facts.push(...notes.facts.map((f) => ({ ...f, by: named(f.by), at }))); known.rates.push(...notes.rates.filter((r) => r.by).map((r) => ({ ...r, at })));
     known.literals.push(...[...code.matchAll(/\d[\d,]*(?:\.\d+)?/g)].map((m) => ({ value: Number(m[0].replace(/,/g, "")), at })));
     for (const { route, request } of notes.outbox) {
-      const twin = [...held.values()].find((x) => x.same === same(route, request) && ["waiting", "sending"].includes(x.status));
+      // A key that the agent gave may mean another order of the same thing.
+      const order = same(route, request, true), twin = [...held.values()].find((x) => x.order === order && ["waiting", "sending", "failed"].includes(x.status));
       if (twin) { ids.push(twin.id); continue; }
       const before = [...held.values()].filter((x) => x.same === same(route, request) && ["sent", "unknown"].includes(x.status) && !old(x)).pop(), minutes = before && Math.round((at - before.at) / 60_000);
       // Resend delivers one email per key, however often a request arrives. So after a lost answer the key stays the same.
       const key = (x) => Object.entries(x?.request.headers ?? {}).find(([h]) => h.toLowerCase() === "idempotency-key")?.[1], lost = before?.status === "unknown", ago = before ? (minutes < 1 ? "just now" : `${minutes} minute${minutes === 1 ? "" : "s"} ago`) : "";
       if (route.toLowerCase() === "resend:post:/emails" && !Object.keys(request.headers ?? {}).some((h) => h.toLowerCase() === "idempotency-key")) request.headers = { ...request.headers, "Idempotency-Key": (lost && key(before)) || `merit-${randomUUID()}` };
       const card = toCard(route, request), number = (s) => sources(s, { facts: known.facts, rates: known.rates, literals: known.literals.map((l) => l.value), now: at });
-      const it = { id: `held-${held.size + 1}-${session}`, route, request, same: same(route, { ...request }), status: "waiting", at, ...card, numbers: number(card.text), inSubject: number(card.subject), again: !before ? "" : !lost ? `You already sent exactly this, ${ago}.` : `You pressed Send for exactly this ${ago}, and nobody knows if it arrived. ${route.toLowerCase() === "resend:post:/emails" && key({ request }) === key(before) ? "It has the same key, so Resend won't deliver it twice." : "It may arrive twice."}` };
+      const it = { id: `held-${held.size + 1}-${session}`, route, request, same: same(route, request), order, status: "waiting", at, ...card, numbers: number(card.text), inSubject: number(card.subject), again: !before ? "" : !lost ? `You already sent ${order === before.order ? "exactly this" : "the same with another key"}, ${ago}.` : `You pressed Send for exactly this ${ago}, and nobody knows if it arrived. ${route.toLowerCase() === "resend:post:/emails" && key({ request }) === key(before) ? "It has the same key, so Resend won't deliver it twice." : "It may arrive twice."}` };
       held.set(it.id, it); ids.push(it.id); changed(it);
     }
     if (!ids.length) return;
@@ -989,7 +1005,9 @@ export async function askFirst({ key, port = 0, upstream, paid = false, timeoutM
       const clear = Object.keys(b).every((k) => ["ok", "success", "error", "errors", "message", "code", "status", "detail", "request_id", "warning", "response_metadata"].includes(k)) && !/batch|bulk/i.test(it.route);
       if (answer.body_truncated || ((b.ok === false || b.success === false) && !clear)) return Object.assign(it, { status: "unknown", why: `${mystery} It answered: ${JSON.stringify(answer.body).slice(0, 300)}` });
       if (b.ok === false || b.success === false) return Object.assign(it, { status: "failed", why: `${it.service} said no: ${String(typeof (trouble ?? b.message) === "string" ? trouble ?? b.message : JSON.stringify(trouble ?? b.message ?? "without a reason")).slice(0, 300)}. Nothing was sent.` });
-      if (trouble) return Object.assign(it, { status: "unknown", why: `${mystery} It answered: ${JSON.stringify(b).slice(0, 300)}` });
+      // One of many may have been refused, further down in the answer.
+      const refused = (v, depth = 0) => Boolean(v && typeof v === "object" && depth < 6 && Object.entries(v).some(([k, x]) => (/^status(_?code)?$/i.test(k) && Number(x) >= 400 && Number(x) < 600) || (depth && ((/^(ok|success)$/.test(k) && x === false) || (/^errors?$/.test(k) && x && (!Array.isArray(x) || x.length)))) || refused(x, depth + 1)));
+      if (trouble || refused(b)) return Object.assign(it, { status: "unknown", why: `${mystery} It answered: ${JSON.stringify(b).slice(0, 300)}` });
       Object.assign(it, { status: "sent", status_code: answer.status, answer: JSON.stringify(answer.body ?? null).slice(0, 2000) });
     } catch { Object.assign(it, { status: "unknown", why: mystery }); }
   };
@@ -998,7 +1016,7 @@ export async function askFirst({ key, port = 0, upstream, paid = false, timeoutM
     if (request.method === "GET" && path === "") { response.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-security-policy": POLICY, "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" }); return response.end(ASK_PAGE); }
     const given = Buffer.from(String(request.headers["x-merit"] ?? "")), right = Buffer.from(secret);
     if (given.length !== right.length || !timingSafeEqual(given, right) || (request.headers.origin && request.headers.origin !== wire.url)) return json(403, { error: "only the page that Merit opened" });
-    if (request.method === "GET" && path === "/__merit/state") return json(200, { held: [...held.values()].map(({ same: _, ...it }) => it).reverse(), always: [...always] });
+    if (request.method === "GET" && path === "/__merit/state") return json(200, { held: [...held.values()].map(({ same: _, order: __, ...it }) => it).reverse(), always: [...always] });
     if (request.method !== "POST" || path !== "/__merit/decide" || request.headers.origin !== wire.url) return json(403, {});
     let told = {};
     try { told = JSON.parse(body); } catch {}

@@ -9,8 +9,7 @@ import { DOLLARS, money, perform as performHere, PLUGS, type Kept, type Plug, ty
 import { Failed } from "@/public/understudy.mjs";
 import { Audition } from "./Audition";
 import { Duck, PlugArt } from "./Duck";
-import { AskFirst } from "./AskFirst";
-import { Lying, Opening } from "./Email";
+import { Lying } from "./Email";
 import { Rehearse } from "./Rehearse";
 import { Take } from "./Take";
 
@@ -60,7 +59,7 @@ export function Stage({ first }: { first: Show }) {
   useEffect(() => {
     const again = () => void perform(now.current, plugs.current);
     window.addEventListener("offline", again); window.addEventListener("online", again);
-    void getReady(VOICED.flatMap((c) => ["elevenlabs", "deepgram"].map((v) => `/voices/${slug(c)}-${v}.mp3`))).then(setReady);
+    void getReady("/rehearse", VOICED.flatMap((c) => ["elevenlabs", "deepgram"].map((v) => `/voices/${slug(c)}-${v}.mp3`))).then(setReady);
     return () => { window.removeEventListener("offline", again); window.removeEventListener("online", again); };
   }, []);
 
@@ -101,11 +100,13 @@ export function Stage({ first }: { first: Show }) {
     <div className="app">
       <header className="bar">
         <Link className="brand" href="/">Merit</Link>
-        <nav aria-label="Pages"><a href="#agent">Put it on</a><Link href="/proof">Does it hold?</Link></nav>
+        <nav aria-label="Pages"><Link href="/#agent">Your agent</Link><Link href="/proof">Proof</Link></nav>
       </header>
       <main className="theatre">
-        <Opening rate={rate} />
-        <AskFirst />
+        <div className="intro">
+          <h1>What would your app send on a bad day?</h1>
+          <p>A service can be down, or wrong and still say 200 OK. Here you can try both, on our pages and on your own app.</p>
+        </div>
         <Lying rate={rate} />
         <Rehearse />
         <h2 className="then" id="stage">Pull any plug. The show goes on.</h2>

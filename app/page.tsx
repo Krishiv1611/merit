@@ -1,12 +1,10 @@
-import { Stage } from "@/components/Stage";
+import { Front } from "@/components/Front";
+import { Inside } from "@/components/Inside";
+import { Numbers } from "@/components/Numbers";
 import saved from "@/data/show.json";
-import { Failed, inMemory } from "@/public/understudy.mjs";
-import { perform, type Kept } from "@/lib/show";
 
-/** The first scene is drawn from the replies that ship with the page, so it is never empty. The live one replaces it. */
-export default async function Home() {
-  const first = await perform({ city: "Mumbai", pulled: [], ask: async () => { throw new Failed("wasn't asked yet"); }, keep: inMemory(), saved: saved as unknown as Kept, resting: true });
-  // Why nobody was asked yet is our business, not the reader's.
-  const quiet = <P extends { why: string[] } | null>(part: P): P => part && { ...part, why: [] };
-  return <Stage first={{ ...first, place: quiet(first.place), rate: quiet(first.rate) }} />;
+/** One story: an agent's email, and the person who decides. Everything else is on /rehearse and /proof. */
+export default function Home() {
+  const { value, at } = saved['rate:{"from":"USD","to":"INR"}'] as { value: { rate: number }; at: string };
+  return <Front known={{ rate: value.rate, at, live: false }}><Inside /><Numbers /></Front>;
 }

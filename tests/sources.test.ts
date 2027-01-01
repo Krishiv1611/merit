@@ -79,3 +79,9 @@ it("doesn't explain a price with a currency that the message doesn't name", () =
   const rates = [RATE, { from: "EUR", to: "INR", rate: 101.87, by: "Frankfurter", at: now }];
   expect(look("Your $49 ticket costs ₹45.84.", { rates, literals: [0.45, 49] })[1]).toMatchObject({ kind: "moved", says: "Not 49 × 93.56. That is ₹4,584.44. The decimal point moved." });
 });
+it("calls a rate a rate, not one times itself", () => {
+  expect(look("1 USD = ₹93.56, so $49 is ₹4,584.44", { literals: [1, 49] }).map((n: any) => n.says)).toEqual([expect.any(String), "Frankfurter said 93.56, just now. CoinGecko agrees.", expect.any(String), "49 × 93.56. Frankfurter said 93.56, just now. CoinGecko agrees."]);
+});
+it("doesn't back a euro price with a dollar rate", () => {
+  expect(look("Your €49 ticket costs ₹4,584.44.", { literals: [49] })[1]).toMatchObject({ kind: "none", says: "No source found." });
+});

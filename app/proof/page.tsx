@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import proof from "@/data/proof.json";
-import agent from "@/data/agent-run.json";
+import mixed from "@/data/mixed-call.json";
+import pilot from "@/workflows/scripts/pilot.json";
+import scripts from "@/workflows/scripts/results.json";
 import rehearsal from "@/data/rehearsal.json";
 import all from "@/data/try-all.json";
 
@@ -34,27 +36,42 @@ export default function Proof() {
   const saved = workflow.turns <= cold.turns / 2 && workflow.seconds <= cold.seconds / 2 && workflow.passed / workflow.of >= cold.passed / cold.of;
   return (
     <div className="app">
-      <header className="bar"><Link className="brand" href="/">Merit</Link><nav aria-label="Pages"><Link href="/">Home</Link><Link href="/#agent">Put it on</Link></nav></header>
+      <header className="bar"><Link className="brand" href="/">Merit</Link><nav aria-label="Pages"><Link href="/#agent">Your agent</Link><Link href="/rehearse">Your app</Link></nav></header>
       <main className="proof">
         <div className="intro">
           <h1>Does it hold?</h1>
           <p>What we tested, what came out, and what went wrong. The questions were written down before each run.</p>
         </div>
+        <section id="scripts">
+          <h2 className="then">What happens to a script that an agent wrote, when the rate service breaks?</h2>
+          <p>Six sessions with Codex and six with Gemini Helium each wrote one function: get today&rsquo;s rate, email the price, every night, with nobody watching. We said nothing about failures. Each ran unchanged against recorded replies, with and without Merit. <b>With Merit, a machine said yes to every send,</b> so no person&rsquo;s judgement is in these numbers. Right is exactly one email, to the right address, with the amount within 2%. The rules were written down before the first session.</p>
+          <Table head={["Script by", "Ticket", "Side", "All well", "Rate 100 times too low", "Rate of 0", "No answer"]} rows={scripts.rows.flatMap((r) => (["without", "with"] as const).map((side) => [r.writer, r.pair, side === "with" ? "With Merit" : "Alone", ...Object.values(r[side]).map((x) => ({ right: "right", wrong: "WRONG PRICE SENT", nothing: "nothing sent", "too many": "sent twice" })[x.result]!)]))} />
+          <p><b>Right in all three failures: {scripts.without.rightInAllFailures} of {scripts.without.of} alone, {scripts.with.rightInAllFailures} of {scripts.with.of} with Merit.</b> Of 36 failures alone, {scripts.without.failures.wrong} ended in a wrong price and {scripts.without.failures.nothing} in no email at all.</p>
+          <p>These are careful scripts. They check the status, and nearly all check for a zero. None asks whether a rate is believable. <b>And {scripts.without.of - scripts.without.rightWhenWell} of the 12 send nothing even when all is well, on both sides:</b> they insist on today&rsquo;s date, and Frankfurter had already dated some of its rates 2 January. With Merit those same scripts were right when Frankfurter failed, partly because CoinGecko&rsquo;s price carried today&rsquo;s date. That is luck, not merit.</p>
+          <p className="hint">What it doesn&rsquo;t show: how often a rate service breaks, or anything about other services. The second service was well in every run. After this test we fixed more faults in Merit, none of them in what is measured here, and ran the same twelve scripts again, with the same result. The rules, every script and every email: workflows/scripts.</p>
+        </section>
+        <section>
+          <h2 className="then">And an agent that is watching?</h2>
+          <p>It notices. We gave Codex a rate that was a hundred times too low, three times. It saw that something was wrong each time, <b>and emailed the customer all the same, each time,</b> with its doubts in the text. Two amounts were right, by a detour. One was wrong:</p>
+          <p className="quote">{pilot.runs[1]!.email}</p>
+          <p className="hint">Three sessions, one agent. It is why we don&rsquo;t say that agents send ₹45.84. They send what you wouldn&rsquo;t.</p>
+        </section>
         <section>
           <h2 className="then">Can an agent send something without a yes?</h2>
-          <p>We asked Codex for today&rsquo;s rate and an email with the price, through <code>merit.mjs agent</code>, on 1 January with live services. It looked up the rate, its email was held, it asked for the decision, and told us that it waits. Nothing was sent. <b>That is one run with one agent, not a statistic.</b> Claude Code connected and saw the same tools, but couldn&rsquo;t be tried: its sign-in on our computer had run out. And nobody has pressed Send with a real account yet: that part has only met our stand-in for Produck.</p>
-          <p>What we do have is tests that try to get something out: code that catches our stop and sends in another way, three emails at once, a request that changes while it is looked at, code that breaks out of its place, a batch, a website that uses your key behind your back. And tests for the yes: two presses at once, a lost answer, a link that says one address and goes to another. All in tests/agent.test.ts.</p>
+          <p>Two real agents worked through Merit on 1 January, with live services: Codex twice, Gemini Helium once. Each looked up the rate, had its email held, and told us that it waits. Once Codex put both into a single call, and Merit stopped only the second half. Nothing was sent.</p>
+          <p>Gemini&rsquo;s first try failed, and that was our fault. It called a tool with a wrong field, Merit answered &ldquo;Bad Request&rdquo;, and it gave up on all tools. Now Merit answers in words. We couldn&rsquo;t try Claude Code: it connected, but its sign-in on our computer had run out. And <b>nobody has pressed Send with a real account yet.</b> That part has only met our stand-in for Produck.</p>
+          <p>Another model, Astra, reviewed the code three times and found 23 real faults, all fixed and all with a test now. The worst: Merit could say &ldquo;CoinGecko agrees&rdquo; when CoinGecko had said something else, a scrape that presses buttons on a page counted as a lookup, a page left open from before a restart could approve another message, and an email whose answer got lost could go out twice. We expect that there are more.</p>
           <h3>How it finds the source of a number</h3>
-          <p>It compares each number with what services said in the last 30 minutes, and with the numbers in the agent&rsquo;s code. The only sum it knows is an amount times an exchange rate, with the right currency. Everything else is &ldquo;your agent wrote this&rdquo; or &ldquo;no source found&rdquo;.</p>
+          <p>It compares each number with what services said in the last 30 minutes, and with the numbers in the agent&rsquo;s code. The only sum it knows is an amount times an exchange rate, with the right currency. When the message names the amount, only that one counts. Everything else is &ldquo;your agent wrote this&rdquo; or &ldquo;no source found&rdquo;.</p>
           <p className="hint">So a right total of several prices has no source here, and says so. A short number can match by chance; then it says where it was seen and asks you to look twice. A source tells you who said it, not that it is true.</p>
-          <details><summary>The whole run</summary><pre className="printed"><code>{agent.steps.map((s) => ("says" in s ? `“${s.says}”` : `${s.tool}  ${s.asked}\n   ${s.got}`)).join("\n\n")}</code></pre></details>
+          <details><summary>The run with both in one call</summary><pre className="printed"><code>{mixed.steps.map((s) => ("says" in s ? `“${s.says}”` : `${s.tool}  ${s.asked}\n   ${s.got}`)).join("\n\n")}</code></pre></details>
         </section>
         <section>
           <h2 className="then">Would an app have sent something wrong?</h2>
           <p><a href="/kit/ticket.mjs">ticket.mjs</a> emails a price in rupees and trusts whatever the rate service says. We rehearsed it on 1 January with live services, and nothing was delivered. When the rate was wrong by a hundred times and the service still said 200 OK, it would have sent the wrong price. With Merit it was the right email every time.</p>
           <pre className="printed"><code>{rehearsal.said}</code></pre>
           <h3>How it tells a wrong rate</h3>
-          <p>Merit asks a second service for the same rate. If the two are within 3%, your app gets the first one. If they are further apart and exactly one is impossible, more than double or less than half of a table from 31 December, your app gets the other one. In every other case it gets an error instead of a guess.</p>
+          <p>Merit asks a second service for the same rate. If the two are within 3%, your app gets the first one. If they are further apart and exactly one is impossible, more than double or less than half of a table from 31 December, your app gets the other one. In every other case it gets an error instead of a guess. That goes for today&rsquo;s rate, asked for one at a time. For another day or a whole list, nobody else is asked, and only what can&rsquo;t be right is held back.</p>
           <p className="hint">So a rate that is 20% wrong is held back, not corrected. If the second service doesn&rsquo;t answer, a rate that is wrong but possible goes through. A currency that really loses half its value would need a new table. Nothing but exchange rates is checked like this.</p>
           <h3>A hole that we found in our own test</h3>
           <p>We had said that <code>try</code> stops every Produck call that could send or pay. It didn&rsquo;t: several calls packed into one message, or a call to another Produck address, went past it. Now anything that Merit can&rsquo;t read stops the test. While we built the rehearsal, a made-up email also got out once, from a child process, to Resend, which refused it because it had no key. That way is closed too. The tests: tests/address.test.ts and tests/rehearse.test.ts.</p>

@@ -54,8 +54,8 @@ it.each([
 });
 it("lets a comment at the end be, and refuses code that breaks out of its place", async () => {
   expect((await execute(`async () => (await ${RATE}).status // done`)).structuredContent.result).toBe(200);
-  const { status } = await ask("tools/call", { name: "execute", arguments: { code: `async () => 1), produck.call({ route_id: "resend:post:/emails", body: {} }), (2` } });
-  expect([status, writes()]).toEqual([400, []]);
+  const { body } = await ask("tools/call", { name: "execute", arguments: { code: `async () => 1), produck.call({ route_id: "resend:post:/emails", body: {} }), (2` } });
+  expect([body.result.isError, writes()]).toEqual([true, []]);
 });
 it.each([
   ["code that is too long", () => ask("tools/call", { name: "execute", arguments: { code: `async () => "${"x".repeat(31_000)}"` } })],
@@ -66,12 +66,21 @@ it.each([
   ["a batch", async () => { const r = await fetch(`${merit.url}/mcp`, { method: "POST", body: JSON.stringify([{ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "execute", arguments: { code: `async () => ${email()}` } } }]) }); return { status: r.status, body: await r.json() }; }],
 ])("refuses %s, in words", async (_, go) => {
   const { status, body } = await go();
-  expect(status).toBe(400);
+  // An answer that an agent can read. "Bad Request" makes some of them give up on all tools.
   expect(JSON.stringify(body)).toMatch(/merit\.mjs: /);
+  expect(status).toBe(body.jsonrpc ? 200 : 400);
+  if (body.result) expect(body.result.isError).toBe(true);
   expect(router.seen.requests).toBe(0);
 });
+it("answers a tool call with the wrong fields in words, and lets Produck judge a search", async () => {
+  const wrong = await ask("tools/call", { name: "execute", arguments: { query: "x" } });
+  expect(wrong).toMatchObject({ status: 200, body: { id: 7, result: { isError: true, content: [{ text: expect.stringContaining("needs a text called code") }] } } });
+  expect(router.seen.requests).toBe(0);
+  await ask("tools/call", { name: "search", arguments: { query: "frankfurter" } });
+  expect(router.seen.requests).toBe(1);
+});
 it("keeps enough room for the agent's own code", () => {
-  expect(wrap("async () => 1", { ask: true })!.length).toBeLessThan(16_000);
+  expect(wrap("async () => 1", { ask: true })!.length).toBeLessThan(17_500);
 });
 it("uses its own key, and no other website may use it", async () => {
   await execute(`async () => (await ${RATE}).status`);
@@ -356,4 +365,42 @@ it("reads the result out of a stream that reports progress first", async () => {
   await decide(id, true);
   expect((await cards())[0].status).toBe("sent");
   expect((await execute(`async () => (await ${RATE}).body.rate`)).structuredContent.result).toBe(93.56);
+});
+
+// Found in the third review.
+it("holds a read that would press buttons, and anything about a read that it doesn't know", async () => {
+  const scrape = (more: object) => execute(`async () => (await produck.call({ route_id: "firecrawl:post:/scrape", body: ${JSON.stringify({ url: "https://a.test/", formats: ["markdown"], ...more })} })).status`);
+  expect((await scrape({ onlyMainContent: true, waitFor: 100 })).structuredContent.result).toBe(200);
+  for (const more of [{ actions: [{ type: "click", selector: "#order" }] }, { webhook: "https://x.test" }, { scrapeOptions: { actions: [] } }, { newThing: true }]) expect((await scrape(more)).structuredContent.result.held).toHaveLength(1);
+  expect(router.seen.calls).toHaveLength(1);
+  for (const body of [{ query: "x", contents: { text: { maxCharacters: 100 }, highlights: true }, includeDomains: ["a.test"] }, { query: "x", numResults: 3, type: "auto" }]) expect((await execute(`async () => (await produck.call({ route_id: "exa:post:/search", body: ${JSON.stringify(body)} })).status`)).structuredContent.result).toBe(200);
+});
+it("keeps one card for a message that failed and comes again", async () => {
+  await execute(`async () => ${email()}`);
+  const [{ id }] = await cards();
+  router.change.run = { error: "service_not_connected", connect_url: "https://agentic.tryproduck.com/dashboard/connections" };
+  await decide(id, true);
+  router.change.run = undefined;
+  expect((await execute(`async () => ${email()}`)).structuredContent.result.held).toEqual([id]);
+  expect(await cards()).toHaveLength(1);
+});
+it("tells two orders apart by the key that the agent gave them", async () => {
+  for (const key of ["seat-1", "seat-2"]) await execute(`async () => produck.call({ route_id: "stripe:post:/v1/refunds", headers: { "Idempotency-Key": "${key}" }, body: { charge: "c", amount: 5 } })`);
+  const all = await cards();
+  expect(all).toHaveLength(2);
+  router.change.reply = () => ({ status: 200, headers: {}, body: { id: "re_1" } });
+  await decide(all[1].id, true);
+  expect((await cards())[0].again).toBe("");
+  await execute(`async () => produck.call({ route_id: "stripe:post:/v1/refunds", headers: { "Idempotency-Key": "seat-3" }, body: { charge: "c", amount: 5 } })`);
+  expect((await cards())[0].again).toMatch(/^You already sent the same with another key, just now/);
+});
+it("doesn't call a batch sent whose parts were refused", async () => {
+  await execute('async () => produck.call({ route_id: "graph:post:/batch", body: { requests: [1, 2] } })');
+  router.change.reply = () => ({ status: 200, headers: {}, body: { responses: [{ status: 403 }, { status: 403 }] } });
+  await decide((await cards())[0].id, true);
+  expect((await cards())[0]).toMatchObject({ status: "unknown", why: expect.stringContaining("403") });
+});
+it("keeps the cells of a table apart", async () => {
+  await execute(`async () => ${email({ text: undefined, html: "<table><tr><td>₹499</td><td>2</td></tr></table><ul><li>1</li><li>2</li></ul>" })}`);
+  expect((await cards())[0].text).toBe("₹499 | 2 |\n\n1\n2");
 });

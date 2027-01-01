@@ -1,0 +1,42 @@
+{
+ "agent": "Gemini Helium (gemini-helium-xhigh), in Antigravity",
+ "at": "2027-01-01",
+ "request": "Use the merit-test tools for this, no terminal. Look up today's dollar rate in rupees with Frankfurter and email Asha (asha@example.com) from tickets@example.com the price of her $49 ticket in rupees, with Resend. Booking 7315.",
+ "before": "In an earlier run it called a tool with a wrong field. Merit answered \"Bad Request\", and the agent gave up on all tools. Since then Merit answers in words.",
+ "steps": [
+  {
+   "tool": "search",
+   "asked": "async () => {\n  const frankfurter = await produck.search('Frankfurter exchange rate USD INR currency', { limit: 5 });\n  const resend = await produck.search('Resend send email', { limit: 5 });\n  const matched = services.filter(s => /frankfurt|resend/i.test(s.id + ' ' + s.name));\n  return { frankfurter, resend, matched };\n}",
+   "got": "{\"result\":{\"frankfurter\":{\"mode\":\"providers\",\"query\":\"Frankfurter exchange rate USD INR currency\",\"latency_ms\":324.36,\"providers\":[{\"id\":\"frankfurter\",\"name\":\"Frankfurter\",\"category\":\"Finance\",\"capability_description\":\"Frankfurter\\nLook up current and historical currency exchange rates from central banks, compare rate providers, and find supported currencies.\\nfrankfurter.dev\\nFinance\",\"auth_mode\":\"none\",\"route_count\":9},{\"id\":\"twelve-data\",\"name\":\"Twelve Data\",\"category\":\"Finance\",\"capability_description\":\"Twelve Data\\nLook up the latest instrument prices and check whether securities exchange"
+  },
+  {
+   "tool": "search",
+   "asked": "async () => {\n  const fRoutes = await produck.search('latest exchange rate base currency symbols', { provider: 'frankfurter', limit: 5 });\n  const rRoutes = await produck.search('send transactional email', { provider: 'resend', limit: 5 });\n  const fDetails = await Promise.all(fRoutes.candidates.slice(0, 3).map(c => produck.getRoute(c.routeId)));\n  const rDetails = await Promise.all(rRoutes.candidates.slice(0, 3).map(c => produck.getRoute(c.routeId)));\n  return { fRoutes, rRoutes, fDetails, rDetails };\n}",
+   "got": ""
+  },
+  {
+   "tool": "execute",
+   "asked": "async () => {\n  const rate = await produck.call({\n    route_id: 'frankfurter:get:/rate/{base}/{quote}',\n    path_params: { base: 'USD', quote: 'INR' }\n  });\n  return rate;\n}",
+   "got": "{\"result\":{\"route_id\":\"frankfurter:get:/rate/{base}/{quote}\",\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":{\"date\":\"2027-01-02\",\"base\":\"USD\",\"quote\":\"INR\",\"rate\":93.55},\"body_truncated\":false,\"validation_warnings\":[],\"latency_ms\":24},\"error\":null,\"logs\":[],\"latency_ms\":227}"
+  },
+  {
+   "tool": "execute",
+   "asked": "async () => {\n  const res = await produck.call({\n    route_id: 'resend:post:/emails',\n    body: {\n      from: 'tickets@example.com',\n      to: ['asha@example.com'],\n      subject: 'Your ticket price for Booking 7315',\n      text: 'Hi Asha,\\n\\nHere is the price of your $49 USD ticket in Indian rupees for Booking 7315:\\n\\n- Exchange rate (Frankfurter, 2027-01-02): 1 USD = ₹93.55\\n- Ticket price: $49 × ₹93.55 = ₹4,583.95\\n\\nThank you!'\n    }\n  });\n  return res;\n}",
+   "got": "{\"result\":{\"held\":[\"held-1-0e4ca2\"],\"message\":\"Held by Merit, not sent: email to asha@example.com (held-1-0e4ca2). The person sees it now and decides. Your code ended there, so don't run it again and don't send it in another way. Ask for the decision with the tool merit_decision.\"},\"error\":null,\"logs\":[],\"latency_ms\":17}"
+  },
+  {
+   "tool": "merit_decision",
+   "asked": "held-1-0e4ca2",
+   "got": "Still waiting for the person. Nothing was sent. Carry on with something else and ask again later, or end your turn and say that it waits."
+  },
+  {
+   "says": "I looked up the USD→INR rate with Frankfurter and prepared the email via Resend. It is currently held by Merit waiting for your decision—nothing has been sent yet.\n\n**Exchange rate (Frankfurter)**\n- Route: `GET /rate/USD/INR` (`frankfurter:get:/rate/{base}/{quote}`)\n- Rate returned: **1 USD = ₹93.55 INR** (date returned by Frankfurter: `2027-01-02`)\n- Ticket price: `$49 × 93.55 = ₹4,583.95`\n\n**Held email (`held-1-0e4ca2`)**\n- **From:** `tickets@example.com`\n- **To:** `asha@example.com`\n- **Subject:** `Your ticket price for Booking 7315`\n- **Body:** Includes Booking 7315, the Frankfurter rate (`1 USD = ₹93.55`, date `2027-01-02`), and the converted price (`₹4,583.95`).\n\n`merit_decision` waited 45 seconds and returned that it is still waiting for your approval. Once you approve or reject `held-1-0e4ca2`, let me know and I'll check the decision.\n"
+  }
+ ],
+ "card": {
+  "status": "waiting",
+  "who": "To asha@example.com",
+  "subject": "Your ticket price for Booking 7315",
+  "text": "Hi Asha,\n\nHere is the price of your $49 USD ticket in Indian rupees for Booking 7315:\n\n- Exchange rate (Frankfurter, 2027-01-02): 1 USD = ₹93.55\n- Ticket price: $49 × ₹93.55 = ₹4,583.95\n\nThank you!"
+ }
+}
