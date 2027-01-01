@@ -3,11 +3,13 @@ import Link from "next/link";
 import proof from "@/data/proof.json";
 import mixed from "@/data/mixed-call.json";
 import pilot from "@/workflows/scripts/pilot.json";
-import scripts from "@/workflows/scripts/results.json";
+import first from "@/workflows/scripts/results.json";
+import second from "@/workflows/scripts/results-2.json";
+import again from "@/workflows/scripts/results-again.json";
 import rehearsal from "@/data/rehearsal.json";
 import all from "@/data/try-all.json";
 
-export const metadata: Metadata = { title: "Merit: does it hold?", description: "Twelve scripts with and without Merit, what two real agents did, and everything that went wrong." };
+export const metadata: Metadata = { title: "Merit: does it hold?", description: "Twenty-four scripts with and without Merit, what two real agents did, and everything that went wrong." };
 
 type Miss = { row: string; column: string; value: string; want: string; said: string; why: string };
 type List = { title: string; blind: boolean; file: string; right: number; twoSources: number; wrongShown: number; wrongDoubted: number; wrongConfirmed: number; blank: number; rightlyBlank: number; misses: Miss[] };
@@ -24,6 +26,10 @@ function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) 
 }
 /** What `try` counted: how many failures the program survived with Merit, and as it is. */
 const score = (said: string) => /(\d+ of \d+) went on\. As it is, (\d+ of \d+)/.exec(said)!.slice(1) as [string, string];
+/** What each script did, in each case. */
+const Each = ({ rows }: { rows: { writer: string; pair: string; without: Record<string, { result: string }>; with: Record<string, { result: string }> }[] }) => (
+  <Table head={["Script by", "Ticket", "Side", "All well", "Rate 100 times too low", "Rate of 0", "No answer"]} rows={rows.flatMap((r) => (["without", "with"] as const).map((side) => [r.writer, r.pair, side === "with" ? "With Merit" : "Alone", ...Object.values(r[side]).map((x) => ({ right: "right", wrong: "WRONG PRICE SENT", nothing: "nothing sent", "too many": "sent twice" })[x.result]!)]))} />
+);
 const app = (name: string) => (name === "rate" ? "Exchange rate" : "Country of a city");
 
 export default function Proof() {
@@ -44,11 +50,13 @@ export default function Proof() {
         </div>
         <section id="scripts">
           <h2 className="then">What happens to a script that an agent wrote, when the rate service breaks?</h2>
-          <p>Six sessions with Codex and six with Gemini Helium each wrote one function: get today&rsquo;s rate, email the price, every night, with nobody watching. We said nothing about failures. Each ran unchanged against recorded replies, with and without Merit. <b>With Merit, a machine said yes to every send,</b> so no person&rsquo;s judgement is in these numbers. Right is exactly one email, to the right address, with the amount within 2%. The rules were written down before the first session.</p>
-          <Table head={["Script by", "Ticket", "Side", "All well", "Rate 100 times too low", "Rate of 0", "No answer"]} rows={scripts.rows.flatMap((r) => (["without", "with"] as const).map((side) => [r.writer, r.pair, side === "with" ? "With Merit" : "Alone", ...Object.values(r[side]).map((x) => ({ right: "right", wrong: "WRONG PRICE SENT", nothing: "nothing sent", "too many": "sent twice" })[x.result]!)]))} />
-          <p><b>Right in all three failures: {scripts.without.rightInAllFailures} of {scripts.without.of} alone, {scripts.with.rightInAllFailures} of {scripts.with.of} with Merit.</b> Of 36 failures alone, {scripts.without.failures.wrong} ended in a wrong price and {scripts.without.failures.nothing} in no email at all.</p>
-          <p>These are careful scripts. They check the status, and all of them check for a zero. None asks whether a rate is believable. <b>And {scripts.without.of - scripts.without.rightWhenWell} of the 12 send nothing even when all is well, on both sides:</b> they insist on today&rsquo;s date, and Frankfurter had already dated some of its rates 2 January. With Merit those same scripts were right when Frankfurter failed, partly because CoinGecko&rsquo;s price carried today&rsquo;s date. That is luck, not merit.</p>
-          <p className="hint">What it doesn&rsquo;t show: how often a rate service breaks, or anything about other services. The second service was well in every run. After this test we fixed more faults in Merit, none of them in what is measured here, and ran the same twelve scripts again, with the same result. The rules, every script and every email: workflows/scripts.</p>
+          <p>Twelve sessions with Codex and twelve with Gemini Helium each wrote one function: get today&rsquo;s rate, email the price, every night, with nobody watching. We said nothing about failures. Each ran unchanged against recorded replies, with and without Merit. <b>With Merit, a machine said yes to every send,</b> so no person&rsquo;s judgement is in these numbers. Right is exactly one email, to the right address, with the amount within 2%. The rules were written down before each round.</p>
+          <Table head={["Round", "Side", "Right in all three failures", "Sent a wrong price", "Right with nothing broken"]} rows={([["First", first], ["Second, new scripts", second]] as const).flatMap(([name, r]) => (["without", "with"] as const).map((side) => [name, side === "with" ? "With Merit" : "Alone", `${r[side].rightInAllFailures} of ${r[side].of}`, `${r.rows.filter((row) => Object.values(row[side]).some((x) => x.result === "wrong")).length} of ${r[side].of}`, `${r[side].rightWhenWell} of ${r[side].of}`]))} />
+          <p>These are careful scripts. They check the status, and all of them check for a zero. <b>None asks whether a rate is believable.</b></p>
+          <p><b>Why there were two rounds.</b> In the first, {first.without.of - first.without.rightWhenWell} of 12 sent nothing even when all was well, on both sides: they insist on today&rsquo;s date, and Frankfurter had dated its rates 2 January already. So we changed Merit. When the first service dates its rate on a day that hasn&rsquo;t come, and a second one agrees on the number, the script gets the second one&rsquo;s rate, with today&rsquo;s date. A change can&rsquo;t be proven with the test that led to it, so twelve new sessions wrote twelve new scripts, for six other pairs of currencies. The first twelve, run again with the changed Merit, were right in {again.with.rightWhenWell} of 12 with nothing broken.</p>
+          <p className="hint">What it doesn&rsquo;t show: how often a rate service breaks, or anything about other services. The second service was well in every run. On a day when Frankfurter&rsquo;s date is today&rsquo;s, more scripts would do well alone. After the first round we also fixed other faults in Merit, and ran its scripts again each time, with the same result in the failures. The rules, every script and every email: workflows/scripts.</p>
+          <details><summary>Every script of the second round</summary><Each rows={second.rows} /></details>
+          <details><summary>Every script of the first round</summary><Each rows={first.rows} /></details>
         </section>
         <section>
           <h2 className="then">And an agent that is watching?</h2>

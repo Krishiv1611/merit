@@ -6,7 +6,7 @@
 
 **What Merit does.** One file stands between your agent and Produck, on your computer. Lookups go through. Whatever would send, pay, change or delete something waits for your yes, shown as the message it is. Every number in it says where it comes from: which service said it and when, which sum it is, or that only your agent wrote it. After a yes, exactly that message is sent, in one attempt. Your agent never needs your key.
 
-**Does it help?** Codex and Gemini Helium wrote twelve scripts that look up a rate and email a price every night. With a broken exchange-rate service, 12 of 12 emailed the correct price with Merit in all three kinds of failure, against 0 of 12 without, with every send approved automatically. Seven of the twelve emailed a price a hundred times too low; with Merit none did. With nothing broken, 7 of 12 work on both sides. The rules were committed before the first run.
+**Does it help?** Codex and Gemini Helium wrote 24 scripts that look up a rate and email a price every night. With a broken exchange-rate service, 24 of 24 emailed the correct price with Merit in all three kinds of failure, against 0 of 24 without, with every send approved automatically. Fifteen of them emailed a price a hundred times too low; with Merit none did. With nothing broken, in the second round, 12 of 12 worked with Merit and 8 of 12 alone, because careful scripts refuse a rate that is dated tomorrow. The rules were committed before each round.
 
 **And an agent that is watching?** It notices. We gave Codex a wrong rate three times. It doubted each time, and emailed the customer anyway, each time.
 

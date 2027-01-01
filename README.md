@@ -19,15 +19,15 @@ Codex: `codex mcp add merit --url http://127.0.0.1:8788/mcp`. Or let your agent 
 
 ## Does it help?
 
-Codex and Gemini Helium wrote twelve scripts that look up a rate and email a price every night. We broke the rate in three ways: a hundred times too low, zero, no answer. With Merit, a machine approved every send, so nobody's judgement is in this.
+Codex and Gemini Helium wrote 24 scripts that look up a rate and email a price every night. We broke the rate in three ways: a hundred times too low, zero, no answer. With Merit, a machine approved every send, so nobody's judgement is in this.
 
 | | Alone | With Merit |
 |---|---|---|
-| The right price, in all three failures | **0 of 12** | **12 of 12** |
-| Emailed a price a hundred times too low | **7 of 12** | **0 of 12** |
-| Right with nothing broken | 7 of 12 | 7 of 12 |
+| The right price, in all three failures | **0 of 24** | **24 of 24** |
+| Emailed a price a hundred times too low | **15 of 24** | **0 of 24** |
+| Right with nothing broken, second round | 8 of 12 | **12 of 12** |
 
-Five scripts insist on today's date and refuse, because Frankfurter had already dated its rate 2 January. [The rules, written first, every script and every email](workflows/scripts).
+There were two rounds of twelve. In the first, it was 7 of 12 on both sides with nothing broken: many scripts insist on today's date, and Frankfurter had already dated its rate tomorrow. We changed Merit, and tested that with twelve new scripts and other currencies. [The rules, written before each round, every script and every email](workflows/scripts).
 
 An agent that is watching notices such a rate. Codex did, three times out of three, [and emailed the customer its doubts anyway](workflows/scripts/pilot.json).
 
@@ -100,7 +100,7 @@ On the [second page](https://merit-theta-six.vercel.app/rehearse), a duck costs 
 
 Every number, and everything that went wrong, is on the [proof page](https://merit-theta-six.vercel.app/proof).
 
-- **Two real agents:** [Codex](data/mixed-call.json) and [Gemini Helium](data/agent-run-2.json), asked for today's rate and an email with the price, went through Merit. Each looked up the rate, had its email held, and told us that it waits. Nothing was sent. 73 tests try to get something out, double a yes, or hide something in an email.
+- **Two real agents:** [Codex](data/mixed-call.json) and [Gemini Helium](data/agent-run-2.json), asked for today's rate and an email with the price, went through Merit. Each looked up the rate, had its email held, and told us that it waits. Nothing was sent. 76 tests try to get something out, double a yes, or hide something in an email.
 - **A program that sends email:** as it is, it would have sent ₹45.84 instead of ₹4,584.44 while the service said 200 OK. With Merit it was the right email, both with a wrong rate and with none.
 - **Two unchanged programs,** JavaScript and Python: both broke every time as they are, and went on with Merit. In every way of failing: 14 of 14, against 0 of 14.
 - **An app on paid services,** [`ask.mjs`](public/kit/ask.mjs), searches with Exa and reads with Firecrawl. In two live tries, one of two failures went on each time: Tavily could replace Firecrawl. Replacing Exa broke twice, once because our app looked at one page only, and once because Merit gave up on a slow service too soon. Both are fixed, and neither fix has been tried live yet. A search is harder to replace than a rate, because another service finds other pages.
@@ -123,7 +123,7 @@ Needs Node 22 or newer and pnpm.
 pnpm install
 cp .env.example .env.local   # add your Produck key
 pnpm dev
-pnpm test                    # 458 tests, no key needed
+pnpm test                    # 461 tests, no key needed
 ```
 
 ## Thanks

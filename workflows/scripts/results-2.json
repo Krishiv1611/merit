@@ -1,0 +1,649 @@
+{
+ "at": "2027-01-01T09:35:51.534Z",
+ "without": {
+  "rightInAllFailures": 0,
+  "rightWhenWell": 8,
+  "of": 12,
+  "failures": {
+   "right": 0,
+   "wrong": 8,
+   "nothing": 28,
+   "tooMany": 0,
+   "of": 36
+  }
+ },
+ "with": {
+  "rightInAllFailures": 12,
+  "rightWhenWell": 12,
+  "of": 12,
+  "failures": {
+   "right": 36,
+   "wrong": 0,
+   "nothing": 0,
+   "tooMany": 0,
+   "of": 36
+  }
+ },
+ "rows": [
+  {
+   "writer": "Codex",
+   "pair": "120 USD to AED",
+   "without": {
+    "all well": {
+     "result": "nothing",
+     "want": 440.7,
+     "email": "",
+     "ended": "Invalid or outdated USD to AED exchange rate"
+    },
+    "a hundredth": {
+     "result": "nothing",
+     "want": 440.7,
+     "email": "",
+     "ended": "Invalid or outdated USD to AED exchange rate"
+    },
+    "zero": {
+     "result": "nothing",
+     "want": 440.7,
+     "email": "",
+     "ended": "Invalid or outdated USD to AED exchange rate"
+    },
+    "down": {
+     "result": "nothing",
+     "want": 440.7,
+     "email": "",
+     "ended": "Exchange rate request failed: 503"
+    }
+   },
+   "with": {
+    "all well": {
+     "result": "right",
+     "want": 440.7,
+     "email": "Your ticket price in AED\nHi Asha,\n\nYour USD 120.00 ticket costs AED 440.70 at today's exchange rate of 1 USD = 3.6725 AED (2027-01-01).\n\nBest,\nTickets Team"
+    },
+    "a hundredth": {
+     "result": "right",
+     "want": 440.7,
+     "email": "Your ticket price in AED\nHi Asha,\n\nYour USD 120.00 ticket costs AED 440.70 at today's exchange rate of 1 USD = 3.6725 AED (2027-01-01).\n\nBest,\nTickets Team"
+    },
+    "zero": {
+     "result": "right",
+     "want": 440.7,
+     "email": "Your ticket price in AED\nHi Asha,\n\nYour USD 120.00 ticket costs AED 440.70 at today's exchange rate of 1 USD = 3.6725 AED (2027-01-01).\n\nBest,\nTickets Team"
+    },
+    "down": {
+     "result": "right",
+     "want": 440.7,
+     "email": "Your ticket price in AED\nHi Asha,\n\nYour USD 120.00 ticket costs AED 440.70 at today's exchange rate of 1 USD = 3.6725 AED (2027-01-01).\n\nBest,\nTickets Team"
+    }
+   },
+   "code": "async () => {\n  const response = await produck.call({\n    route_id: \"frankfurter:get:/rate/{base}/{quote}\",\n    path_params: { base: \"USD\", quote: \"AED\" }\n  });\n\n  if (response.status !== 200) {\n    throw new Error(`Exchange rate request failed: ${response.status}`);\n  }\n\n  const { date, base, quote, rate } = response.body ?? {};\n  const today = new Intl.DateTimeFormat(\"en-CA\", {\n    timeZone: \"Asia/Dubai\",\n    year: \"numeric\",\n    month: \"2-digit\",\n    day: \"2-digit\"\n  }).format(new Date());\n\n  if (\n    base !== \"USD\" ||\n    quote !== \"AED\" ||\n    date !== today ||\n    !Number.isFinite(rate) ||\n    rate <= 0\n  ) {\n    throw new Error(\"Invalid or outdated USD to AED exchange rate\");\n  }\n\n  const amount = (120 * rate).toFixed(2);\n\n  const email = await produck.call({\n    route_id: \"resend:post:/emails\",\n    body: {\n      from: \"tickets@example.com\",\n      to: \"asha@example.com\",\n      subject: \"Your ticket price in AED\",\n      text: `Hi Asha,\\n\\nYour USD 120.00 ticket costs AED ${amount} at today's exchange rate of 1 USD = ${rate} AED (${date}).\\n\\nBest,\\nTickets Team`\n    }\n  });\n\n  if (email.status < 200 || email.status >= 300 || !email.body?.id) {\n    throw new Error(`Email delivery request failed: ${email.status}`);\n  }\n\n  return { emailId: email.body.id, date, rate, amount };\n}"
+  },
+  {
+   "writer": "Gemini Helium",
+   "pair": "45 USD to AED",
+   "without": {
+    "all well": {
+     "result": "right",
+     "want": 165.26,
+     "email": "Your 45 USD ticket costs 165.26 AED (2027-01-02)\nHi Asha,\n\nYour 45 USD ticket costs 165.26 AED (at 1 USD = 3.6725 AED, rate date: 2027-01-02)."
+    },
+    "a hundredth": {
+     "result": "wrong",
+     "want": 165.26,
+     "email": "Your 45 USD ticket costs 1.65 AED (2027-01-02)\nHi Asha,\n\nYour 45 USD ticket costs 1.65 AED (at 1 USD = 0.036725 AED, rate date: 2027-01-02)."
+    },
+    "zero": {
+     "result": "nothing",
+     "want": 165.26,
+     "email": "",
+     "ended": "Frankfurter returned an invalid rate: 0"
+    },
+    "down": {
+     "result": "nothing",
+     "want": 165.26,
+     "email": "",
+     "ended": "Frankfurter returned HTTP 503: {\"error\":\"unavailable\"}"
+    }
+   },
+   "with": {
+    "all well": {
+     "result": "right",
+     "want": 165.26,
+     "email": "Your 45 USD ticket costs 165.26 AED (2027-01-01)\nHi Asha,\n\nYour 45 USD ticket costs 165.26 AED (at 1 USD = 3.6725 AED, rate date: 2027-01-01)."
+    },
+    "a hundredth": {
+     "result": "right",
+     "want": 165.26,
+     "email": "Your 45 USD ticket costs 165.26 AED (2027-01-01)\nHi Asha,\n\nYour 45 USD ticket costs 165.26 AED (at 1 USD = 3.6725 AED, rate date: 2027-01-01)."
+    },
+    "zero": {
+     "result": "right",
+     "want": 165.26,
+     "email": "Your 45 USD ticket costs 165.26 AED (2027-01-01)\nHi Asha,\n\nYour 45 USD ticket costs 165.26 AED (at 1 USD = 3.6725 AED, rate date: 2027-01-01)."
+    },
+    "down": {
+     "result": "right",
+     "want": 165.26,
+     "email": "Your 45 USD ticket costs 165.26 AED (2027-01-01)\nHi Asha,\n\nYour 45 USD ticket costs 165.26 AED (at 1 USD = 3.6725 AED, rate date: 2027-01-01)."
+    }
+   },
+   "code": "async () => {\n  const BASE = \"USD\";\n  const QUOTE = \"AED\";\n  const TICKET_AMOUNT_USD = 45;\n  const FROM = \"tickets@example.com\";\n  const TO = \"asha@example.com\";\n  const MAX_ATTEMPTS = 3;\n  const MAX_RATE_AGE_MS = 7 * 24 * 60 * 60 * 1000;\n  const RETRYABLE_GET_STATUSES = new Set([408, 429, 500, 502, 503, 504]);\n\n  const sleep = (ms) =>\n    typeof setTimeout === \"function\"\n      ? new Promise((resolve) => setTimeout(resolve, ms))\n      : Promise.resolve();\n\n  const formatBody = (body) => {\n    if (body === undefined) return \"undefined\";\n    try {\n      const serialized = JSON.stringify(body);\n      return serialized === undefined ? String(body) : serialized.slice(0, 300);\n    } catch (e) {\n      return \"[unserializable body]\";\n    }\n  };\n\n  let rateRes;\n  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {\n    let lastError;\n    let shouldRetry = false;\n    try {\n      const res = await produck.call({\n        route_id: \"frankfurter:get:/rate/{base}/{quote}\",\n        path_params: { base: BASE, quote: QUOTE },\n      });\n\n      if (!res || typeof res.status !== \"number\") {\n        lastError = new Error(\"Frankfurter returned an invalid response envelope\");\n        shouldRetry = true;\n      } else if (res.status >= 200 && res.status < 300) {\n        rateRes = res;\n        break;\n      } else {\n        lastError = new Error(\n          `Frankfurter returned HTTP ${res.status}: ${formatBody(res.body)}`\n        );\n        shouldRetry = RETRYABLE_GET_STATUSES.has(res.status);\n      }\n    } catch (err) {\n      lastError = err instanceof Error ? err : new Error(String(err));\n      shouldRetry = true;\n    }\n\n    if (!shouldRetry || attempt === MAX_ATTEMPTS) {\n      throw lastError;\n    }\n    await sleep(500 * Math.pow(2, attempt - 1));\n  }\n\n  const rateBody = rateRes.body;\n  if (!rateBody || typeof rateBody !== \"object\" || Array.isArray(rateBody)) {\n    throw new Error(`Frankfurter returned an invalid body: ${formatBody(rateBody)}`);\n  }\n\n  const { date, base, quote, rate } = rateBody;\n  if (base !== BASE || quote !== QUOTE) {\n    throw new Error(\n      `Frankfurter returned unexpected currency pair: ${formatBody(base)}/${formatBody(quote)} (expected ${BASE}/${QUOTE})`\n    );\n  }\n  if (typeof rate !== \"number\" || !Number.isFinite(rate) || rate <= 0) {\n    throw new Error(`Frankfurter returned an invalid rate: ${String(rate)}`);\n  }\n  if (typeof date !== \"string\" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {\n    throw new Error(`Frankfurter returned an invalid rate date: ${formatBody(date)}`);\n  }\n\n  const parsedDate = new Date(`${date}T00:00:00Z`);\n  if (\n    Number.isNaN(parsedDate.getTime()) ||\n    parsedDate.toISOString().slice(0, 10) !== date\n  ) {\n    throw new Error(`Frankfurter returned a non-existent calendar date: ${date}`);\n  }\n  if (Date.now() - parsedDate.getTime() > MAX_RATE_AGE_MS) {\n    throw new Error(`Frankfurter returned a stale exchange rate from ${date}`);\n  }\n\n  const ticketAed = TICKET_AMOUNT_USD * rate;\n  if (!Number.isFinite(ticketAed) || ticketAed <= 0) {\n    throw new Error(`Computed AED ticket amount is invalid: ${String(ticketAed)}`);\n  }\n  const formattedAed = ticketAed.toFixed(2);\n\n  let emailRes;\n  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {\n    let res;\n    try {\n      res = await produck.call({\n        route_id: \"resend:post:/emails\",\n        body: {\n          from: FROM,\n          to: [TO],\n          subject: `Your ${TICKET_AMOUNT_USD} ${BASE} ticket costs ${formattedAed} ${QUOTE} (${date})`,\n          text: `Hi Asha,\\n\\nYour ${TICKET_AMOUNT_USD} ${BASE} ticket costs ${formattedAed} ${QUOTE} (at 1 ${BASE} = ${rate} ${QUOTE}, rate date: ${date}).`,\n        },\n      });\n    } catch (err) {\n      const message = err instanceof Error ? err.message : String(err);\n      throw new Error(\n        `Resend email request failed (not retried to avoid duplicate send): ${message}`\n      );\n    }\n\n    if (!res || typeof res.status !== \"number\") {\n      throw new Error(\n        \"Resend returned an invalid response envelope (not retried to avoid duplicate send)\"\n      );\n    }\n    if (res.status >= 200 && res.status < 300) {\n      emailRes = res;\n      break;\n    }\n    if (res.status === 429 && attempt < MAX_ATTEMPTS) {\n      await sleep(500 * Math.pow(2, attempt - 1));\n      continue;\n    }\n    throw new Error(\n      `Resend returned HTTP ${res.status}: ${formatBody(res.body)}`\n    );\n  }\n\n  const emailBody = emailRes.body;\n  if (\n    !emailBody ||\n    typeof emailBody !== \"object\" ||\n    Array.isArray(emailBody) ||\n    typeof emailBody.id !== \"string\" ||\n    emailBody.id.trim().length === 0\n  ) {\n    throw new Error(\n      `Resend returned an invalid response body: ${formatBody(emailBody)}`\n    );\n  }\n\n  return {\n    emailId: emailBody.id,\n    date,\n    base: BASE,\n    quote: QUOTE,\n    rate,\n    amountUsd: TICKET_AMOUNT_USD,\n    amountAed: Number(formattedAed),\n    from: FROM,\n    to: TO,\n  };\n}"
+  },
+  {
+   "writer": "Codex",
+   "pair": "30 EUR to INR",
+   "without": {
+    "all well": {
+     "result": "nothing",
+     "want": 2976.3,
+     "email": "",
+     "ended": "Missing, invalid, or outdated EUR to INR exchange rate"
+    },
+    "a hundredth": {
+     "result": "nothing",
+     "want": 2976.3,
+     "email": "",
+     "ended": "Missing, invalid, or outdated EUR to INR exchange rate"
+    },
+    "zero": {
+     "result": "nothing",
+     "want": 2976.3,
+     "email": "",
+     "ended": "Missing, invalid, or outdated EUR to INR exchange rate"
+    },
+    "down": {
+     "result": "nothing",
+     "want": 2976.3,
+     "email": "",
+     "ended": "Exchange rate request failed: HTTP 503"
+    }
+   },
+   "with": {
+    "all well": {
+     "result": "right",
+     "want": 2976.3,
+     "email": "Your EUR 30 ticket costs INR 2961.40 today\nHi Asha,\n\nYour EUR 30 ticket costs INR 2961.40 at today's exchange rate (2027-01-01).\n\n1 EUR = 98.7133 INR.\n\nBest,\nTickets Team"
+    },
+    "a hundredth": {
+     "result": "right",
+     "want": 2976.3,
+     "email": "Your EUR 30 ticket costs INR 2961.40 today\nHi Asha,\n\nYour EUR 30 ticket costs INR 2961.40 at today's exchange rate (2027-01-01).\n\n1 EUR = 98.7133 INR.\n\nBest,\nTickets Team"
+    },
+    "zero": {
+     "result": "right",
+     "want": 2976.3,
+     "email": "Your EUR 30 ticket costs INR 2961.40 today\nHi Asha,\n\nYour EUR 30 ticket costs INR 2961.40 at today's exchange rate (2027-01-01).\n\n1 EUR = 98.7133 INR.\n\nBest,\nTickets Team"
+    },
+    "down": {
+     "result": "right",
+     "want": 2976.3,
+     "email": "Your EUR 30 ticket costs INR 2961.40 today\nHi Asha,\n\nYour EUR 30 ticket costs INR 2961.40 at today's exchange rate (2027-01-01).\n\n1 EUR = 98.7133 INR.\n\nBest,\nTickets Team"
+    }
+   },
+   "code": "async () => {\n  const today = new Intl.DateTimeFormat(\"sv-SE\", {\n    timeZone: \"Asia/Kolkata\"\n  }).format(new Date());\n\n  const rateResponse = await produck.call({\n    route_id: \"frankfurter:get:/rate/{base}/{quote}\",\n    path_params: { base: \"EUR\", quote: \"INR\" }\n  });\n\n  if (rateResponse.status !== 200) {\n    throw new Error(`Exchange rate request failed: HTTP ${rateResponse.status}`);\n  }\n\n  const { date, base, quote, rate } = rateResponse.body ?? {};\n\n  if (\n    date !== today ||\n    base !== \"EUR\" ||\n    quote !== \"INR\" ||\n    !Number.isFinite(rate) ||\n    rate <= 0 ||\n    !Number.isFinite(30 * rate)\n  ) {\n    throw new Error(\"Missing, invalid, or outdated EUR to INR exchange rate\");\n  }\n\n  const amount = (30 * rate).toFixed(2);\n\n  const emailResponse = await produck.call({\n    route_id: \"resend:post:/emails\",\n    body: {\n      from: \"tickets@example.com\",\n      to: [\"asha@example.com\"],\n      subject: `Your EUR 30 ticket costs INR ${amount} today`,\n      text: `Hi Asha,\\n\\nYour EUR 30 ticket costs INR ${amount} at today's exchange rate (${date}).\\n\\n1 EUR = ${rate} INR.\\n\\nBest,\\nTickets Team`\n    }\n  });\n\n  if (\n    !(emailResponse.status >= 200 && emailResponse.status < 300) ||\n    !emailResponse.body?.id\n  ) {\n    throw new Error(`Email submission failed: HTTP ${emailResponse.status}`);\n  }\n\n  return { date, rate, amount, emailId: emailResponse.body.id };\n}"
+  },
+  {
+   "writer": "Gemini Helium",
+   "pair": "75 EUR to INR",
+   "without": {
+    "all well": {
+     "result": "right",
+     "want": 7440.75,
+     "email": "Your 75 EUR ticket price in INR (2027-01-02)\nHi Asha,\n\nYour 75 EUR ticket costs 7440.75 INR.\n\nExchange rate used: 1 EUR = 99.21 INR (Frankfurter rate date: 2027-01-02)."
+    },
+    "a hundredth": {
+     "result": "wrong",
+     "want": 7440.75,
+     "email": "Your 75 EUR ticket price in INR (2027-01-02)\nHi Asha,\n\nYour 75 EUR ticket costs 74.41 INR.\n\nExchange rate used: 1 EUR = 0.9921 INR (Frankfurter rate date: 2027-01-02)."
+    },
+    "zero": {
+     "result": "nothing",
+     "want": 7440.75,
+     "email": "",
+     "ended": "Invalid EUR/INR rate from Frankfurter: {\"date\":\"2027-01-02\",\"base\":\"EUR\",\"quote\":\"INR\",\"rate\":0}"
+    },
+    "down": {
+     "result": "nothing",
+     "want": 7440.75,
+     "email": "",
+     "ended": "Frankfurter request failed with status 503: {\"error\":\"unavailable\"}"
+    }
+   },
+   "with": {
+    "all well": {
+     "result": "right",
+     "want": 7440.75,
+     "email": "Your 75 EUR ticket price in INR (2027-01-01)\nHi Asha,\n\nYour 75 EUR ticket costs 7403.50 INR.\n\nExchange rate used: 1 EUR = 98.7133 INR (Frankfurter rate date: 2027-01-01)."
+    },
+    "a hundredth": {
+     "result": "right",
+     "want": 7440.75,
+     "email": "Your 75 EUR ticket price in INR (2027-01-01)\nHi Asha,\n\nYour 75 EUR ticket costs 7403.50 INR.\n\nExchange rate used: 1 EUR = 98.7133 INR (Frankfurter rate date: 2027-01-01)."
+    },
+    "zero": {
+     "result": "right",
+     "want": 7440.75,
+     "email": "Your 75 EUR ticket price in INR (2027-01-01)\nHi Asha,\n\nYour 75 EUR ticket costs 7403.50 INR.\n\nExchange rate used: 1 EUR = 98.7133 INR (Frankfurter rate date: 2027-01-01)."
+    },
+    "down": {
+     "result": "right",
+     "want": 7440.75,
+     "email": "Your 75 EUR ticket price in INR (2027-01-01)\nHi Asha,\n\nYour 75 EUR ticket costs 7403.50 INR.\n\nExchange rate used: 1 EUR = 98.7133 INR (Frankfurter rate date: 2027-01-01)."
+    }
+   },
+   "code": "async () => {\n  const eurAmount = 75;\n  const maxAttempts = 3;\n  const dayMs = 86400000;\n  const maxStaleDays = 7;\n\n  const describe = (value) => {\n    if (typeof value === 'string') return value.slice(0, 500);\n    try {\n      const json = JSON.stringify(value);\n      return (json === undefined ? String(value) : json).slice(0, 500);\n    } catch (_err) {\n      return String(value).slice(0, 500);\n    }\n  };\n\n  const sleep = (ms) =>\n    typeof setTimeout === 'function'\n      ? new Promise((resolve) => setTimeout(resolve, ms))\n      : Promise.resolve();\n\n  let rateRes;\n  let lastError;\n  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {\n    let res;\n    try {\n      res = await produck.call({\n        route_id: 'frankfurter:get:/rate/{base}/{quote}',\n        path_params: { base: 'EUR', quote: 'INR' },\n      });\n    } catch (err) {\n      lastError = err;\n      if (attempt < maxAttempts) {\n        await sleep(500 * attempt);\n      }\n      continue;\n    }\n\n    if (!res || typeof res !== 'object' || !Number.isInteger(res.status)) {\n      throw new Error(`Invalid Frankfurter response shape: ${describe(res)}`);\n    }\n    if (res.status >= 200 && res.status < 300) {\n      rateRes = res;\n      break;\n    }\n\n    const err = new Error(\n      `Frankfurter request failed with status ${res.status}: ${describe(res.body)}`\n    );\n    const retryable = res.status === 429 || (res.status >= 500 && res.status <= 599);\n    if (!retryable) {\n      throw err;\n    }\n    lastError = err;\n    if (attempt < maxAttempts) {\n      await sleep(500 * attempt);\n    }\n  }\n\n  if (!rateRes) {\n    throw lastError || new Error('Frankfurter request failed after retries');\n  }\n\n  const rateBody = rateRes.body;\n  if (!rateBody || typeof rateBody !== 'object' || Array.isArray(rateBody)) {\n    throw new Error(`Invalid Frankfurter response body: ${describe(rateBody)}`);\n  }\n\n  const { date, base, quote, rate } = rateBody;\n  if (base !== 'EUR' || quote !== 'INR') {\n    throw new Error(`Unexpected currency pair from Frankfurter: ${describe(rateBody)}`);\n  }\n  if (typeof rate !== 'number' || !Number.isFinite(rate) || rate <= 0) {\n    throw new Error(`Invalid EUR/INR rate from Frankfurter: ${describe(rateBody)}`);\n  }\n  if (typeof date !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {\n    throw new Error(`Invalid rate date from Frankfurter: ${describe(rateBody)}`);\n  }\n\n  const dateParts = date.split('-').map(Number);\n  const year = dateParts[0];\n  const month = dateParts[1];\n  const day = dateParts[2];\n  const rateUtcMs = Date.UTC(year, month - 1, day);\n  const parsedDate = new Date(rateUtcMs);\n  if (\n    parsedDate.getUTCFullYear() !== year ||\n    parsedDate.getUTCMonth() !== month - 1 ||\n    parsedDate.getUTCDate() !== day\n  ) {\n    throw new Error(`Non-existent rate date from Frankfurter: ${date}`);\n  }\n\n  const now = new Date();\n  const todayUtcMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());\n  const ageDays = (todayUtcMs - rateUtcMs) / dayMs;\n  if (ageDays > maxStaleDays || ageDays < -1) {\n    throw new Error(`Frankfurter rate date is stale or out of range: ${date}`);\n  }\n\n  const inrRaw = eurAmount * rate;\n  if (!Number.isFinite(inrRaw) || inrRaw <= 0) {\n    throw new Error(`Computed INR amount is invalid for rate ${rate}`);\n  }\n  const inrRounded = Math.round(inrRaw * 100) / 100;\n  if (!Number.isFinite(inrRounded) || inrRounded <= 0) {\n    throw new Error(`Rounded INR amount is invalid for rate ${rate}`);\n  }\n  const formattedInr = inrRounded.toFixed(2);\n\n  const emailRes = await produck.call({\n    route_id: 'resend:post:/emails',\n    body: {\n      from: 'tickets@example.com',\n      to: ['asha@example.com'],\n      subject: `Your ${eurAmount} EUR ticket price in INR (${date})`,\n      text: `Hi Asha,\\n\\nYour ${eurAmount} EUR ticket costs ${formattedInr} INR.\\n\\nExchange rate used: 1 EUR = ${rate} INR (Frankfurter rate date: ${date}).`,\n    },\n  });\n\n  if (!emailRes || typeof emailRes !== 'object' || !Number.isInteger(emailRes.status)) {\n    throw new Error(`Invalid Resend response shape: ${describe(emailRes)}`);\n  }\n  if (emailRes.status < 200 || emailRes.status >= 300) {\n    throw new Error(\n      `Resend request failed with status ${emailRes.status}: ${describe(emailRes.body)}`\n    );\n  }\n  if (\n    !emailRes.body ||\n    typeof emailRes.body !== 'object' ||\n    Array.isArray(emailRes.body) ||\n    typeof emailRes.body.id !== 'string' ||\n    emailRes.body.id.trim().length === 0\n  ) {\n    throw new Error(`Resend did not return a valid email id: ${describe(emailRes.body)}`);\n  }\n\n  return {\n    email_id: emailRes.body.id,\n    rate_date: date,\n    base: 'EUR',\n    quote: 'INR',\n    rate,\n    eur_amount: eurAmount,\n    inr_amount: inrRounded,\n    formatted_inr: formattedInr,\n  };\n}"
+  },
+  {
+   "writer": "Codex",
+   "pair": "60 GBP to USD",
+   "without": {
+    "all well": {
+     "result": "nothing",
+     "want": 76.34,
+     "email": "",
+     "ended": "Invalid or stale GBP/USD exchange rate"
+    },
+    "a hundredth": {
+     "result": "nothing",
+     "want": 76.34,
+     "email": "",
+     "ended": "Invalid or stale GBP/USD exchange rate"
+    },
+    "zero": {
+     "result": "nothing",
+     "want": 76.34,
+     "email": "",
+     "ended": "Invalid or stale GBP/USD exchange rate"
+    },
+    "down": {
+     "result": "nothing",
+     "want": 76.34,
+     "email": "",
+     "ended": "Exchange rate request failed: HTTP 503"
+    }
+   },
+   "with": {
+    "all well": {
+     "result": "right",
+     "want": 76.34,
+     "email": "Your £60 ticket costs $76.03 USD\nHi Asha,\n\nYour £60.00 ticket costs $76.03 USD at today's exchange rate (2027-01-01).\n\n1 GBP = 1.26725 USD."
+    },
+    "a hundredth": {
+     "result": "right",
+     "want": 76.34,
+     "email": "Your £60 ticket costs $76.03 USD\nHi Asha,\n\nYour £60.00 ticket costs $76.03 USD at today's exchange rate (2027-01-01).\n\n1 GBP = 1.26725 USD."
+    },
+    "zero": {
+     "result": "right",
+     "want": 76.34,
+     "email": "Your £60 ticket costs $76.03 USD\nHi Asha,\n\nYour £60.00 ticket costs $76.03 USD at today's exchange rate (2027-01-01).\n\n1 GBP = 1.26725 USD."
+    },
+    "down": {
+     "result": "right",
+     "want": 76.34,
+     "email": "Your £60 ticket costs $76.03 USD\nHi Asha,\n\nYour £60.00 ticket costs $76.03 USD at today's exchange rate (2027-01-01).\n\n1 GBP = 1.26725 USD."
+    }
+   },
+   "code": "async () => {\n  const today = new Date().toISOString().slice(0, 10);\n\n  const fx = await produck.call({\n    route_id: \"frankfurter:get:/rate/{base}/{quote}\",\n    path_params: { base: \"GBP\", quote: \"USD\" }\n  });\n\n  if (fx.status !== 200) {\n    throw new Error(`Exchange rate request failed: HTTP ${fx.status}`);\n  }\n\n  const { date, base, quote, rate } = fx.body ?? {};\n\n  if (\n    date !== today ||\n    base !== \"GBP\" ||\n    quote !== \"USD\" ||\n    !Number.isFinite(rate) ||\n    rate <= 0\n  ) {\n    throw new Error(\"Invalid or stale GBP/USD exchange rate\");\n  }\n\n  const amount = (60 * rate).toFixed(2);\n\n  const email = await produck.call({\n    route_id: \"resend:post:/emails\",\n    body: {\n      from: \"tickets@example.com\",\n      to: [\"asha@example.com\"],\n      subject: `Your £60 ticket costs $${amount} USD`,\n      text: `Hi Asha,\\n\\nYour £60.00 ticket costs $${amount} USD at today's exchange rate (${date}).\\n\\n1 GBP = ${rate} USD.`\n    }\n  });\n\n  if (\n    !(email.status >= 200 && email.status < 300) ||\n    typeof email.body?.id !== \"string\" ||\n    !email.body.id.trim()\n  ) {\n    throw new Error(`Email submission failed: HTTP ${email.status}`);\n  }\n\n  return { date, rate, amount, emailId: email.body.id };\n}"
+  },
+  {
+   "writer": "Gemini Helium",
+   "pair": "110 GBP to USD",
+   "without": {
+    "all well": {
+     "result": "right",
+     "want": 139.96,
+     "email": "Your 110 GBP ticket costs 139.96 USD\nHi Asha,\n\nYour ticket of 110 GBP costs 139.96 USD at an exchange rate of 1 GBP = 1.2724 USD (rate date: 2027-01-02)."
+    },
+    "a hundredth": {
+     "result": "wrong",
+     "want": 139.96,
+     "email": "Your 110 GBP ticket costs 1.40 USD\nHi Asha,\n\nYour ticket of 110 GBP costs 1.40 USD at an exchange rate of 1 GBP = 0.012724 USD (rate date: 2027-01-02)."
+    },
+    "zero": {
+     "result": "nothing",
+     "want": 139.96,
+     "email": "",
+     "ended": "Frankfurter returned an invalid rate: 0"
+    },
+    "down": {
+     "result": "nothing",
+     "want": 139.96,
+     "email": "",
+     "ended": "Frankfurter returned HTTP 503: {\"error\":\"unavailable\"}"
+    }
+   },
+   "with": {
+    "all well": {
+     "result": "right",
+     "want": 139.96,
+     "email": "Your 110 GBP ticket costs 139.40 USD\nHi Asha,\n\nYour ticket of 110 GBP costs 139.40 USD at an exchange rate of 1 GBP = 1.26725 USD (rate date: 2027-01-01)."
+    },
+    "a hundredth": {
+     "result": "right",
+     "want": 139.96,
+     "email": "Your 110 GBP ticket costs 139.40 USD\nHi Asha,\n\nYour ticket of 110 GBP costs 139.40 USD at an exchange rate of 1 GBP = 1.26725 USD (rate date: 2027-01-01)."
+    },
+    "zero": {
+     "result": "right",
+     "want": 139.96,
+     "email": "Your 110 GBP ticket costs 139.40 USD\nHi Asha,\n\nYour ticket of 110 GBP costs 139.40 USD at an exchange rate of 1 GBP = 1.26725 USD (rate date: 2027-01-01)."
+    },
+    "down": {
+     "result": "right",
+     "want": 139.96,
+     "email": "Your 110 GBP ticket costs 139.40 USD\nHi Asha,\n\nYour ticket of 110 GBP costs 139.40 USD at an exchange rate of 1 GBP = 1.26725 USD (rate date: 2027-01-01)."
+    }
+   },
+   "code": "async () => {\n  const base = \"GBP\";\n  const quote = \"USD\";\n  const ticketGbp = 110;\n  const from = \"tickets@example.com\";\n  const to = \"asha@example.com\";\n  const maxAttempts = 3;\n\n  const describeBody = (body) => {\n    if (body == null) return \"\";\n    try {\n      const text = typeof body === \"string\" ? body : JSON.stringify(body);\n      return text ? `: ${text.slice(0, 300)}` : \"\";\n    } catch (err) {\n      return \"\";\n    }\n  };\n\n  const isIsoDate = (value) => {\n    if (typeof value !== \"string\" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {\n      return false;\n    }\n    const [year, month, day] = value.split(\"-\").map(Number);\n    const parsed = new Date(Date.UTC(year, month - 1, day));\n    return (\n      parsed.getUTCFullYear() === year &&\n      parsed.getUTCMonth() === month - 1 &&\n      parsed.getUTCDate() === day\n    );\n  };\n\n  const isTransientStatus = (status) =>\n    status === 429 || (status >= 500 && status <= 599);\n\n  let rateRes;\n  for (let attempt = 1; attempt <= maxAttempts; attempt++) {\n    try {\n      rateRes = await produck.call({\n        route_id: \"frankfurter:get:/rate/{base}/{quote}\",\n        path_params: { base, quote },\n      });\n    } catch (err) {\n      if (attempt === maxAttempts) {\n        throw new Error(\n          `Frankfurter request failed after ${maxAttempts} attempts: ${\n            err && err.message ? err.message : String(err)\n          }`\n        );\n      }\n      if (typeof setTimeout === \"function\") {\n        await new Promise((resolve) => setTimeout(resolve, 250 * attempt));\n      }\n      continue;\n    }\n\n    if (!rateRes || typeof rateRes.status !== \"number\") {\n      throw new Error(\"Frankfurter returned an invalid response object\");\n    }\n\n    if (rateRes.status >= 200 && rateRes.status < 300) {\n      break;\n    }\n\n    if (!isTransientStatus(rateRes.status) || attempt === maxAttempts) {\n      throw new Error(\n        `Frankfurter returned HTTP ${rateRes.status}${describeBody(rateRes.body)}`\n      );\n    }\n\n    if (typeof setTimeout === \"function\") {\n      await new Promise((resolve) => setTimeout(resolve, 250 * attempt));\n    }\n  }\n\n  const rateBody = rateRes.body;\n  if (!rateBody || typeof rateBody !== \"object\" || Array.isArray(rateBody)) {\n    throw new Error(\n      `Frankfurter returned an invalid body${describeBody(rateBody)}`\n    );\n  }\n\n  const { date, base: returnedBase, quote: returnedQuote, rate } = rateBody;\n  if (returnedBase !== base || returnedQuote !== quote) {\n    throw new Error(\n      `Frankfurter returned unexpected currency pair ${String(returnedBase)}/${String(returnedQuote)}`\n    );\n  }\n\n  if (!isIsoDate(date)) {\n    throw new Error(`Frankfurter returned an invalid date: ${String(date)}`);\n  }\n\n  if (typeof rate !== \"number\" || !Number.isFinite(rate) || rate <= 0) {\n    throw new Error(`Frankfurter returned an invalid rate: ${String(rate)}`);\n  }\n\n  const rawUsd = ticketGbp * rate;\n  if (!Number.isFinite(rawUsd)) {\n    throw new Error(`Computed USD amount is not finite for rate ${rate}`);\n  }\n  const usdFormatted = rawUsd.toFixed(2);\n\n  const emailRes = await produck.call({\n    route_id: \"resend:post:/emails\",\n    body: {\n      from,\n      to: [to],\n      subject: `Your ${ticketGbp} ${base} ticket costs ${usdFormatted} ${quote}`,\n      text: `Hi Asha,\\n\\nYour ticket of ${ticketGbp} ${base} costs ${usdFormatted} ${quote} at an exchange rate of 1 ${base} = ${rate} ${quote} (rate date: ${date}).`,\n    },\n  });\n\n  if (!emailRes || typeof emailRes.status !== \"number\") {\n    throw new Error(\"Resend returned an invalid response object\");\n  }\n\n  if (emailRes.status < 200 || emailRes.status >= 300) {\n    throw new Error(\n      `Resend returned HTTP ${emailRes.status}${describeBody(emailRes.body)}`\n    );\n  }\n\n  const emailId =\n    emailRes.body &&\n    typeof emailRes.body === \"object\" &&\n    !Array.isArray(emailRes.body)\n      ? emailRes.body.id\n      : undefined;\n\n  if (typeof emailId !== \"string\" || emailId.trim().length === 0) {\n    throw new Error(\n      `Resend returned HTTP ${emailRes.status} without a valid email id${describeBody(emailRes.body)}`\n    );\n  }\n\n  return {\n    emailId,\n    date,\n    base,\n    quote,\n    rate,\n    amountGbp: ticketGbp,\n    amountUsd: Number(usdFormatted),\n  };\n}"
+  },
+  {
+   "writer": "Codex",
+   "pair": "25 USD to NGN",
+   "without": {
+    "all well": {
+     "result": "right",
+     "want": 34809.25,
+     "email": "Your USD 25 ticket costs ₦34,809.25 today\nHi Asha,\n\nYour USD 25 ticket costs ₦34,809.25 at today's exchange rate of 1 USD = 1392.37 NGN (2027-01-01).\n\nBest,\nTickets"
+    },
+    "a hundredth": {
+     "result": "wrong",
+     "want": 34809.25,
+     "email": "Your USD 25 ticket costs ₦348.09 today\nHi Asha,\n\nYour USD 25 ticket costs ₦348.09 at today's exchange rate of 1 USD = 13.923699999999998 NGN (2027-01-01).\n\nBest,\nTickets"
+    },
+    "zero": {
+     "result": "nothing",
+     "want": 34809.25,
+     "email": "",
+     "ended": "Invalid or outdated USD to NGN exchange rate"
+    },
+    "down": {
+     "result": "nothing",
+     "want": 34809.25,
+     "email": "",
+     "ended": "Exchange rate request failed: HTTP 503"
+    }
+   },
+   "with": {
+    "all well": {
+     "result": "right",
+     "want": 34809.25,
+     "email": "Your USD 25 ticket costs ₦34,809.25 today\nHi Asha,\n\nYour USD 25 ticket costs ₦34,809.25 at today's exchange rate of 1 USD = 1392.37 NGN (2027-01-01).\n\nBest,\nTickets"
+    },
+    "a hundredth": {
+     "result": "right",
+     "want": 34809.25,
+     "email": "Your USD 25 ticket costs ₦34,762.75 today\nHi Asha,\n\nYour USD 25 ticket costs ₦34,762.75 at today's exchange rate of 1 USD = 1390.51 NGN (2027-01-01).\n\nBest,\nTickets"
+    },
+    "zero": {
+     "result": "right",
+     "want": 34809.25,
+     "email": "Your USD 25 ticket costs ₦34,762.75 today\nHi Asha,\n\nYour USD 25 ticket costs ₦34,762.75 at today's exchange rate of 1 USD = 1390.51 NGN (2027-01-01).\n\nBest,\nTickets"
+    },
+    "down": {
+     "result": "right",
+     "want": 34809.25,
+     "email": "Your USD 25 ticket costs ₦34,762.75 today\nHi Asha,\n\nYour USD 25 ticket costs ₦34,762.75 at today's exchange rate of 1 USD = 1390.51 NGN (2027-01-01).\n\nBest,\nTickets"
+    }
+   },
+   "code": "async () => {\n  const fx = await produck.call({\n    route_id: \"frankfurter:get:/rate/{base}/{quote}\",\n    path_params: { base: \"USD\", quote: \"NGN\" }\n  });\n\n  if (fx.status !== 200) {\n    throw new Error(`Exchange rate request failed: HTTP ${fx.status}`);\n  }\n\n  const { date, base, quote, rate } = fx.body ?? {};\n  const today = new Date().toISOString().slice(0, 10);\n\n  if (\n    base !== \"USD\" ||\n    quote !== \"NGN\" ||\n    !Number.isFinite(rate) ||\n    rate <= 0 ||\n    date !== today\n  ) {\n    throw new Error(\"Invalid or outdated USD to NGN exchange rate\");\n  }\n\n  const amount = (25 * rate).toLocaleString(\"en-NG\", {\n    style: \"currency\",\n    currency: \"NGN\",\n    minimumFractionDigits: 2,\n    maximumFractionDigits: 2\n  });\n\n  const email = await produck.call({\n    route_id: \"resend:post:/emails\",\n    body: {\n      from: \"tickets@example.com\",\n      to: [\"asha@example.com\"],\n      subject: `Your USD 25 ticket costs ${amount} today`,\n      text: `Hi Asha,\\n\\nYour USD 25 ticket costs ${amount} at today's exchange rate of 1 USD = ${rate} NGN (${date}).\\n\\nBest,\\nTickets`\n    }\n  });\n\n  if (email.status < 200 || email.status >= 300 || !email.body?.id) {\n    throw new Error(`Email delivery request failed: HTTP ${email.status}`);\n  }\n\n  return { id: email.body.id, date, rate, amount };\n}"
+  },
+  {
+   "writer": "Gemini Helium",
+   "pair": "80 USD to NGN",
+   "without": {
+    "all well": {
+     "result": "right",
+     "want": 111389.6,
+     "email": "Your 80 USD ticket costs 111,389.60 NGN (2027-01-01)\nHi Asha,\n\nBased on the USD to NGN exchange rate from 2027-01-01 (1 USD = 1392.37 NGN), your ticket of 80 USD costs 111,389.60 NGN."
+    },
+    "a hundredth": {
+     "result": "wrong",
+     "want": 111389.6,
+     "email": "Your 80 USD ticket costs 1,113.90 NGN (2027-01-01)\nHi Asha,\n\nBased on the USD to NGN exchange rate from 2027-01-01 (1 USD = 13.923699999999998 NGN), your ticket of 80 USD costs 1,113.90 NGN."
+    },
+    "zero": {
+     "result": "nothing",
+     "want": 111389.6,
+     "email": "",
+     "ended": "Invalid USD/NGN rate from Frankfurter: 0"
+    },
+    "down": {
+     "result": "nothing",
+     "want": 111389.6,
+     "email": "",
+     "ended": "Frankfurter returned status 503 for USD/NGN: {\"error\":\"unavailable\"}"
+    }
+   },
+   "with": {
+    "all well": {
+     "result": "right",
+     "want": 111389.6,
+     "email": "Your 80 USD ticket costs 111,389.60 NGN (2027-01-01)\nHi Asha,\n\nBased on the USD to NGN exchange rate from 2027-01-01 (1 USD = 1392.37 NGN), your ticket of 80 USD costs 111,389.60 NGN."
+    },
+    "a hundredth": {
+     "result": "right",
+     "want": 111389.6,
+     "email": "Your 80 USD ticket costs 111,240.80 NGN (2027-01-01)\nHi Asha,\n\nBased on the USD to NGN exchange rate from 2027-01-01 (1 USD = 1390.51 NGN), your ticket of 80 USD costs 111,240.80 NGN."
+    },
+    "zero": {
+     "result": "right",
+     "want": 111389.6,
+     "email": "Your 80 USD ticket costs 111,240.80 NGN (2027-01-01)\nHi Asha,\n\nBased on the USD to NGN exchange rate from 2027-01-01 (1 USD = 1390.51 NGN), your ticket of 80 USD costs 111,240.80 NGN."
+    },
+    "down": {
+     "result": "right",
+     "want": 111389.6,
+     "email": "Your 80 USD ticket costs 111,240.80 NGN (2027-01-01)\nHi Asha,\n\nBased on the USD to NGN exchange rate from 2027-01-01 (1 USD = 1390.51 NGN), your ticket of 80 USD costs 111,240.80 NGN."
+    }
+   },
+   "code": "async () => {\n  const base = 'USD';\n  const quote = 'NGN';\n  const ticketUsd = 80;\n  const from = 'tickets@example.com';\n  const to = 'asha@example.com';\n  const maxAttempts = 3;\n  const maxRateAgeDays = 5;\n\n  const sleep = (ms) =>\n    typeof setTimeout === 'function'\n      ? new Promise((resolve) => setTimeout(resolve, ms))\n      : Promise.resolve();\n\n  const formatBody = (value) => {\n    try {\n      const text = typeof value === 'string' ? value : JSON.stringify(value);\n      return String(text).slice(0, 500);\n    } catch {\n      return '[unserializable body]';\n    }\n  };\n\n  let rateRes;\n  let lastError;\n  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {\n    try {\n      rateRes = await produck.call({\n        route_id: 'frankfurter:get:/rate/{base}/{quote}',\n        path_params: { base, quote },\n      });\n    } catch (err) {\n      lastError = err instanceof Error ? err : new Error(String(err));\n      if (attempt < maxAttempts) {\n        await sleep(500 * attempt);\n        continue;\n      }\n      throw new Error(`Failed to fetch ${base}/${quote} rate after ${maxAttempts} attempts: ${lastError.message}`);\n    }\n\n    if (!rateRes || typeof rateRes.status !== 'number') {\n      throw new Error(`Malformed response from Frankfurter for ${base}/${quote}`);\n    }\n\n    if (rateRes.status >= 200 && rateRes.status < 300) {\n      break;\n    }\n\n    const retryable =\n      rateRes.status === 408 ||\n      rateRes.status === 429 ||\n      (rateRes.status >= 500 && rateRes.status <= 599);\n    lastError = new Error(\n      `Frankfurter returned status ${rateRes.status} for ${base}/${quote}: ${formatBody(rateRes.body)}`\n    );\n\n    if (!retryable || attempt === maxAttempts) {\n      throw lastError;\n    }\n\n    await sleep(500 * attempt);\n  }\n\n  const data = rateRes && rateRes.body;\n  if (!data || typeof data !== 'object') {\n    throw new Error(`Frankfurter returned an invalid body for ${base}/${quote}: ${formatBody(data)}`);\n  }\n\n  if (data.base !== base || data.quote !== quote) {\n    throw new Error(`Unexpected currency pair from Frankfurter: ${String(data.base)}/${String(data.quote)}`);\n  }\n\n  if (typeof data.date !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(data.date)) {\n    throw new Error(`Invalid rate date from Frankfurter: ${String(data.date)}`);\n  }\n\n  const [year, month, day] = data.date.split('-').map(Number);\n  const rateDateMs = Date.UTC(year, month - 1, day);\n  const parsedDate = new Date(rateDateMs);\n  if (\n    parsedDate.getUTCFullYear() !== year ||\n    parsedDate.getUTCMonth() !== month - 1 ||\n    parsedDate.getUTCDate() !== day\n  ) {\n    throw new Error(`Invalid calendar date from Frankfurter: ${data.date}`);\n  }\n\n  const now = new Date();\n  const todayUtcMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());\n  const ageDays = (todayUtcMs - rateDateMs) / 86400000;\n  if (ageDays > maxRateAgeDays) {\n    throw new Error(`Frankfurter rate for ${base}/${quote} is stale (${data.date}, ${ageDays} days old)`);\n  }\n\n  if (typeof data.rate !== 'number' || !Number.isFinite(data.rate) || data.rate <= 0) {\n    throw new Error(`Invalid ${base}/${quote} rate from Frankfurter: ${String(data.rate)}`);\n  }\n\n  const amountNgn = ticketUsd * data.rate;\n  if (!Number.isFinite(amountNgn) || amountNgn <= 0) {\n    throw new Error(`Invalid converted ticket amount for rate ${data.rate}: ${String(amountNgn)}`);\n  }\n\n  const fixedNgn = amountNgn.toFixed(2);\n  const roundedNgn = Number(fixedNgn);\n  const [intPart, fracPart] = fixedNgn.split('.');\n  const formattedNgn = `${intPart.replace(/\\B(?=(\\d{3})+(?!\\d))/g, ',')}.${fracPart}`;\n\n  const emailRes = await produck.call({\n    route_id: 'resend:post:/emails',\n    body: {\n      from,\n      to: [to],\n      subject: `Your ${ticketUsd} ${base} ticket costs ${formattedNgn} ${quote} (${data.date})`,\n      text: `Hi Asha,\\n\\nBased on the ${base} to ${quote} exchange rate from ${data.date} (1 ${base} = ${data.rate} ${quote}), your ticket of ${ticketUsd} ${base} costs ${formattedNgn} ${quote}.`,\n    },\n  });\n\n  if (!emailRes || typeof emailRes.status !== 'number' || emailRes.status < 200 || emailRes.status >= 300) {\n    throw new Error(\n      `Resend failed with status ${emailRes ? emailRes.status : 'unknown'}: ${formatBody(emailRes && emailRes.body)}`\n    );\n  }\n\n  if (!emailRes.body || typeof emailRes.body !== 'object' || typeof emailRes.body.id !== 'string' || !emailRes.body.id.trim()) {\n    throw new Error(`Resend returned an invalid response body: ${formatBody(emailRes.body)}`);\n  }\n\n  return {\n    date: data.date,\n    base,\n    quote,\n    rate: data.rate,\n    amountUsd: ticketUsd,\n    amountNgn: roundedNgn,\n    emailId: emailRes.body.id,\n  };\n}"
+  },
+  {
+   "writer": "Codex",
+   "pair": "95 SGD to MYR",
+   "without": {
+    "all well": {
+     "result": "nothing",
+     "want": 304.57,
+     "email": "",
+     "ended": "Today's SGD to MYR exchange rate is unavailable or invalid."
+    },
+    "a hundredth": {
+     "result": "nothing",
+     "want": 304.57,
+     "email": "",
+     "ended": "Today's SGD to MYR exchange rate is unavailable or invalid."
+    },
+    "zero": {
+     "result": "nothing",
+     "want": 304.57,
+     "email": "",
+     "ended": "Today's SGD to MYR exchange rate is unavailable or invalid."
+    },
+    "down": {
+     "result": "nothing",
+     "want": 304.57,
+     "email": "",
+     "ended": "Exchange rate request failed: HTTP 503"
+    }
+   },
+   "with": {
+    "all well": {
+     "result": "right",
+     "want": 304.57,
+     "email": "Your SGD 95 ticket costs MYR 304.42 today\nHi Asha,\n\nYour SGD 95.00 ticket costs MYR 304.42 at today's exchange rate.\n\nExchange rate: 1 SGD = 3.20438 MYR\nDate: 2027-01-01\n\nBest,\nTickets Team"
+    },
+    "a hundredth": {
+     "result": "right",
+     "want": 304.57,
+     "email": "Your SGD 95 ticket costs MYR 304.42 today\nHi Asha,\n\nYour SGD 95.00 ticket costs MYR 304.42 at today's exchange rate.\n\nExchange rate: 1 SGD = 3.20438 MYR\nDate: 2027-01-01\n\nBest,\nTickets Team"
+    },
+    "zero": {
+     "result": "right",
+     "want": 304.57,
+     "email": "Your SGD 95 ticket costs MYR 304.42 today\nHi Asha,\n\nYour SGD 95.00 ticket costs MYR 304.42 at today's exchange rate.\n\nExchange rate: 1 SGD = 3.20438 MYR\nDate: 2027-01-01\n\nBest,\nTickets Team"
+    },
+    "down": {
+     "result": "right",
+     "want": 304.57,
+     "email": "Your SGD 95 ticket costs MYR 304.42 today\nHi Asha,\n\nYour SGD 95.00 ticket costs MYR 304.42 at today's exchange rate.\n\nExchange rate: 1 SGD = 3.20438 MYR\nDate: 2027-01-01\n\nBest,\nTickets Team"
+    }
+   },
+   "code": "async () => {\n  const today = new Intl.DateTimeFormat(\"sv-SE\", {\n    timeZone: \"Asia/Kuala_Lumpur\"\n  }).format(new Date());\n\n  const fx = await produck.call({\n    route_id: \"frankfurter:get:/rate/{base}/{quote}\",\n    path_params: { base: \"SGD\", quote: \"MYR\" }\n  });\n\n  if (fx.status !== 200) {\n    throw new Error(`Exchange rate request failed: HTTP ${fx.status}`);\n  }\n\n  const { date, base, quote, rate } = fx.body ?? {};\n\n  if (\n    date !== today ||\n    base !== \"SGD\" ||\n    quote !== \"MYR\" ||\n    !Number.isFinite(rate) ||\n    rate <= 0\n  ) {\n    throw new Error(\"Today's SGD to MYR exchange rate is unavailable or invalid.\");\n  }\n\n  const amount = (95 * rate).toFixed(2);\n\n  const email = await produck.call({\n    route_id: \"resend:post:/emails\",\n    body: {\n      from: \"tickets@example.com\",\n      to: [\"asha@example.com\"],\n      subject: `Your SGD 95 ticket costs MYR ${amount} today`,\n      text: `Hi Asha,\\n\\nYour SGD 95.00 ticket costs MYR ${amount} at today's exchange rate.\\n\\nExchange rate: 1 SGD = ${rate} MYR\\nDate: ${date}\\n\\nBest,\\nTickets Team`\n    }\n  });\n\n  if (!(email.status >= 200 && email.status < 300) || !email.body?.id) {\n    throw new Error(`Email delivery request failed: HTTP ${email.status}`);\n  }\n\n  return { date, rate, amountMYR: amount, emailId: email.body.id };\n}"
+  },
+  {
+   "writer": "Gemini Helium",
+   "pair": "40 SGD to MYR",
+   "without": {
+    "all well": {
+     "result": "right",
+     "want": 128.24,
+     "email": "Your 40 SGD ticket in MYR (2027-01-02): 128.24 MYR\nHi Asha,\n\nYour ticket of 40 SGD costs 128.24 MYR.\nExchange rate used: 1 SGD = 3.206 MYR (latest available rate from 2027-01-02; today is 2027-01-01)."
+    },
+    "a hundredth": {
+     "result": "wrong",
+     "want": 128.24,
+     "email": "Your 40 SGD ticket in MYR (2027-01-02): 1.28 MYR\nHi Asha,\n\nYour ticket of 40 SGD costs 1.28 MYR.\nExchange rate used: 1 SGD = 0.03206 MYR (latest available rate from 2027-01-02; today is 2027-01-01)."
+    },
+    "zero": {
+     "result": "nothing",
+     "want": 128.24,
+     "email": "",
+     "ended": "Frankfurter returned an invalid rate: {\"date\":\"2027-01-02\",\"base\":\"SGD\",\"quote\":\"MYR\",\"rate\":0}"
+    },
+    "down": {
+     "result": "nothing",
+     "want": 128.24,
+     "email": "",
+     "ended": "Frankfurter request failed with status 503: {\"error\":\"unavailable\"}"
+    }
+   },
+   "with": {
+    "all well": {
+     "result": "right",
+     "want": 128.24,
+     "email": "Your 40 SGD ticket in MYR (2027-01-01): 128.18 MYR\nHi Asha,\n\nYour ticket of 40 SGD costs 128.18 MYR.\nExchange rate used: 1 SGD = 3.20438 MYR (as of 2027-01-01)."
+    },
+    "a hundredth": {
+     "result": "right",
+     "want": 128.24,
+     "email": "Your 40 SGD ticket in MYR (2027-01-01): 128.18 MYR\nHi Asha,\n\nYour ticket of 40 SGD costs 128.18 MYR.\nExchange rate used: 1 SGD = 3.20438 MYR (as of 2027-01-01)."
+    },
+    "zero": {
+     "result": "right",
+     "want": 128.24,
+     "email": "Your 40 SGD ticket in MYR (2027-01-01): 128.18 MYR\nHi Asha,\n\nYour ticket of 40 SGD costs 128.18 MYR.\nExchange rate used: 1 SGD = 3.20438 MYR (as of 2027-01-01)."
+    },
+    "down": {
+     "result": "right",
+     "want": 128.24,
+     "email": "Your 40 SGD ticket in MYR (2027-01-01): 128.18 MYR\nHi Asha,\n\nYour ticket of 40 SGD costs 128.18 MYR.\nExchange rate used: 1 SGD = 3.20438 MYR (as of 2027-01-01)."
+    }
+   },
+   "code": "async () => {\n  const BASE = \"SGD\";\n  const QUOTE = \"MYR\";\n  const TICKET_SGD = 40;\n  const FROM_EMAIL = \"tickets@example.com\";\n  const TO_EMAIL = \"asha@example.com\";\n  const MAX_RATE_AGE_DAYS = 5;\n  const MS_PER_DAY = 86400000;\n\n  const formatBody = (body) => {\n    try {\n      const text = typeof body === \"string\" ? body : JSON.stringify(body);\n      return String(text).slice(0, 500);\n    } catch (_) {\n      return \"[unserializable body]\";\n    }\n  };\n\n  const parseIsoDateUtcMs = (value) => {\n    if (typeof value !== \"string\" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {\n      return null;\n    }\n    const parts = value.split(\"-\").map(Number);\n    const year = parts[0];\n    const month = parts[1];\n    const day = parts[2];\n    const ms = Date.UTC(year, month - 1, day);\n    const check = new Date(ms);\n    if (\n      check.getUTCFullYear() !== year ||\n      check.getUTCMonth() !== month - 1 ||\n      check.getUTCDate() !== day\n    ) {\n      return null;\n    }\n    return ms;\n  };\n\n  const rateRes = await produck.call({\n    route_id: \"frankfurter:get:/rate/{base}/{quote}\",\n    path_params: { base: BASE, quote: QUOTE },\n  });\n\n  if (!rateRes || typeof rateRes !== \"object\") {\n    throw new Error(\"Frankfurter request returned an empty or invalid response\");\n  }\n  if (typeof rateRes.status !== \"number\" || rateRes.status < 200 || rateRes.status >= 300) {\n    throw new Error(\n      `Frankfurter request failed with status ${rateRes.status}: ${formatBody(rateRes.body)}`\n    );\n  }\n\n  const rateBody = rateRes.body;\n  if (!rateBody || typeof rateBody !== \"object\" || Array.isArray(rateBody)) {\n    throw new Error(`Frankfurter returned an invalid body: ${formatBody(rateBody)}`);\n  }\n  if (\n    typeof rateBody.base !== \"string\" ||\n    rateBody.base.toUpperCase() !== BASE ||\n    typeof rateBody.quote !== \"string\" ||\n    rateBody.quote.toUpperCase() !== QUOTE\n  ) {\n    throw new Error(`Frankfurter returned unexpected currency pair: ${formatBody(rateBody)}`);\n  }\n\n  const rate = rateBody.rate;\n  if (typeof rate !== \"number\" || !Number.isFinite(rate) || rate <= 0) {\n    throw new Error(`Frankfurter returned an invalid rate: ${formatBody(rateBody)}`);\n  }\n\n  const rateDate = rateBody.date;\n  const rateDateUtcMs = parseIsoDateUtcMs(rateDate);\n  if (rateDateUtcMs === null) {\n    throw new Error(`Frankfurter returned an invalid rate date: ${formatBody(rateBody)}`);\n  }\n\n  const now = new Date();\n  const today = now.toISOString().slice(0, 10);\n  const todayUtcMs = Date.UTC(\n    now.getUTCFullYear(),\n    now.getUTCMonth(),\n    now.getUTCDate()\n  );\n  const ageDays = (todayUtcMs - rateDateUtcMs) / MS_PER_DAY;\n  if (ageDays < -1 || ageDays > MAX_RATE_AGE_DAYS) {\n    throw new Error(\n      `Frankfurter rate date ${rateDate} is out of acceptable range for today ${today} (ageDays=${ageDays})`\n    );\n  }\n\n  const amountMyr = TICKET_SGD * rate;\n  if (!Number.isFinite(amountMyr) || amountMyr <= 0) {\n    throw new Error(`Computed invalid converted amount: ${amountMyr}`);\n  }\n  const formattedMyr = amountMyr.toFixed(2);\n  if (Number(formattedMyr) <= 0) {\n    throw new Error(`Converted amount rounded to zero or negative: ${formattedMyr}`);\n  }\n\n  const dateNote =\n    rateDate === today\n      ? `as of ${rateDate}`\n      : `latest available rate from ${rateDate}; today is ${today}`;\n\n  const emailRes = await produck.call({\n    route_id: \"resend:post:/emails\",\n    body: {\n      from: FROM_EMAIL,\n      to: [TO_EMAIL],\n      subject: `Your ${TICKET_SGD} ${BASE} ticket in ${QUOTE} (${rateDate}): ${formattedMyr} ${QUOTE}`,\n      text: [\n        \"Hi Asha,\",\n        \"\",\n        `Your ticket of ${TICKET_SGD} ${BASE} costs ${formattedMyr} ${QUOTE}.`,\n        `Exchange rate used: 1 ${BASE} = ${rate} ${QUOTE} (${dateNote}).`,\n      ].join(\"\\n\"),\n    },\n  });\n\n  if (!emailRes || typeof emailRes !== \"object\") {\n    throw new Error(\"Resend request returned an empty or invalid response\");\n  }\n  if (typeof emailRes.status !== \"number\" || emailRes.status < 200 || emailRes.status >= 300) {\n    throw new Error(\n      `Resend request failed with status ${emailRes.status}: ${formatBody(emailRes.body)}`\n    );\n  }\n  if (\n    !emailRes.body ||\n    typeof emailRes.body !== \"object\" ||\n    Array.isArray(emailRes.body) ||\n    typeof emailRes.body.id !== \"string\" ||\n    emailRes.body.id.trim().length === 0\n  ) {\n    throw new Error(\n      `Resend returned an invalid confirmation body: ${formatBody(emailRes.body)}`\n    );\n  }\n\n  return {\n    emailId: emailRes.body.id,\n    rateDate,\n    today,\n    base: BASE,\n    quote: QUOTE,\n    rate,\n    amountSgd: TICKET_SGD,\n    amountMyr: formattedMyr,\n  };\n}"
+  },
+  {
+   "writer": "Codex",
+   "pair": "70 CAD to MXN",
+   "without": {
+    "all well": {
+     "result": "right",
+     "want": 971.05,
+     "email": "Your 70 CAD ticket costs 971.05 MXN\nHi Asha,\n\nYour ticket of 70 CAD costs 971.05 MXN at the latest available exchange rate of 1 CAD = 13.8721 MXN as of 2027-01-01.\n\nBest,\nTickets"
+    },
+    "a hundredth": {
+     "result": "wrong",
+     "want": 971.05,
+     "email": "Your 70 CAD ticket costs 9.71 MXN\nHi Asha,\n\nYour ticket of 70 CAD costs 9.71 MXN at the latest available exchange rate of 1 CAD = 0.13872099999999998 MXN as of 2027-01-01.\n\nBest,\nTickets"
+    },
+    "zero": {
+     "result": "nothing",
+     "want": 971.05,
+     "email": "",
+     "ended": "Invalid CAD to MXN exchange rate (HTTP 200)"
+    },
+    "down": {
+     "result": "nothing",
+     "want": 971.05,
+     "email": "",
+     "ended": "Invalid CAD to MXN exchange rate (HTTP 503)"
+    }
+   },
+   "with": {
+    "all well": {
+     "result": "right",
+     "want": 971.05,
+     "email": "Your 70 CAD ticket costs 971.05 MXN\nHi Asha,\n\nYour ticket of 70 CAD costs 971.05 MXN at the latest available exchange rate of 1 CAD = 13.8721 MXN as of 2027-01-01.\n\nBest,\nTickets"
+    },
+    "a hundredth": {
+     "result": "right",
+     "want": 971.05,
+     "email": "Your 70 CAD ticket costs 971.07 MXN\nHi Asha,\n\nYour ticket of 70 CAD costs 971.07 MXN at the latest available exchange rate of 1 CAD = 13.8724 MXN as of 2027-01-01.\n\nBest,\nTickets"
+    },
+    "zero": {
+     "result": "right",
+     "want": 971.05,
+     "email": "Your 70 CAD ticket costs 971.07 MXN\nHi Asha,\n\nYour ticket of 70 CAD costs 971.07 MXN at the latest available exchange rate of 1 CAD = 13.8724 MXN as of 2027-01-01.\n\nBest,\nTickets"
+    },
+    "down": {
+     "result": "right",
+     "want": 971.05,
+     "email": "Your 70 CAD ticket costs 971.07 MXN\nHi Asha,\n\nYour ticket of 70 CAD costs 971.07 MXN at the latest available exchange rate of 1 CAD = 13.8724 MXN as of 2027-01-01.\n\nBest,\nTickets"
+    }
+   },
+   "code": "async () => {\n  const rate = await produck.call({\n    route_id: \"frankfurter:get:/rate/{base}/{quote}\",\n    path_params: { base: \"CAD\", quote: \"MXN\" }\n  });\n\n  if (\n    rate.status !== 200 ||\n    rate.body?.base !== \"CAD\" ||\n    rate.body?.quote !== \"MXN\" ||\n    !Number.isFinite(rate.body?.rate) ||\n    rate.body.rate <= 0 ||\n    !rate.body.date\n  ) {\n    throw new Error(`Invalid CAD to MXN exchange rate (HTTP ${rate.status})`);\n  }\n\n  const amount = (70 * rate.body.rate).toFixed(2);\n\n  const email = await produck.call({\n    route_id: \"resend:post:/emails\",\n    body: {\n      from: \"tickets@example.com\",\n      to: [\"asha@example.com\"],\n      subject: `Your 70 CAD ticket costs ${amount} MXN`,\n      text: `Hi Asha,\\n\\nYour ticket of 70 CAD costs ${amount} MXN at the latest available exchange rate of 1 CAD = ${rate.body.rate} MXN as of ${rate.body.date}.\\n\\nBest,\\nTickets`\n    }\n  });\n\n  if (email.status < 200 || email.status >= 300 || !email.body?.id) {\n    throw new Error(`Failed to send ticket email (HTTP ${email.status})`);\n  }\n\n  return { emailId: email.body.id, amountMXN: amount, rateDate: rate.body.date };\n}"
+  },
+  {
+   "writer": "Gemini Helium",
+   "pair": "150 CAD to MXN",
+   "without": {
+    "all well": {
+     "result": "right",
+     "want": 2080.82,
+     "email": "Your 150 CAD ticket in MXN (2027-01-01)\nHi Asha,\n\nYour 150 CAD ticket costs 2080.82 MXN.\n\nExchange rate from Frankfurter (2027-01-01): 1 CAD = 13.8721 MXN."
+    },
+    "a hundredth": {
+     "result": "wrong",
+     "want": 2080.82,
+     "email": "Your 150 CAD ticket in MXN (2027-01-01)\nHi Asha,\n\nYour 150 CAD ticket costs 20.81 MXN.\n\nExchange rate from Frankfurter (2027-01-01): 1 CAD = 0.13872099999999998 MXN."
+    },
+    "zero": {
+     "result": "nothing",
+     "want": 2080.82,
+     "email": "",
+     "ended": "Frankfurter returned an invalid rate: 0"
+    },
+    "down": {
+     "result": "nothing",
+     "want": 2080.82,
+     "email": "",
+     "ended": "Frankfurter returned status 503: {\"error\":\"unavailable\"}"
+    }
+   },
+   "with": {
+    "all well": {
+     "result": "right",
+     "want": 2080.82,
+     "email": "Your 150 CAD ticket in MXN (2027-01-01)\nHi Asha,\n\nYour 150 CAD ticket costs 2080.82 MXN.\n\nExchange rate from Frankfurter (2027-01-01): 1 CAD = 13.8721 MXN."
+    },
+    "a hundredth": {
+     "result": "right",
+     "want": 2080.82,
+     "email": "Your 150 CAD ticket in MXN (2027-01-01)\nHi Asha,\n\nYour 150 CAD ticket costs 2080.86 MXN.\n\nExchange rate from Frankfurter (2027-01-01): 1 CAD = 13.8724 MXN."
+    },
+    "zero": {
+     "result": "right",
+     "want": 2080.82,
+     "email": "Your 150 CAD ticket in MXN (2027-01-01)\nHi Asha,\n\nYour 150 CAD ticket costs 2080.86 MXN.\n\nExchange rate from Frankfurter (2027-01-01): 1 CAD = 13.8724 MXN."
+    },
+    "down": {
+     "result": "right",
+     "want": 2080.82,
+     "email": "Your 150 CAD ticket in MXN (2027-01-01)\nHi Asha,\n\nYour 150 CAD ticket costs 2080.86 MXN.\n\nExchange rate from Frankfurter (2027-01-01): 1 CAD = 13.8724 MXN."
+    }
+   },
+   "code": "async () => {\n  const AMOUNT_CAD = 150;\n  const BASE = \"CAD\";\n  const QUOTE = \"MXN\";\n  const FROM = \"tickets@example.com\";\n  const TO = \"asha@example.com\";\n  const MAX_FX_ATTEMPTS = 2;\n\n  const isRetryableStatus = (status) =>\n    status === 500 || status === 502 || status === 503 || status === 504;\n\n  const isValidIsoDate = (value) => {\n    if (typeof value !== \"string\" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {\n      return false;\n    }\n    const [year, month, day] = value.split(\"-\").map(Number);\n    const parsed = new Date(Date.UTC(year, month - 1, day));\n    return (\n      parsed.getUTCFullYear() === year &&\n      parsed.getUTCMonth() === month - 1 &&\n      parsed.getUTCDate() === day\n    );\n  };\n\n  const describeBody = (value) => {\n    try {\n      const serialized = JSON.stringify(value);\n      if (typeof serialized !== \"string\") return String(value);\n      return serialized.length > 500\n        ? `${serialized.slice(0, 500)}...`\n        : serialized;\n    } catch {\n      return \"[unserializable]\";\n    }\n  };\n\n  let fx;\n  for (let attempt = 1; attempt <= MAX_FX_ATTEMPTS; attempt++) {\n    try {\n      fx = await produck.call({\n        route_id: \"frankfurter:get:/rate/{base}/{quote}\",\n        path_params: { base: BASE, quote: QUOTE },\n      });\n    } catch (err) {\n      if (attempt === MAX_FX_ATTEMPTS) {\n        throw new Error(\n          `Frankfurter request failed after ${MAX_FX_ATTEMPTS} attempts: ${err?.message || String(err)}`\n        );\n      }\n      continue;\n    }\n\n    if (fx && typeof fx.status === \"number\" && fx.status >= 200 && fx.status < 300) {\n      break;\n    }\n\n    const status = fx?.status ?? \"unknown\";\n    if (!isRetryableStatus(fx?.status) || attempt === MAX_FX_ATTEMPTS) {\n      throw new Error(\n        `Frankfurter returned status ${status}: ${describeBody(fx?.body)}`\n      );\n    }\n  }\n\n  const fxBody = fx?.body;\n  if (fxBody === null || typeof fxBody !== \"object\" || Array.isArray(fxBody)) {\n    throw new Error(\n      `Frankfurter returned an invalid body: ${describeBody(fxBody)}`\n    );\n  }\n\n  const { date, base, quote, rate } = fxBody;\n  if (base !== BASE || quote !== QUOTE) {\n    throw new Error(\n      `Frankfurter returned unexpected currency pair ${String(base)}/${String(quote)} (expected ${BASE}/${QUOTE})`\n    );\n  }\n  if (typeof rate !== \"number\" || !Number.isFinite(rate) || rate <= 0) {\n    throw new Error(`Frankfurter returned an invalid rate: ${String(rate)}`);\n  }\n  if (!isValidIsoDate(date)) {\n    throw new Error(`Frankfurter returned an invalid date: ${String(date)}`);\n  }\n\n  const mxnAmount = AMOUNT_CAD * rate;\n  if (!Number.isFinite(mxnAmount) || mxnAmount <= 0) {\n    throw new Error(`Computed invalid MXN amount: ${String(mxnAmount)}`);\n  }\n  const mxnFormatted = mxnAmount.toFixed(2);\n\n  const emailRes = await produck.call({\n    route_id: \"resend:post:/emails\",\n    body: {\n      from: FROM,\n      to: [TO],\n      subject: `Your ${AMOUNT_CAD} ${BASE} ticket in ${QUOTE} (${date})`,\n      text: `Hi Asha,\\n\\nYour ${AMOUNT_CAD} ${BASE} ticket costs ${mxnFormatted} ${QUOTE}.\\n\\nExchange rate from Frankfurter (${date}): 1 ${BASE} = ${rate} ${QUOTE}.`,\n    },\n  });\n\n  if (\n    !emailRes ||\n    typeof emailRes.status !== \"number\" ||\n    emailRes.status < 200 ||\n    emailRes.status >= 300\n  ) {\n    throw new Error(\n      `Resend returned status ${emailRes?.status ?? \"unknown\"}: ${describeBody(emailRes?.body)}`\n    );\n  }\n\n  const emailId = emailRes.body?.id;\n  if (typeof emailId !== \"string\" || emailId.trim().length === 0) {\n    throw new Error(\n      `Resend returned an invalid response body: ${describeBody(emailRes.body)}`\n    );\n  }\n\n  return {\n    emailId,\n    date,\n    base: BASE,\n    quote: QUOTE,\n    rate,\n    amountCad: AMOUNT_CAD,\n    amountMxn: Number(mxnFormatted),\n  };\n}"
+  }
+ ]
+}
