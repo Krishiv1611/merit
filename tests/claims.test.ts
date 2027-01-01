@@ -1,0 +1,66 @@
+import { readFileSync } from "node:fs";
+import { expect, it } from "vitest";
+import { aboutPackage, aboutProject, claims, fixFor, holes } from "../public/claims.mjs";
+
+const range = (...pairs: [string, string?][]) => pairs.map(([introduced, fixed]) => ({ package: { name: "django", ecosystem: "PyPI" }, ranges: [{ type: "ECOSYSTEM", events: [{ introduced }, ...(fixed ? [{ fixed }] : [])] }] }));
+const DJANGO = [
+  { id: "GHSA-1", aliases: ["CVE-1"], database_specific: { severity: "CRITICAL" }, affected: range(["5.2", "5.2.9"], ["6.0", "6.0.2"]) },
+  { id: "PYSEC-1", aliases: ["CVE-1"], affected: range(["5.2", "5.2.9"]) },
+  { id: "GHSA-2", database_specific: { severity: "LOW" }, affected: range(["4.2", "4.2.30"], ["5.2", "5.2.17"]) },
+];
+it.each([
+  ["pin lodash@4.17.23 and axios@1.15.0 (npm)", [["lodash", "4.17.23", "npm"], ["axios", "1.15.0", "npm"]]],
+  ["pip install Django==5.2.8", [["Django", "5.2.8", "PyPI"]]],
+  ["pip install 'Django[argon2]==5.2.8'.", [["Django", "5.2.8", "PyPI"]]],
+  ["@babel/core@7.20.0 from npm", [["@babel/core", "7.20.0", "npm"]]],
+  ["Please use Django 5.2.8.", [["Django", "5.2.8", null]]],
+  ["Please pin (PyPI): Django@5.2.8, Pillow@12.0.0. Django@5.2.8 again.", [["Django", "5.2.8", "PyPI"], ["Pillow", "12.0.0", "PyPI"]]],
+  ["It is for npm and for pip install users: ws@8.18.3", [["ws", "8.18.3", null]]],
+  ['{ "version": "1.2.3", "dependencies": { "lodash": "4.17.20" } } in package.json', [["lodash", "4.17.20", "npm"]]],
+  ["ssh root@10.0.0.1, mail asha@example.com, needs Node 24.13.0 and Python 3.12.1", []],
+  ["upgrade to 5.2.8, version 1.2.3, lodash@^4.17.20, @types/node, it costs 4,584.44", []],
+])("finds the packages in %j", (message, want) => {
+  const found = claims(message).packages;
+  expect(found.map((p) => [p.name, p.version, p.ecosystem])).toEqual(want);
+  for (const p of found) expect(message.slice(...p.at)).toContain(p.version);
+});
+it("finds GitHub projects, once each", () => {
+  const found = claims("See https://github.com/vercel/next.js/releases/tag/v16.2.6, github.com/a-b/c.git. And https://github.com/vercel/next.js. Not https://github.com/features/actions or https://gist.github.com/x/y.").projects;
+  expect(found.map((p) => `${p.owner}/${p.repo}`)).toEqual(["vercel/next.js", "a-b/c"]);
+});
+it("counts a hole once, whatever it is called", () => {
+  expect(holes([{ id: "GHSA-1", aliases: ["CVE-1"], database_specific: { severity: "HIGH" } }, { id: "PYSEC-1", aliases: ["CVE-1"] }, { id: "GHSA-2", database_specific: { severity: "LOW" } }])).toEqual({ count: 2, worst: "HIGH" });
+  expect(holes([{ id: "A", aliases: ["B"] }, { id: "C", aliases: ["D"] }, { id: "E", aliases: ["B", "D"] }])).toEqual({ count: 1, worst: null });
+  expect(holes([{ id: "A", withdrawn: "2026-01-01T00:00:00Z" }])).toEqual({ count: 0, worst: null });
+});
+it("finds the lowest version on the same line that is above every fix", () => {
+  expect(fixFor("5.2.8", DJANGO)).toBe("5.2.17");
+  expect(fixFor("6.0.1", DJANGO.slice(0, 1))).toBe("6.0.2");
+  expect(fixFor("5.2.8", [...DJANGO, { id: "X", affected: range(["5.0"]) }])).toBeNull();
+  expect(fixFor("5.2.8", [{ id: "X", affected: range(["5.0", "6.0.1"]) }])).toBeNull();
+  expect(fixFor("5.2.8", [])).toBeNull();
+});
+const p = { name: "Django", version: "5.2.8", ecosystem: "PyPI" as const, at: [0, 0] as [number, number] };
+it("says what OSV says, and nothing more", () => {
+  expect(aboutPackage(p, [{ ecosystem: "PyPI", records: DJANGO, fix: { version: "5.2.17", count: 0 } }])).toEqual({ text: "OSV lists 2 known holes in Django 5.2.8, the worst one critical. It lists none in 5.2.17.", level: "bad" });
+  expect(aboutPackage(p, [{ ecosystem: "PyPI", records: DJANGO, fix: { version: "5.2.17", count: 3 } }]).text).toBe("OSV lists 2 known holes in Django 5.2.8, the worst one critical.");
+  expect(aboutPackage(p, [{ ecosystem: "PyPI", records: DJANGO.slice(2) }])).toEqual({ text: "OSV lists 1 known hole in Django 5.2.8, rated low.", level: "note" });
+  expect(aboutPackage(p, [{ ecosystem: "PyPI", records: [] }])).toEqual({ text: "OSV lists no hole in Django 5.2.8 on PyPI. A wrong name looks the same.", level: "note" });
+  // The message names no ecosystem: both were asked, and the answer says where it is from.
+  const q = { ...p, ecosystem: null }, none = { ecosystem: "npm", records: [] };
+  expect(aboutPackage(q, [none, { ecosystem: "PyPI", records: DJANGO }]).text).toBe("OSV lists 2 known holes in Django 5.2.8 on PyPI, the worst one critical.");
+  expect(aboutPackage(q, [none, { ecosystem: "PyPI", records: [] }]).text).toBe("OSV lists no hole in Django 5.2.8 on npm or PyPI. A wrong name looks the same.");
+  expect(aboutPackage(p, null)).toEqual({ text: "OSV couldn't be asked about Django 5.2.8.", level: "unknown" });
+});
+it("says what GitHub shows", () => {
+  const p = { owner: "vercel", repo: "next.js", at: [0, 0] as [number, number] };
+  expect(aboutProject(p, { status: 200, body: { archived: true } }, null)).toEqual({ text: "GitHub: vercel/next.js is archived. Nobody looks after it any more.", level: "bad" });
+  expect(aboutProject(p, { status: 200, body: { archived: false } }, { status: 200, body: { tag_name: "v16.5.3", published_at: "2026-12-17T14:03:24Z" } })).toEqual({ text: "GitHub: vercel/next.js is there. Its newest release is v16.5.3, of 17 Dec 2026.", level: "note" });
+  expect(aboutProject(p, { status: 200, body: { archived: false } }, { status: 404, body: {} }).text).toBe("GitHub: vercel/next.js is there.");
+  expect(aboutProject(p, { status: 404, body: {} }, null)).toEqual({ text: "GitHub doesn't show vercel/next.js: it is private, renamed or not there.", level: "bad" });
+  for (const no of [null, { status: 403, body: {} }, { status: 503, body: {} }]) expect(aboutProject(p, no, null)).toEqual({ text: "GitHub couldn't be asked about vercel/next.js.", level: "unknown" });
+});
+it("is the same in the one file that people download", () => {
+  const cut = (path: string) => /\/\*claims\*\/([\s\S]*?)\/\*claims\*\//.exec(readFileSync(path, "utf8"))![1]!.replace(/\r/g, "");
+  expect(cut("public/merit.mjs")).toBe(cut("public/claims.mjs"));
+});
