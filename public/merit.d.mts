@@ -12,3 +12,5 @@ export function rehearseLive(command: string[], options?: any): Promise<{ url: s
 export const USUAL: { date: string; rates: Record<string, number> };
 export function judge(ended: any, healthy: any, options: { expect?: string; kind?: string }): ["right" | "wrong" | "unknown", string];
 export function tryOn(command: string[], options?: any): Promise<0 | 1 | 2>;
+export function askFirst(options: { key: string; port?: number; upstream?: string; paid?: boolean; timeoutMs?: number; waitMs?: number; onChange?: (held: any) => void }): Promise<{ url: string; secret: string; held: Map<string, any>; close(): void }>;
+export const sources: (message: string, known?: any) => { text: string; at: [number, number]; kind: "sum" | "service" | "moved" | "agent" | "none"; says: string; money: boolean }[];

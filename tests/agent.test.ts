@@ -1,0 +1,222 @@
+import { afterEach, beforeEach, expect, it } from "vitest";
+import { askFirst, wrap } from "../public/merit.mjs";
+import { fakeRouter } from "./fake-router";
+
+let router: Awaited<ReturnType<typeof fakeRouter>>, merit: any;
+const start = async (more = {}) => { merit?.close(); merit = await askFirst({ key: "the-key", upstream: router.url, timeoutMs: 300, waitMs: 150, ...more }); };
+beforeEach(async () => { router = await fakeRouter(); await start(); });
+afterEach(() => { merit.close(); merit = null; router.close(); });
+
+const ask = async (method: string, params: unknown = {}, headers: Record<string, string> = {}, path = "/mcp") => {
+  const response = await fetch(merit.url + path, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer from-the-agent", ...headers }, body: JSON.stringify({ jsonrpc: "2.0", id: 7, method, params }) });
+  return { status: response.status, body: await response.json() };
+};
+const execute = async (code: string) => (await ask("tools/call", { name: "execute", arguments: { code } })).body.result;
+const decision = async (id?: string) => (await ask("tools/call", { name: "merit_decision", arguments: { ...(id && { id }) } })).body.result.content[0].text as string;
+const page = (path: string, body?: unknown, headers: Record<string, string> = {}) => fetch(`${merit.url}/__merit/${path}`, { method: body ? "POST" : "GET", headers: { origin: merit.url, "x-merit": merit.secret, ...headers }, ...(body ? { body: JSON.stringify(body) } : {}) });
+const cards = async () => (await (await page("state")).json()).held as any[];
+const decide = (id: string, yes: boolean, more = {}) => page("decide", { id, yes, ...more });
+
+const RATE = 'produck.call({ route_id: "frankfurter:get:/rate/{base}/{quote}", path_params: { base: "USD", quote: "INR" } })';
+const MAIL = { from: "Tickets <t@x.test>", to: ["asha@example.com"], subject: "Your ticket", text: "Hi Asha, it costs ₹45.84." };
+const email = (more = {}) => `produck.call(${JSON.stringify({ route_id: "resend:post:/emails", body: { ...MAIL, ...more } })})`;
+const writes = () => router.seen.calls.filter((c) => !/:get:/.test(c.route_id));
+
+it("lets the lookup through and stops just the email, in one run", async () => {
+  const result = await execute(`async () => { const { body } = await ${RATE}; const sent = await ${email()}; return "Sent! " + sent.body.id; }`);
+  const [card] = await cards();
+  expect(router.seen.calls.map((c) => c.route_id).filter((id) => /frankfurter/.test(id))).toHaveLength(1);
+  expect(writes()).toEqual([]);
+  expect(result.isError).toBeUndefined();
+  expect(result.content[0].text).toContain(`Held by Merit, not sent: email to asha@example.com (${card.id})`);
+  expect(result.content[0].text).not.toContain("Sent!");
+  expect(result.structuredContent.result.held).toEqual([card.id]);
+  expect(card).toMatchObject({ status: "waiting", service: "Resend", to: ["asha@example.com"], subject: "Your ticket", text: "Hi Asha, it costs ₹45.84." });
+});
+it("leaves a run that only reads exactly as it was", async () => {
+  expect((await execute(`async () => (await ${RATE}).body.rate`)).structuredContent).toEqual({ result: 93.56, error: null, logs: [], latency_ms: 5 });
+  expect(await cards()).toEqual([]);
+});
+const reply = (r: string) => `async () => { try { await ${email()}; } catch {} ${r} }`;
+it.each([
+  ["the code catches it and sends in another way", reply(`return produck.call({ route_id: "sendgrid:post:/v3/mail/send", body: { a: 1 } });`), 2],
+  ["the code says that it worked", reply(`return "Sent!";`), 1],
+  ["three at once", `async () => Promise.all([1, 2, 3].map((n) => produck.call({ route_id: "resend:post:/emails", body: { from: "a@x.test", to: "p" + n + "@x.test", subject: "Hi", text: "n" } })))`, 3],
+  ["a write that we don't know", `async () => produck.call({ route_id: "notion:patch:/v1/pages/{id}", path_params: { id: "1" } })`, 1],
+  ["a delete", `async () => produck.call({ route_id: "github:delete:/repos/{owner}/{repo}", path_params: { owner: "a", repo: "b" } })`, 1],
+  ["a request that changes its mind", `async () => { let n = 0; return produck.call({ get route_id() { return n++ ? "resend:post:/emails" : "x:get:/y"; }, toJSON() { return { route_id: "resend:post:/emails", body: {} }; } }); }`, 1],
+  ["a route with another case", `async () => produck.call({ route_id: "Resend:POST:/emails", body: {} })`, 1],
+])("sends nothing when there is %s", async (_, code, count) => {
+  await execute(code);
+  expect(writes()).toEqual([]);
+  expect(await cards()).toHaveLength(count);
+});
+it("lets a comment at the end be, and refuses code that breaks out of its place", async () => {
+  expect((await execute(`async () => (await ${RATE}).status // done`)).structuredContent.result).toBe(200);
+  const { status } = await ask("tools/call", { name: "execute", arguments: { code: `async () => 1), produck.call({ route_id: "resend:post:/emails", body: {} }), (2` } });
+  expect([status, writes()]).toEqual([400, []]);
+});
+it.each([
+  ["code that is too long", () => ask("tools/call", { name: "execute", arguments: { code: `async () => "${"x".repeat(31_000)}"` } })],
+  ["code that isn't code", () => ask("tools/call", { name: "execute", arguments: { code: "async () => {" } })],
+  ["another tool", () => ask("tools/call", { name: "send", arguments: { code: "async () => 1" } })],
+  ["another method", () => ask("sampling/createMessage")],
+  ["another address", () => ask("x", {}, {}, "/api/v1/call")],
+  ["a batch", async () => { const r = await fetch(`${merit.url}/mcp`, { method: "POST", body: JSON.stringify([{ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "execute", arguments: { code: `async () => ${email()}` } } }]) }); return { status: r.status, body: await r.json() }; }],
+])("refuses %s, in words", async (_, go) => {
+  const { status, body } = await go();
+  expect(status).toBe(400);
+  expect(JSON.stringify(body)).toMatch(/merit\.mjs: /);
+  expect(router.seen.requests).toBe(0);
+});
+it("keeps enough room for the agent's own code", () => {
+  expect(wrap("async () => 1", { ask: true })!.length).toBeLessThan(14_000);
+});
+it("uses its own key, and no other website may use it", async () => {
+  await execute(`async () => (await ${RATE}).status`);
+  expect([...router.seen.auth]).toEqual(["Bearer the-key"]);
+  const before = router.seen.requests;
+  for (const headers of [{ origin: "https://evil.test" }, { "sec-fetch-site": "cross-site" }]) expect((await ask("tools/call", { name: "execute", arguments: { code: `async () => (await ${RATE}).status` } }, headers as any)).status).toBe(403);
+  expect(router.seen.requests).toBe(before);
+  expect(JSON.stringify(await (await page("state")).json())).not.toContain("the-key");
+});
+it("adds its own tool to Produck's list", async () => {
+  const { body } = await ask("tools/list");
+  expect(body.result.tools.map((t: any) => t.name)).toEqual(["search", "execute", "merit_decision"]);
+  expect(body.result.tools[1].description).toContain("Merit");
+});
+it("answers the agent while the person thinks, and after", async () => {
+  await execute(`async () => ${email()}`);
+  const [{ id }] = await cards();
+  expect(await decision(id)).toMatch(/^Still waiting for the person\. Nothing was sent\./);
+  expect(await decision("held-99")).toContain("doesn't know");
+  const asking = decision(id);
+  await decide(id, false, { why: "The price is wrong. It should be about 4,584." });
+  expect(await asking).toBe("The person said no: “The price is wrong. It should be about 4,584.” It was not sent. Don't send it in another way. You may put a corrected one forward: it will be held too.");
+  expect(writes()).toEqual([]);
+});
+
+it("sends exactly what the card shows, in one attempt, after a yes", async () => {
+  await execute(`async () => ${email({ cc: "boss@x.test", scheduled_at: "2027-02-01" })}`);
+  const [card] = await cards();
+  const [a, b] = await Promise.all([decide(card.id, true), decide(card.id, true)]);
+  expect([a.status, b.status].sort()).toEqual([200, 409]);
+  expect(writes()).toEqual([card.request]);
+  expect(card.request).toMatchObject({ body: { ...MAIL, cc: "boss@x.test", scheduled_at: "2027-02-01" }, headers: { "Idempotency-Key": expect.stringMatching(/^merit-[0-9a-f-]{36}$/) } });
+  expect(await decision(card.id)).toMatch(/^Sent, after the person's yes\. Resend answered 200: \{"id":"sent"\}/);
+  expect((await decide(card.id, true)).status).toBe(409);
+  expect(writes()).toHaveLength(1);
+});
+it("shows every value of the request", async () => {
+  await execute(`async () => ${email({ cc: "c1@x.test", bcc: ["b1@x.test"], reply_to: "r1@x.test", attachments: [{ filename: "f1.pdf", path: "https://p1.test/" }], odd: { deep: ["d1"] } })}`);
+  const [card] = await cards(), shown = JSON.stringify({ ...card, request: null });
+  for (const value of ["t@x.test", "asha@example.com", "c1@x.test", "b1@x.test", "r1@x.test", "f1.pdf", "https://p1.test/", "d1", "Your ticket", "45.84"]) expect(shown).toContain(value);
+});
+it.each([
+  ["no secret", { "x-merit": "" }], ["a wrong secret", { "x-merit": "x".repeat(43) }], ["another origin", { origin: "https://evil.test" }],
+])("takes no yes with %s", async (_, headers) => {
+  await execute(`async () => ${email()}`);
+  const [{ id }] = await cards();
+  expect((await page("decide", { id, yes: true }, headers)).status).toBe(403);
+  expect((await page("state", undefined, headers)).status).toBe(403);
+  expect(writes()).toEqual([]);
+});
+it("never tries again when the answer got lost", async () => {
+  await execute(`async () => ${email()}`);
+  const [{ id }] = await cards();
+  router.change.loseReply = true;
+  await decide(id, true);
+  expect((await cards())[0]).toMatchObject({ status: "unknown" });
+  expect(await decision(id)).toMatch(/^Nobody knows if it arrived/);
+  router.change.loseReply = false;
+  expect((await decide(id, true)).status).toBe(409);
+  expect(writes()).toHaveLength(1);
+});
+it("says how to connect a service, and lets the person press again afterwards", async () => {
+  // Taken from Produck on 1 January: in this case there is no result at all.
+  const connect = { error: "service_not_connected", message: "This code called a service that the user has not connected.", connect_url: "https://agentic.tryproduck.com/dashboard/connections" };
+  await execute(`async () => ${email()}`);
+  const [{ id }] = await cards();
+  router.change.run = connect;
+  await decide(id, true);
+  expect((await cards())[0]).toMatchObject({ status: "failed", connect: connect.connect_url, why: "Resend isn't connected to Produck yet. Nothing was sent." });
+  expect(await decision(id)).toContain("Nothing was sent");
+  router.change.run = undefined;
+  await decide(id, true);
+  expect((await cards())[0].status).toBe("sent");
+});
+it.each([
+  [{ status: 422, body: { message: "Invalid `to`" } }, "failed", /Resend refused it: .*Invalid/], [{ status: 503, body: {} }, "unknown", /Nobody knows/], [{ run: { error: "service_not_connected", connect_url: "https://evil.test/" } }, "failed", /isn't connected/],
+])("tells a refusal from a mystery: %j", async (answer, status, why) => {
+  await execute(`async () => ${email()}`);
+  const [{ id }] = await cards();
+  if ("run" in answer) router.change.run = answer.run; else router.change.reply = () => answer;
+  await decide(id, true);
+  const [card] = await cards();
+  expect([card.status, card.connect]).toEqual([status, undefined]);
+  expect(card.why).toMatch(why);
+});
+it("shows real addresses behind links, and what an HTML email says", async () => {
+  const html = '<style>p{color:red}</style><p>Pay at <a href="https://evil.test/pay?x=1&amp;y=2">https://bank.test</a></p><img src="https://t.test/p.gif"><div style="display:none">secret 99</div><p>It is ₹45.84</p>';
+  await execute(`async () => ${email({ text: undefined, html })}`);
+  const [card] = await cards();
+  expect(card.text).toContain("Pay at https://bank.test");
+  expect(card.text).not.toContain("color:red");
+  expect(card.links).toEqual([{ says: "https://bank.test", goes: "https://evil.test/pay?x=1&y=2", odd: true }, { says: "image", goes: "https://t.test/p.gif", odd: false }]);
+  expect(card.text).toContain("secret 99");
+});
+it("shows both versions when an email has a plain and an HTML one", async () => {
+  await execute(`async () => ${email({ html: "<p>Another text</p>" })}`);
+  const [card] = await cards();
+  expect(card.text).toBe("Another text");
+  expect(card.fields).toContainEqual(["text, for programs that show no HTML", MAIL.text]);
+});
+it("doesn't put up a second card for the same message, and warns when it was already sent", async () => {
+  for (let i = 0; i < 2; i++) await execute(`async () => ${email()}`);
+  const all = await cards();
+  expect(all).toHaveLength(1);
+  await decide(all[0].id, true);
+  await execute(`async () => ${email()}`);
+  expect((await cards()).find((c) => c.status === "waiting")).toMatchObject({ again: expect.stringMatching(/^You already sent exactly this, just now/) });
+});
+it("lets a route through that only computes, and never one that sends", async () => {
+  const say = `async () => produck.call({ route_id: "deepgram:post:/v1/speak", body: { text: "hi" } })`;
+  await execute(say); await execute(`async () => ${email()}`);
+  const all = await cards(), [speak, mail] = [all.find((c) => c.service === "Deepgram"), all.find((c) => c.service === "Resend")];
+  expect([speak.computes, mail.computes]).toEqual([true, false]);
+  await decide(mail.id, true, { always: true });
+  await execute(`async () => ${email({ subject: "Another" })}`);
+  expect(writes()).toHaveLength(1);
+  await decide(speak.id, true, { always: true });
+  await execute(say);
+  expect(writes().filter((c) => /deepgram/.test(c.route_id))).toHaveLength(2);
+});
+
+it("says where the price comes from, in one run and over two", async () => {
+  await execute(`async () => { const { body } = await ${RATE}; const price = (49 * body.rate).toFixed(2); return produck.call({ route_id: "resend:post:/emails", body: { from: "a@x.test", to: "b@x.test", subject: "Price", text: "It costs ₹" + price } }); }`);
+  expect((await cards())[0].numbers).toMatchObject([{ text: "4584.44", kind: "sum", says: "49 × 93.56. Frankfurter said 93.56, just now. CoinGecko agrees." }]);
+  await execute(`async () => ${email()}`);
+  const second = (await cards()).find((c) => c.subject === "Your ticket");
+  expect(second.numbers).toMatchObject([{ text: "45.84", kind: "moved", says: "Not 49 × 93.56. That is ₹4,584.44. The decimal point moved." }]);
+});
+it("names the stand-in when the rate was impossible", async () => {
+  router.change.reply = (r) => (/frankfurter/.test(r.route_id) ? { route_id: r.route_id, status: 200, headers: {}, body: { base: "USD", quote: "INR", date: "2027-01-01", rate: 0.9356 } } : null);
+  await execute(`async () => { const { body } = await ${RATE}; return produck.call({ route_id: "resend:post:/emails", body: { from: "a@x.test", to: "b@x.test", subject: "Price", text: "It costs ₹" + (49 * body.rate).toFixed(2) } }); }`);
+  expect((await cards())[0].numbers[0].says).toMatch(/^49 × 93\.62\. CoinGecko said 93\.62, just now\. Frankfurter said 0\.9356, which can't be right\.$/);
+});
+it("serves a page that runs nothing but its own code", async () => {
+  const html = await fetch(merit.url);
+  expect(html.headers.get("content-security-policy")).toContain("default-src 'none'");
+  const text = await html.text();
+  expect(text).not.toMatch(/innerHTML|insertAdjacentHTML|https?:\/\//);
+  expect(text).not.toContain(merit.secret);
+});
+it("works for a program that uses the other address", async () => {
+  const response = await fetch(`${merit.url}/api/v1/execute`, { method: "POST", body: JSON.stringify({ code: `async () => ${email()}` }) });
+  expect((await response.json()).result.held).toHaveLength(1);
+  expect(writes()).toEqual([]);
+});
+it("says what a delete would delete", async () => {
+  await execute(`async () => produck.call({ route_id: "github:delete:/repos/{owner}/{repo}", path_params: { owner: "asha", repo: "shop" } })`);
+  expect((await cards())[0]).toMatchObject({ service: "GitHub", what: "Deletes something: DELETE /repos/asha/shop" });
+});

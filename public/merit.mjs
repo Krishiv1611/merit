@@ -1,19 +1,24 @@
 #!/usr/bin/env node
 /**
- * See your own app lose a service, and then keep going. One file, no dependencies, Node 22 or newer.
+ * Nothing goes out through Produck before you have read it. And your app keeps going when a service fails. One file, no dependencies, Node 22 or newer.
  *
+ *   node merit.mjs agent                      lets your coding agent look things up, and asks you before it sends anything
  *   node merit.mjs try -- node app.mjs        breaks each service your app reads from, without and with an understudy
  *   node merit.mjs run -- npm start           keeps an understudy ready while your app runs
  *   node merit.mjs rehearse -- npm start      shows the emails it would send on a bad day, and delivers none
  *
- * It stands between your app and Produck, on this computer only (127.0.0.1). It changes no file. It never prints or
- * keeps your key, your code or a reply. `try` blocks every Produck call that could send, pay or change something.
+ * It stands between your app or agent and Produck, on this computer only (127.0.0.1). It changes no file. It never prints
+ * your key. `agent` remembers numbers from replies for 30 minutes, in memory. Nothing else of a reply or your code is kept. `try` blocks every Produck call that could send, pay or change something.
  * `run` passes those on once, untouched. Only the reads listed in SERVICES ever get a stand-in.
  *
  * From Merit, https://merit-theta-six.vercel.app
  */
 import { spawn, spawnSync } from "node:child_process";
+import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { pathToFileURL } from "node:url";
 
@@ -129,7 +134,7 @@ export const FAULTS = {
 
 /** Runs inside Produck, around the app's own code. Refers to nothing outside itself. */
 async function inside(real, load, SERVICES, opt) {
-  const notes = { calls: [], caught: 0, stoodIn: [], couldnt: [], outside: [], heard: [], blocked: null, outbox: [], held: [], rates: [] };
+  const notes = { calls: [], caught: 0, stoodIn: [], couldnt: [], outside: [], heard: [], blocked: null, outbox: [], held: [], rates: [], facts: [] };
   const soon = (ms, promise) => { let timer; return Promise.race([promise, new Promise((_, no) => { timer = setTimeout(() => no(new Error("no answer in time")), ms); })]).finally(() => clearTimeout(timer)); };
   /** Why a reply can't be used, or "". A 4xx is about the question, not the service, so the app should see it. */
   const wrong = (raw, me) => {
@@ -173,7 +178,7 @@ async function inside(real, load, SERVICES, opt) {
   const impossible = (rate, { from, to }) => { const usual = opt.usual[to] / opt.usual[from]; return usual > 0 && (rate < usual / 2 || rate > usual * 2); };
   const shaped = (id, me, asked, { route, it, answer, ms }, why) => {
     notes.stoodIn.push({ for: me.name, by: it.name, lacks: me.lacks ?? "", ...(why && { why }) });
-    if (me.kind === "rate") notes.rates.push({ ...asked, rate: answer.rate });
+    if (me.kind === "rate") notes.rates.push({ ...asked, rate: answer.rate, by: it.name, ...(why && { why }) });
     return { route_id: id, status: 200, headers: { "content-type": "application/json", "x-understudy": route }, body: me.give(answer, asked), body_truncated: false, validation_warnings: [], latency_ms: ms };
   };
   const hold = (id, why) => { notes.held.push(why); return { route_id: id, status: 503, headers: { "content-type": "application/json", "x-merit": "held" }, body: { error: `Merit held this rate. ${why}` }, body_truncated: false, validation_warnings: [], latency_ms: 0 }; };
@@ -188,7 +193,7 @@ async function inside(real, load, SERVICES, opt) {
       if (odd && !theirsOdd) return shaped(id, me, asked, other, `${me.name} said ${mine}, which can't be right`);
       if (odd || !theirsOdd) return hold(id, `${me.name} says ${mine} and ${other.it.name} says ${theirs}. Nobody knows which is right.`);
     }
-    notes.rates.push({ ...asked, rate: mine });
+    notes.rates.push({ ...asked, rate: mine, by: me.name, ...(other && { agrees: other.it.name }) });
     return raw;
   };
   /** While rehearsing: what an app gets back for something that was never sent. */
@@ -202,11 +207,31 @@ async function inside(real, load, SERVICES, opt) {
     return answer(200, { id: `rehearsal-${n}` });
   };
 
-  const call = async (r) => {
+  /** What services said, so that the person can see where a number in a message comes from. */
+  const learn = (r, raw) => {
+    if (!raw || raw.status >= 400) return;
+    const b = raw.body, by = String(raw.headers?.["x-understudy"] ?? r.route_id).split(":")[0], base = b?.base ?? r.query?.base, keep = (path, value, near) => { if (notes.facts.length < 300 && Math.abs(value) >= 10) notes.facts.push({ by, path, value, ...(near && { near }) }); };
+    if (by === "frankfurter" && !/[/]rate[/]/.test(r.route_id)) for (const x of (Array.isArray(b) ? b : Object.entries(b?.rates ?? {}).map(([quote, rate]) => ({ quote, rate }))).slice(0, 200)) if (x.rate > 0 && (x.base ?? base)) notes.rates.push({ from: x.base ?? base, to: x.quote, rate: x.rate, by: "Frankfurter" });
+    const walk = (v, path) => {
+      if (typeof v === "number") keep(path, v);
+      else if (typeof v === "string") for (const m of v.slice(0, 200_000).matchAll(/\d[\d,]*(?:\.\d+)?/g)) keep(path, Number(m[0].replace(/,/g, "")), v.length > 40 ? v.slice(Math.max(0, m.index - 20), m.index + m[0].length + 20).replace(/\s+/g, " ").trim() : v);
+      else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, path ? `${path}.${k}` : k);
+    };
+    walk(b, "");
+  };
+
+  const call = async (given) => {
+    // A copy, so that what we look at is what is sent.
+    const r = opt.ask || opt.readsOnly || opt.rehearse ? JSON.parse(JSON.stringify(given ?? {})) : given, raw = await answer(r);
+    if (opt.ask) learn(r, raw);
+    return raw;
+  };
+  const answer = async (r) => {
     const id = String(r?.route_id), me = SERVICES[id], service = id.split(":")[0];
     notes.calls.push(id);
     // Decided before anything can leave. What isn't surely a read never reaches Produck's own call.
     if (!/^[^:]+:get:/.test(id) && !opt.reads.includes(id)) {
+      if (opt.ask) { notes.outbox.push({ route: id, request: r }); throw new Error("Held by Merit: the person has to say yes first. Nothing was sent."); }
       if (opt.rehearse) return notSent(id, r);
       if (opt.readsOnly) { notes.blocked = id; throw new Error(`Merit didn't let ${id} through: it may send or change something`); }
     }
@@ -245,13 +270,46 @@ async function inside(real, load, SERVICES, opt) {
 
 /** What one dollar was, on that day. Only to tell a possible rate from an impossible one. Written by scripts/catalogue.mjs. */
 export const USUAL = /*usual*/{"date":"2026-12-31","rates":{"AED":3.67,"ALL":84,"AMD":357,"ARS":1630,"AUD":1.54,"AZN":1.7,"BAM":1.84,"BDT":125,"BHD":0.376,"BOB":11.8,"BRL":5.7,"CAD":1.44,"CHF":0.868,"CLP":1020,"CNY":6.66,"COP":3450,"CRC":448,"CZK":23.1,"DKK":7.05,"DOP":61.8,"DZD":141,"EGP":53.5,"ETB":162,"EUR":0.942,"FJD":2.33,"GBP":0.786,"GEL":2.58,"GHS":11.8,"GTQ":7.67,"HKD":7.85,"HNL":26.9,"HUF":343,"IDR":18500,"ILS":3.34,"INR":93.6,"ISK":127,"JMD":158,"JOD":0.709,"JPY":163,"KES":130,"KHR":4090,"KRW":1330,"KWD":0.312,"KZT":454,"LAK":22500,"LKR":334,"MAD":10.3,"MDL":18.8,"MKD":57.9,"MMK":2100,"MNT":3630,"MUR":46.7,"MVR":15.4,"MXN":20,"MYR":4.17,"NGN":1390,"NOK":10,"NPR":150,"NZD":1.87,"OMR":0.385,"PEN":3.5,"PGK":4.53,"PHP":64.3,"PKR":276,"PLN":4.19,"PYG":6260,"QAR":3.64,"RON":5.05,"RSD":111,"RUB":83.3,"RWF":1480,"SAR":3.75,"SEK":10.6,"SGD":1.3,"THB":34,"TND":3.14,"TRY":51.8,"TTD":6.78,"TWD":33.1,"TZS":2810,"UAH":45.3,"UGX":4340,"USD":1,"UYU":41.4,"UZS":12300,"VND":26000,"XAF":618,"XOF":618,"ZAR":17.9,"ZMW":22.6}}/*usual*/;
+/** Where each number in a message comes from. Written by scripts/catalogue.mjs from sources.mjs. */
+export const sources = /*sources*/function (message, { facts = [], rates = [], literals = [], now = Date.now() } = {}) {
+  const SIGNS = { "₹": ["INR"], Rs: ["INR"], "Rs.": ["INR"], rupees: ["INR"], $: ["USD", "CAD", "AUD", "NZD", "SGD", "HKD", "MXN"], dollars: ["USD", "CAD", "AUD", "NZD", "SGD", "HKD"], "€": ["EUR"], euros: ["EUR"], "£": ["GBP"], pounds: ["GBP"], "¥": ["JPY", "CNY"], yen: ["JPY"], "₩": ["KRW"], "₺": ["TRY"], "₦": ["NGN"], "₫": ["VND"], "฿": ["THB"], "₽": ["RUB"], "zł": ["PLN"], "₱": ["PHP"], "₴": ["UAH"], "₪": ["ILS"] };
+  const signs = Object.keys(SIGNS).map((s) => s.replace(/[$.]/g, "\\$&")).sort((a, b) => b.length - a.length).join("|");
+  const before = new RegExp(`(${signs}|\\b[A-Z]{3})\\s?$`), after = new RegExp(`^\\s?(${signs}|[A-Z]{3}\\b)`);
+  const fresh = (x) => now - x.at <= 30 * 60_000, known = { facts: facts.filter(fresh), rates: rates.filter(fresh).reverse() };
+  const when = (at) => { const m = Math.round((now - at) / 60_000); return m < 1 ? "just now" : `${m} minute${m === 1 ? "" : "s"} earlier`; };
+  const all = [...message.matchAll(/\d[\d,]*(?:\.\d+)?/g)].map((m) => {
+    const text = m[0].replace(/,+$/, ""), end = m.index + text.length;
+    const sign = before.exec(message.slice(Math.max(0, m.index - 5), m.index))?.[1], tail = sign ? null : after.exec(message.slice(end, end + 9))?.[1], money = SIGNS[sign ?? tail] ?? (/^[A-Z]{3}$/.test(sign ?? tail ?? "") && rates.some((r) => [r.from, r.to].includes(sign ?? tail)) ? [sign ?? tail] : /^(USD|EUR|INR|GBP|JPY|CNY|KRW|AUD|CAD|CHF|SGD|AED|BRL|ZAR|MXN)$/.test(sign ?? tail ?? "") ? [sign ?? tail] : null);
+    return { text, at: [m.index, end], value: Number(text.replace(/,/g, "")), half: 0.5 * 10 ** -(text.split(".")[1]?.length ?? 0), digits: text.replace(/\D/g, "").replace(/^0+/, "").length, money, sign, tail };
+  });
+  const said = (r) => `${r.by} said ${r.rate}, ${when(r.at)}.${r.agrees ? ` ${r.agrees} agrees.` : ""}${r.why ? ` ${r.why}.` : ""}`;
+  return all.map((n) => {
+    const is = (x) => Math.abs(x - n.value) <= n.half * 1.000001;
+    const write = (x, to) => { const number = x.toLocaleString(to === "INR" ? "en-IN" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return n.sign ? `${n.sign}${n.sign.length > 1 ? " " : ""}${number}` : `${number} ${n.tail}`; };
+    const mine = n.money ? known.rates.filter((r) => n.money.includes(r.to)) : [], bases = [...new Set([...literals, ...all.filter((x) => x !== n).map((x) => x.value)])].filter((b) => b > 0 && b !== 1);
+    const give = (kind, says) => ({ text: n.text, at: n.at, kind, says, money: Boolean(n.money) });
+    if (n.digits >= 3) {
+      for (const r of mine) for (const b of bases) if (is(b * r.rate)) return give("sum", `${b} × ${r.rate}. ${said(r)}`);
+      for (const r of mine) if (is(r.rate)) return give("service", said(r));
+      for (const r of mine) for (const b of bases) if (!Number.isInteger(Math.log10(b))) for (const k of [-3, -2, -1, 1, 2, 3]) if (is(b * r.rate * 10 ** k)) return give("moved", `Not ${b} × ${r.rate}. That is ${write(b * r.rate, r.to)}. The decimal point moved.`);
+    }
+    const fact = n.digits >= 2 ? (known.facts.find((f) => f.value === n.value) ?? known.facts.find((f) => is(f.value))) : null;
+    if (fact) return give("service", `${fact.by}, ${fact.near ? `in “${fact.near}”` : fact.path}, ${when(fact.at)}.${n.digits < 4 ? " Short numbers match easily, so look twice." : ""}`);
+    // Only when the message itself names one amount in the other money is it clear what should have been multiplied.
+    const r = mine[0], from = r ? all.filter((x) => x !== n && x.money?.includes(r.from)) : [], hint = from.length === 1 ? ` ${from[0].value} × ${r.rate} would be ${write(from[0].value * r.rate, r.to)}.` : "";
+    return literals.includes(n.value) ? give("agent", `Your agent wrote this. Merit saw no service say it.${hint}`) : give("none", `No source found.${hint}`);
+  });
+}/*sources*/;
 const text = (value) => (typeof value === "function" ? String(value) : value && typeof value === "object" ? `{${Object.entries(value).map(([k, v]) => `${JSON.stringify(k)}:${text(v)}`).join(",")}}` : JSON.stringify(value));
 const LONGEST = 32_000;
 /** The app's code with our call around Produck's. Null when it can't be done safely: then it goes on untouched. */
-export function wrap(code, { down = [], fault = "down", protect = true, paid = false, unproven = false, readsOnly = false, rehearse = false, lies = [], timeoutMs = 6000, heard = {} } = {}) {
+export function wrap(code, { down = [], fault = "down", protect = true, paid = false, unproven = false, readsOnly = false, rehearse = false, ask = false, also = [], lies = [], timeoutMs = 6000, heard = {} } = {}) {
   const own = String(code).trim().replace(/;+$/, "");
-  try { new Function(`return (${own});`); } catch { return null; }
-  const all = (kept) => `async () => (${inside})(produck, (produck) => (${own}), ${text(SERVICES)}, ${JSON.stringify({ down, fault, protect, paid, unproven, readsOnly, rehearse, lies, timeoutMs, reads: READS, usual: USUAL.rates, heard: kept })})`;
+  // It has to be one whole expression: in round brackets and in square ones, so that it can't close ours.
+  try { new Function(`return (${own}\n);`); new Function(`return [${own}\n];`); } catch { return null; }
+  // While asking, only what can really stand in goes along. It leaves more room for the agent's own code.
+  const services = ask && !paid ? Object.fromEntries(Object.entries(SERVICES).filter(([, it]) => !it.paid)) : SERVICES, slim = (code) => code.replace(/^[ \t]+/gm, "").replace(/^(\/\/.*|\/\*\*.*\*\/)\n/gm, "");
+  const all = (kept) => `async () => (${slim(String(inside))})(produck, (produck) => (${own}\n), ${slim(text(services))}, ${JSON.stringify({ down, fault, protect, paid, unproven, readsOnly, rehearse, ask, lies, timeoutMs, reads: [...READS, ...also], usual: USUAL.rates, heard: kept })})`;
   const full = all(heard);
   if (full.length <= LONGEST) return full;
   const short = all({});
@@ -259,7 +317,7 @@ export function wrap(code, { down = [], fault = "down", protect = true, paid = f
 }
 
 /** Takes our notes out of a reply again, so that the app sees exactly what Produck would have sent. */
-function unwrap(body, onNotes) {
+function unwrap(body, onNotes, change = () => {}) {
   const lines = body.startsWith("{") ? null : body.split("\n");
   const at = lines?.findIndex((l) => l.startsWith("data:")) ?? -1;
   const message = JSON.parse(lines ? lines[at].slice(5) : body);
@@ -268,9 +326,10 @@ function unwrap(body, onNotes) {
   const { __merit: notes, value = null, error = null } = run.result;
   onNotes(notes);
   run.result = value; run.error = error;
+  change(notes, run);
   if (message.result?.structuredContent) {
     message.result.content = [{ type: "text", text: JSON.stringify(run) }];
-    if (error || value?.status >= 400) message.result.isError = true; else delete message.result.isError;
+    if (run.error || run.result?.status >= 400) message.result.isError = true; else delete message.result.isError;
     if (notes.stoodIn.length) message.result._meta = { ...message.result._meta, "merit/understudy": notes.stoodIn.map(({ for: a, by }) => `${by} for ${a}`) };
   }
   if (!lines) return JSON.stringify(message);
@@ -283,7 +342,7 @@ function known(method, path, message) {
   if (method === "GET") return true;
   if (method !== "POST" || !message || typeof message !== "object" || Array.isArray(message)) return false;
   if (path === "/mcp") {
-    if (["initialize", "ping", "tools/list", "server/discover"].includes(message.method) || String(message.method).startsWith("notifications/")) return true;
+    if (["initialize", "ping", "tools/list", "server/discover", "resources/list", "resources/templates/list", "prompts/list", "logging/setLevel"].includes(message.method) || String(message.method).startsWith("notifications/")) return true;
     return message.method === "tools/call" && ["search", "execute"].includes(message.params?.name) && typeof message.params.arguments?.code === "string";
   }
   return /^\/api\/v1\/(search(\/code)?|execute)$/.test(path) && (path.includes("search") || typeof message.code === "string");
@@ -298,18 +357,23 @@ export async function between(state, { upstream = tested ?? PRODUCK, port = 0, o
     request.on("end", async () => {
       const refuse = (status, why) => { response.writeHead(status, { "content-type": "application/json" }); response.end(JSON.stringify({ error: `merit.mjs: ${why}` })); };
       if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(request.headers.host ?? "")) return refuse(403, "only this computer may use this address");
-      let body = Buffer.concat(parts).toString(), wrapped = false;
-      const path = request.url.split("?")[0].replace(/\/$/, ""), strict = state.readsOnly || state.rehearse;
+      let body = Buffer.concat(parts).toString(), wrapped = false, own = "", asks = "";
+      const path = request.url.split("?")[0].replace(/\/$/, ""), strict = state.readsOnly || state.rehearse || state.ask;
+      // With our key on every request, a website in the browser must not be able to use this address.
+      if (state.ask && !path.startsWith("/__merit") && path !== "" && (request.headers.origin || request.headers["sec-fetch-site"])) return refuse(403, "a website may not use this address");
       if (path.startsWith("/__merit") || (path === "" && state.local)) return state.local ? void state.local(request, path, body, response) : refuse(404, "nothing here");
       if (strict) {
         let message = null;
         try { message = JSON.parse(body); } catch {}
-        if (!known(request.method, path, message)) { state.stopped = `${request.method} ${request.url.split("?")[0]}`; return refuse(400, "this request can't be read, so it isn't sent during a try or a rehearsal"); }
+        if (state.ask && path === "/mcp" && message?.method === "tools/call" && message.params?.name === "merit_decision") return void state.decision(message, response);
+        // An agent ends its session with DELETE.
+        if (!known(request.method, path, message) && !(state.ask && request.method === "DELETE" && path === "/mcp")) { state.stopped = `${request.method} ${request.url.split("?")[0]}`; return refuse(400, `this request can't be read, so it isn't sent${state.ask ? "" : " during a try or a rehearsal"}`); }
       }
       try {
         const message = JSON.parse(body);
         const holder = message.method === "tools/call" && message.params?.name === "execute" ? message.params.arguments : /\/execute\/?$/.test(request.url.split("?")[0]) ? message : null;
-        const code = holder && typeof holder.code === "string" ? wrap(holder.code, state) : null;
+        asks = message.method;
+        const code = holder && typeof holder.code === "string" ? wrap((own = holder.code), state) : null;
         if (code) {
           state.runs = (state.runs ?? 0) + 1;
           if (state.fault === "hang" && !state.protect && state.down?.length) {
@@ -324,14 +388,16 @@ export async function between(state, { upstream = tested ?? PRODUCK, port = 0, o
         }
       } catch {}
       // Nothing that runs code goes out during a try without our wrapper around it, whatever went wrong above.
-      if (strict && !wrapped && request.method === "POST" && /"name"\s*:\s*"execute"|\/execute/.test(body + request.url)) { state.stopped = "code that is too long, or that can't be read"; return refuse(400, "this code can't be read, so it isn't sent during a try"); }
-      const headers = Object.fromEntries(Object.entries(request.headers).filter(([k]) => !["host", "connection", "content-length", "accept-encoding", "transfer-encoding", "keep-alive"].includes(k)));
+      if (strict && !wrapped && request.method === "POST" && /"name"\s*:\s*"execute"|\/execute/.test(body + request.url)) { state.stopped = "code that is too long, or that can't be read"; return refuse(400, `this code can't be read, or is too long with Merit around it, so it wasn't run${state.ask ? ". Nothing was sent. Make it one async arrow function, or split it" : ""}`); }
+      const headers = Object.fromEntries(Object.entries(request.headers).filter(([k]) => !["host", "connection", "content-length", "accept-encoding", "transfer-encoding", "keep-alive", ...(state.key ? ["authorization", "cookie"] : [])].includes(k)));
+      if (state.key) headers.authorization = `Bearer ${state.key}`;
       let reply, sent;
       // Once, and never again: if it gets lost, nobody knows what already happened.
       try { reply = await fetch(upstream + request.url, { method: request.method, headers, redirect: "manual", ...(!["GET", "HEAD"].includes(request.method) && { body }) }); sent = await reply.text(); }
       catch { state.onTrouble?.("Produck couldn't be reached"); return refuse(502, "Produck couldn't be reached"); }
       if (reply.status >= 500) state.onTrouble?.(`Produck answered ${reply.status}`);
-      if (wrapped && reply.ok) try { sent = unwrap(sent, (notes) => { for (const [key, heard] of notes.heard) if (state.keepHeard) (state.heard ??= {})[key] = heard; onNotes(notes); }); } catch {}
+      if (wrapped && reply.ok) try { sent = unwrap(sent, (notes) => { for (const [key, heard] of notes.heard) if (state.keepHeard) (state.heard ??= {})[key] = heard; onNotes(notes); }, (notes, run) => state.onHeld?.(notes, run, own)); } catch {}
+      if (state.tools && asks === "tools/list" && reply.ok) try { const lines = sent.startsWith("{") ? null : sent.split("\n"), at = lines?.findIndex((l) => l.startsWith("data:")) ?? -1, list = JSON.parse(lines ? lines[at].slice(5) : sent); state.tools(list.result.tools); if (lines) { lines[at] = `data: ${JSON.stringify(list)}`; sent = lines.join("\n"); } else sent = JSON.stringify(list); } catch {}
       response.writeHead(reply.status, Object.fromEntries(["content-type", "mcp-session-id", "www-authenticate", "retry-after", "location"].flatMap((k) => (reply.headers.get(k) ? [[k, reply.headers.get(k)]] : []))));
       response.end(sent);
     });
@@ -654,9 +720,8 @@ export async function rehearseCheck(command, { cwd, longestMs = 40_000, repeats 
   } finally { stage.wire.close(); }
 }
 
-/** The page of a rehearsal. It shows drafts as text, never as HTML, and talks to nobody but this file. */
-const PAGE = String.raw`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dress rehearsal</title><style>
-:root{color-scheme:light dark;--back:light-dark(#fff,#0c0c0d);--card:light-dark(#f5f5f7,#1c1c1e);--ink:light-dark(#1d1d1f,#f5f5f7);--soft:light-dark(#6e6e73,#a1a1a6);--line:light-dark(#d9d9de,#3a3a3f);--red:light-dark(#c4180c,#ff6961);--green:light-dark(#1d7a34,#4cd964);--blue:#0071e3}
+const POLICY = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'";
+const STYLE = String.raw`:root{color-scheme:light dark;--back:light-dark(#fff,#0c0c0d);--card:light-dark(#f5f5f7,#1c1c1e);--ink:light-dark(#1d1d1f,#f5f5f7);--soft:light-dark(#6e6e73,#a1a1a6);--line:light-dark(#d9d9de,#3a3a3f);--red:light-dark(#c4180c,#ff6961);--green:light-dark(#1d7a34,#4cd964);--blue:#0071e3}
 *{box-sizing:border-box;margin:0}body{background:var(--back);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 header{padding:1.6rem max(1.5rem,calc((100% - 67rem)/2)) 1.4rem;color:#fff;background:repeating-linear-gradient(90deg,#8f0f22 0 1.6rem,#a3142a 1.6rem 2.4rem,#7a0b1b 2.4rem 3.2rem);border-radius:0 0 1.5rem 1.5rem}
 header h1{font-size:1.7rem;letter-spacing:-.02em}header p{max-width:52rem;opacity:.92}header code{background:rgb(0 0 0/.3);padding:.1rem .45rem;border-radius:.4rem;color:#fff}
@@ -670,7 +735,53 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
 .verdict{font-size:1.25rem;font-weight:650;letter-spacing:-.01em;margin:0 0 .9rem;min-height:1.9rem}.verdict[data-r=wrong],.verdict[data-r=extra]{color:var(--red)}.verdict[data-r=same]{color:var(--green)}
 ul{padding-left:1.1rem}li{margin:.25rem 0;overflow-wrap:anywhere}a{color:light-dark(#06c,#4da3ff)}.run{padding:.5rem 1.1rem;border:0;border-radius:1.2rem;background:var(--blue);color:#fff;font:inherit;font-weight:500;cursor:pointer}.run:disabled{opacity:.5}
 @media(max-width:56rem){main{grid-template-columns:1fr;gap:1rem}}@media(max-width:40rem){.mails{grid-template-columns:1fr}#now{order:-1}.mail{min-height:0}header{padding-block:1.1rem 1rem}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style></head><body><header><h1>Dress rehearsal</h1><p>Your app is running: <code id="command"></code>. Make a service lie, or take it away, and read what your app would send. <b>No email is delivered.</b></p></header>
+`;
+const ASK_PAGE = String.raw`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ask first</title><style>
+${STYLE}
+main{display:block;max-width:46rem}header{padding-inline:max(1.5rem,calc((100% - 43rem)/2))}
+.held{position:relative;background:light-dark(#fff,#161617);border:2px solid var(--line);border-radius:1.25rem;padding:1.25rem 1.4rem;margin-bottom:1.2rem;box-shadow:0 .5rem 1.8rem rgb(0 0 0/.06)}.held h2{font-size:1.25rem;letter-spacing:-.01em;margin:.15rem 0 .5rem;overflow-wrap:anywhere}.held pre{font:inherit;font-size:1.06rem;white-space:pre-wrap;overflow-wrap:anywhere;max-height:26rem;overflow:auto;margin:.6rem 0}
+.held mark{all:unset;border-radius:.35rem;padding:0 .2rem;font-weight:650;background:color-mix(in srgb,var(--soft) 16%,transparent);border-bottom:2px solid var(--soft)}.held mark[data-k=moved],li[data-k=moved] b,.again{color:var(--red)}.held mark[data-k=moved]{background:color-mix(in srgb,var(--red) 18%,transparent);border-color:var(--red)}.held mark[data-k=agent],.held mark[data-k=none]{background:color-mix(in srgb,var(--amber) 18%,transparent);border-color:var(--amber)}li[data-k=agent] b,li[data-k=none] b{color:var(--amber)}
+:root{--amber:light-dark(#8f5200,#ffb340)}.from{list-style:none;padding:.7rem .9rem;border-radius:.9rem;background:var(--card);font-size:.95rem}.from li{margin:.2rem 0}dl{display:grid;grid-template-columns:auto 1fr;gap:.15rem .9rem;font-size:.9rem;margin:.6rem 0}dt{color:var(--soft);overflow-wrap:anywhere}dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap;max-height:12rem;overflow:auto}
+.ask{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:1rem}.ask button{min-height:2.75rem;padding:0 1.3rem;border:0;border-radius:1.4rem;font:inherit;font-weight:600;cursor:pointer}.ask .no{background:var(--card);color:var(--ink);border:1px solid var(--line)}.ask .yes{background:var(--blue);color:#fff}.ask input{flex:1;min-width:11rem;min-height:2.75rem;padding:0 1rem;border:1px solid var(--line);border-radius:1.4rem;background:transparent;color:inherit;font:inherit}.ask button:disabled{opacity:.5}
+.again{font-weight:600}details{margin-top:.7rem;font-size:.9rem}summary{cursor:pointer;color:light-dark(#06c,#4da3ff)}details pre{font:13px/1.5 ui-monospace,Consolas,monospace!important;background:var(--card);padding:.8rem;border-radius:.7rem}.done{display:flex;gap:.8rem;align-items:baseline;padding:.6rem 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.done b{flex:none;min-width:5.2rem}.done[data-s=sent] b{color:var(--green)}.done[data-s=unknown] b,.done[data-s=failed] b{color:var(--red)}
+@media(max-width:30rem){dl{grid-template-columns:1fr}dd{margin-bottom:.4rem}.held{padding:1rem 1.1rem}}
+</style></head><body><header><h1>Ask first</h1><p>Your agent can look things up. <b>It can’t send without you.</b></p></header>
+<main><div id="waiting" role="region" aria-live="polite"></div><div id="done"></div><p class="soft" style="margin-top:1.5rem">Merit holds what goes through Produck. It doesn’t see what your agent does in another way, such as from its own terminal.</p></main>
+<script>
+const $=(id)=>document.getElementById(id),el=(tag,props={},...kids)=>{const{data,...rest}=props,e=Object.assign(document.createElement(tag),rest);Object.assign(e.dataset,data);e.append(...kids.filter((k)=>k!=null&&k!==""));return e};
+let secret="";const learn=()=>{const given=location.hash.slice(1);try{if(given){secret=given;history.replaceState(null,"","/");sessionStorage.setItem("merit",given)}else secret=sessionStorage.getItem("merit")??""}catch{}};learn();
+// Merit was started again, and this page was still open.
+addEventListener("hashchange",()=>{learn();draw(true)});
+let shown="";const typed={},busy=new Set();
+const marked=(text,numbers)=>{const pre=[];let at=0;for(const n of numbers){pre.push(text.slice(at,n.at[0]),el("mark",{data:{k:n.kind},title:n.says,textContent:n.text}));at=n.at[1]}pre.push(text.slice(at));return pre};
+// Money and long numbers matter. A "2" or a year without a source is only noise, so it stays in the text and not in the list.
+const matter=(n)=>n.money||n.kind==="sum"||n.kind==="moved"||(n.text.replace(/\D/g,"").length>=4&&!/^(19|20)\d\d$/.test(n.text));
+const decide=async(it,yes,always)=>{busy.add(it.id);await draw(true);await fetch("/__merit/decide",{method:"POST",headers:{"content-type":"application/json","x-merit":secret},body:JSON.stringify({id:it.id,yes,why:typed[it.id],always})}).catch(()=>{});busy.delete(it.id);await draw(true)};
+const card=(it)=>{const numbers=[...it.inSubject,...it.numbers].filter(matter).sort((a,b)=>RANK.indexOf(a.kind)-RANK.indexOf(b.kind)),wary=it.again||it.links.some((l)=>l.odd)||numbers.some((n)=>n.kind==="moved")||/^Deletes/.test(it.what),off=busy.has(it.id)||it.status==="sending",why=el("input",{placeholder:"No, because…",value:typed[it.id]??"",maxLength:500,id:"why-"+it.id,oninput:(e)=>{typed[it.id]=e.target.value}});why.setAttribute("aria-label","Why not");
+return el("article",{className:"held",id:it.id},el("p",{className:"soft",textContent:it.mail?it.who:it.service+" · "+it.what}),it.subject?el("h2",{},...marked(it.subject,it.inSubject)):null,it.again?el("p",{className:"again",textContent:it.again}):null,it.text?el("pre",{},...marked(it.text,it.numbers)):null,
+numbers.length?el("ul",{className:"from"},...numbers.map((n)=>el("li",{data:{k:n.kind}},el("b",{textContent:n.text}),"  "+n.says))):null,
+it.links.length?el("dl",{},...it.links.flatMap((l)=>[el("dt",{textContent:l.odd?"Link that says "+l.says:l.says||"Link"}),el("dd",{className:l.odd?"again":"",textContent:(l.odd?"really goes to ":"")+l.goes})])):null,
+it.fields.length?el("dl",{},...it.fields.flatMap(([k,v])=>[el("dt",{textContent:k}),el("dd",{textContent:v})])):null,
+it.why?el("p",{className:"again",textContent:it.why}):null,it.connect?el("p",{},el("a",{href:it.connect,target:"_blank",rel:"noreferrer",textContent:"Connect "+it.service+" at Produck"}),", then press again."):null,
+el("div",{className:"ask"},el("button",{className:wary?"no":"yes",id:"yes-"+it.id,disabled:off,textContent:off?"Sending…":it.mail?"Send":"Do it",onclick:()=>decide(it,true)}),el("button",{className:wary?"yes":"no",id:"no-"+it.id,disabled:off,textContent:it.mail?"Don’t send":"Don’t",onclick:()=>decide(it,false)}),why),
+it.computes?el("div",{className:"ask"},el("button",{className:"no",id:"always-"+it.id,disabled:off,textContent:"Do it, and don’t ask again for this one until Merit stops",onclick:()=>decide(it,true,true)})):null,
+el("details",{},el("summary",{textContent:"Exactly what goes out"}),el("pre",{textContent:JSON.stringify(it.request,null,1)})))};
+const RANK=["moved","none","agent","service","sum"],DONE={sent:"Sent",no:"Not sent",unknown:"Unknown"};
+async function draw(force){let r,s;try{r=await fetch("/__merit/state",{headers:{"x-merit":secret}});s=await r.json()}catch{document.title="Merit stopped";$("waiting").replaceChildren(el("h2",{textContent:"Merit has stopped. Nothing can be sent from here."}));return}
+if(r.status===403){$("waiting").replaceChildren(el("h2",{textContent:"This page can look, but not decide."}),el("p",{className:"soft",textContent:"Use the page that Merit opened when it started. Or start Merit again."}));return}
+const text=JSON.stringify(s);if(text===shown&&!force)return;shown=text;
+const focus=document.activeElement?.id,cursor=document.activeElement?.selectionStart,open=new Set([...document.querySelectorAll("details[open]")].map((d)=>d.closest("article")?.id));
+const waiting=s.held.filter((x)=>["waiting","sending","failed"].includes(x.status)).reverse(),done=s.held.filter((x)=>DONE[x.status]);
+document.title=waiting.length?"("+waiting.length+") Ask first":"Ask first";
+$("waiting").replaceChildren(...(waiting.length?waiting.map(card):[el("h2",{textContent:"Nothing waits for you."}),el("p",{className:"soft",textContent:"When your agent tries to send, pay, change or delete something through Produck, it shows up here."})]));
+$("done").replaceChildren(...(done.length?[el("h2",{style:"margin-top:1.6rem",textContent:"Decided"}),...done.map((x)=>el("div",{className:"done",data:{s:x.status}},el("b",{textContent:DONE[x.status]}),el("span",{textContent:x.what+(x.subject?" · "+x.subject:"")+(x.why?" · "+x.why:"")})))]:[]));
+for(const id of open)if(id)document.querySelector("#"+CSS.escape(id)+" details")?.setAttribute("open","");
+const back=focus&&$(focus);if(back){back.focus();if(cursor!=null&&back.setSelectionRange)back.setSelectionRange(cursor,cursor)}}
+draw();setInterval(()=>draw(),700);
+</script></body></html>`;
+/** The page of a rehearsal. It shows drafts as text, never as HTML, and talks to nobody but this file. */
+const PAGE = String.raw`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dress rehearsal</title><style>
+${STYLE}</style></head><body><header><h1>Dress rehearsal</h1><p>Your app is running: <code id="command"></code>. Make a service lie, or take it away, and read what your app would send. <b>No email is delivered.</b></p></header>
 <main><div><button class="card merit" id="merit" aria-pressed="false"><span><b>With Merit</b><span class="soft">An understudy, and a second opinion on every rate</span></span><span class="knob"></span></button><h2>Your services</h2><div id="services"></div><div id="again"></div></div>
 <div><p class="verdict" id="verdict" role="status"></p><div class="mails"><article class="mail" id="healthy"></article><article class="mail" id="now"></article></div><div id="more" style="margin-top:1.2rem"></div><p class="soft" id="watched" style="margin-top:1.2rem"></p></div></main>
 <script>
@@ -728,7 +839,7 @@ export async function rehearseLive(command, { port = 0, cwd, onReady = () => {},
   };
   const stage = await rehearsal({ ...options, port, page: (request, path, told, response) => {
     const json = (status, body) => { response.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }); response.end(JSON.stringify(body)); };
-    if (request.method === "GET" && path === "") { response.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'", "x-content-type-options": "nosniff" }); return response.end(PAGE); }
+    if (request.method === "GET" && path === "") { response.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-security-policy": POLICY, "x-content-type-options": "nosniff" }); return response.end(PAGE); }
     if (request.method === "GET" && path === "/__merit/state") return json(200, show());
     if (request.method !== "POST" || path !== "/__merit/set" || request.headers.origin !== stage.wire.url) return json(403, {});
     remember();
@@ -745,6 +856,121 @@ export async function rehearseLive(command, { port = 0, cwd, onReady = () => {},
   return { url: stage.wire.url, show, close: () => { stop(); stage.wire.close(); } };
 }
 
+/** Sends that only compute something. They cost credits, so the person decides, but may decide once for a whole session. */
+const COMPUTES = ["mistral:post:/v1/chat/completions", "mistral:post:/v1/responses", "mistral:post:/v1/embeddings", "elevenlabs:post:/v1/text-to-speech/{voice_id}", "deepgram:post:/v1/speak", "deepgram:post:/v1/listen", "exa:post:/research", "firecrawl:post:/map", "firecrawl:post:/extract", "tavily:post:/crawl", "tavily:post:/map"];
+const KEPT_MS = 30 * 60_000, NAMES = { github: "GitHub", sendgrid: "SendGrid", elevenlabs: "ElevenLabs", paypal: "PayPal", openai: "OpenAI", gitlab: "GitLab" };
+const named = (route) => { const id = route.split(":")[0].toLowerCase(); return NAMES[id] ?? id.replace(/(^|-)[a-z]/g, (c) => c.toUpperCase()); };
+const plain = (html) => html.replace(/<(style|script)[\s\S]*?<\/\1>/gi, " ").replace(/<br\s*\/?>|<\/(p|div|h\d|li|tr)>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").split("\n").map((l) => l.replace(/[ \t]+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+/** A request as somebody would read it. What we have no place for is listed under its own name: nothing is left out. */
+function toCard(route, request) {
+  const [, method = "", path = ""] = /^[^:]+:([^:]+):(.*)$/.exec(route) ?? [], body = request.body && typeof request.body === "object" && !Array.isArray(request.body) ? request.body : {}, mail = route.toLowerCase() === "resend:post:/emails", used = new Set();
+  const take = (...names) => { const name = names.find((n) => typeof body[n] === "string"); if (name) used.add(`body.${name}`); return name ? body[name] : ""; };
+  const html = mail ? take("html") : "", text = html ? plain(html) : mail ? take("text") : take("content", "text", "message", "body", "input");
+  const to = mail ? [body.to ?? []].flat().map(String) : [], who = ["to", "cc", "bcc"].filter((k) => mail && body[k]?.length).map((k) => `${k === "to" ? "To" : k} ${[body[k]].flat().join(", ")}`).join(" · ") || "To nobody";
+  if (mail) for (const k of ["to", "cc", "bcc"]) used.add(`body.${k}`);
+  const subject = take("subject", "title"), fields = [];
+  const walk = (v, at) => {
+    if ([...used].some((u) => at === u || at.startsWith(`${u}.`))) return;
+    if (v && typeof v === "object" && Object.keys(v).length) for (const [k, x] of Object.entries(v)) walk(x, at ? `${at}.${k}` : k);
+    else if (at !== "route_id") fields.push([at === "body.text" && html ? "text, for programs that show no HTML" : at === "headers.Idempotency-Key" ? "so that it can’t arrive twice" : at.replace(/^(body|path_params|query)\./, "").replace(/\.0$/, ""), typeof v === "string" ? v : JSON.stringify(v)]);
+  };
+  walk(request, "");
+  const real = (s) => s.replace(/&amp;/g, "&"), host = (s) => /^(?:https?:\/\/)?((?:[\w-]+\.)+[a-z]{2,})/i.exec(s.trim())?.[1].toLowerCase().replace(/^www\./, "");
+  const links = [...html.matchAll(/<a\b[^>]*?href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>([\s\S]*?)<\/a>/gi)].map((m) => { const says = plain(m[4]), goes = real(m[1] ?? m[2] ?? m[3]); return { says, goes, odd: Boolean(host(says) && host(says) !== host(goes)) }; })
+    .concat([...html.matchAll(/<img\b[^>]*?src\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)].map((m) => ({ says: "image", goes: real(m[1] ?? m[2] ?? m[3]), odd: false })));
+  const verb = { post: "Creates or sends something", put: "Changes something", patch: "Changes something", delete: "Deletes something" }[method.toLowerCase()] ?? "Does something";
+  return { service: named(route), what: mail ? `email to ${[body.to ?? [], body.cc ?? [], body.bcc ?? []].flat().join(", ") || "nobody"}` : `${verb}: ${method.toUpperCase()} ${path.replace(/\{([^}]+)\}/g, (all, k) => String(request.path_params?.[k] ?? all))}`, mail, to, who, subject, text, links, fields, computes: COMPUTES.includes(route) };
+}
+
+/**
+ * Stands between an agent and Produck. What only reads goes through. Anything else ends the agent's code there, and
+ * waits on a page for the person. After a yes, exactly the request on the page is sent, by us, in one attempt.
+ * It guards against mistakes. An agent that has the key itself, or sends without Produck, isn't stopped.
+ */
+export async function askFirst({ key, port = 0, upstream, paid = false, timeoutMs = 6000, waitMs = 45_000, onChange = () => {} } = {}) {
+  const secret = randomBytes(32).toString("base64url"), held = new Map(), known = { facts: [], rates: [], literals: [] }, always = new Set(), waiters = new Set();
+  const same = (route, request) => JSON.stringify([route, { ...request, headers: undefined }]), old = (x) => Date.now() - x.at > KEPT_MS;
+  const changed = (it) => { onChange(it); for (const look of waiters) look(); };
+  const state = { ask: true, protect: true, paid, timeoutMs, key, get also() { return [...always]; } };
+  const words = (it) => ({
+    waiting: "Still waiting for the person. Nothing was sent. Carry on with something else and ask again later, or end your turn and say that it waits.",
+    sending: "It is being sent right now. Ask again in a moment.",
+    sent: `Sent, after the person's yes. ${it.service} answered ${it.status_code}: ${it.answer}`,
+    no: `The person said no${it.why ? `: “${it.why}”` : "."} It was not sent. Don't send it in another way.${it.why ? " You may put a corrected one forward: it will be held too." : ""}`,
+    unknown: `${it.why} Don't send it again by yourself.`,
+    failed: `${it.why} The person can press Send again.`,
+  })[it.status];
+
+  state.onHeld = (notes, run, code) => {
+    const at = Date.now(), ids = [];
+    for (const k of Object.keys(known)) known[k] = known[k].filter((x) => !old(x)).slice(-3000);
+    known.facts.push(...notes.facts.map((f) => ({ ...f, by: named(f.by), at }))); known.rates.push(...notes.rates.filter((r) => r.by).map((r) => ({ ...r, at })));
+    known.literals.push(...[...code.matchAll(/\d[\d,]*(?:\.\d+)?/g)].map((m) => ({ value: Number(m[0].replace(/,/g, "")), at })));
+    for (const { route, request } of notes.outbox) {
+      const twin = [...held.values()].find((x) => x.same === same(route, request) && ["waiting", "sending"].includes(x.status));
+      if (twin) { ids.push(twin.id); continue; }
+      const before = [...held.values()].filter((x) => x.same === same(route, request) && ["sent", "unknown"].includes(x.status) && !old(x)).pop(), minutes = before && Math.round((at - before.at) / 60_000);
+      // Resend delivers one email per key, however often a request arrives.
+      if (route.toLowerCase() === "resend:post:/emails" && !Object.keys(request.headers ?? {}).some((h) => h.toLowerCase() === "idempotency-key")) request.headers = { ...request.headers, "Idempotency-Key": `merit-${randomUUID()}` };
+      const card = toCard(route, request), number = (s) => sources(s, { facts: known.facts, rates: known.rates, literals: known.literals.map((l) => l.value), now: at });
+      const it = { id: `held-${held.size + 1}`, route, request, same: same(route, { ...request }), status: "waiting", at, ...card, numbers: number(card.text), inSubject: number(card.subject), again: before ? `You already sent exactly this, ${minutes < 1 ? "just now" : `${minutes} minute${minutes === 1 ? "" : "s"} ago`}.` : "" };
+      held.set(it.id, it); ids.push(it.id); changed(it);
+    }
+    if (!ids.length) return;
+    const list = ids.map((id) => `${held.get(id).what} (${id})`).join("; ");
+    run.result = { held: ids, message: `Held by Merit, not sent: ${list}. The person sees it now and decides. Your code ended there, so don't run it again and don't send it in another way. Ask for the decision with the tool merit_decision.` };
+    run.error = null;
+  };
+  state.tools = (tools) => { for (const t of tools) if (t.name === "execute") t.description += " Merit stands in between: a call that sends, pays or changes something isn't made. It is shown to the person, and your code ends at that call. Put one such call in a run, as the last step."; tools.push({ name: "merit_decision", description: "What the person decided about something that Merit held. Waits up to 45 seconds. Returns: still waiting, sent (with the service's answer), or no (with the reason).", inputSchema: { type: "object", properties: { id: { type: "string", description: "Such as held-1. Without it, the newest one." } }, additionalProperties: false }, annotations: { readOnlyHint: true } }); };
+  state.decision = async (message, response) => {
+    // Some agents give up when nothing arrives for a minute. Spaces before JSON mean nothing, and keep the line open.
+    response.writeHead(200, { "content-type": "application/json" });
+    response.write(" "); const alive = setInterval(() => response.write(" "), 10_000);
+    const id = message.params?.arguments?.id, it = id ? held.get(id) : [...held.values()].pop(), end = Date.now() + waitMs;
+    while (it && ["waiting", "sending"].includes(it.status) && Date.now() < end && !response.destroyed) await new Promise((done) => { const go = () => { clearTimeout(timer); waiters.delete(go); done(); }, timer = setTimeout(go, Math.max(1, end - Date.now())); waiters.add(go); });
+    clearInterval(alive);
+    response.end(JSON.stringify({ jsonrpc: "2.0", id: message.id, result: { content: [{ type: "text", text: it ? words(it) : `Merit doesn't know ${id ?? "of anything that waits"}.` }] } }));
+  };
+
+  /** Makes one attempt. Afterwards it was sent, or surely not, or nobody knows. Never two attempts for one yes. */
+  const send = async (it) => {
+    const mystery = `Nobody knows if it arrived. Look in ${it.service} first.`;
+    try {
+      const reply = await fetch(`${upstream ?? tested ?? PRODUCK}/mcp`, { method: "POST", redirect: "manual", signal: AbortSignal.timeout(40_000), headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${key}` }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "execute", arguments: { code: `async () => produck.call(${JSON.stringify(it.request)})` } } }) });
+      const body = await reply.text();
+      if (reply.status === 401 || reply.status === 403) return Object.assign(it, { status: "failed", why: "Produck didn't accept the key. Nothing was sent." });
+      let run = null;
+      try { run = JSON.parse(body.startsWith("{") ? body : body.split("\n").find((l) => l.startsWith("data:")).slice(5)).result.structuredContent; } catch {}
+      const answer = run?.result, missing = [answer?.error, run?.error, answer?.body?.error].some((e) => /service_not_connected/.test(JSON.stringify(e ?? ""))), link = /https:\/\/[^\s"\\]+/.exec(JSON.stringify(run?.connect_url ?? answer?.connect_url ?? answer?.body?.connect_url ?? ""))?.[0];
+      if (missing) return Object.assign(it, { status: "failed", why: `${it.service} isn't connected to Produck yet. Nothing was sent.`, connect: link && /(^|\.)tryproduck\.com$/.test(new URL(link).hostname) ? link : undefined });
+      if (answer?.error && !answer.status && /preflight|not_found|invalid|unauth/i.test(JSON.stringify(answer.error))) return Object.assign(it, { status: "failed", why: `Produck refused it: ${JSON.stringify(answer.error).slice(0, 200)}. Nothing was sent.` });
+      if (!(answer?.status > 0) || answer.status >= 500 || answer.status === 408) return Object.assign(it, { status: "unknown", why: mystery });
+      if (answer.status >= 400) return Object.assign(it, { status: "failed", why: `${it.service} refused it: ${answer.status} ${JSON.stringify(answer.body ?? "").slice(0, 300)}. Nothing was sent.` });
+      Object.assign(it, { status: "sent", status_code: answer.status, answer: JSON.stringify(answer.body ?? null).slice(0, 2000) });
+    } catch { Object.assign(it, { status: "unknown", why: mystery }); }
+  };
+  state.local = (request, path, body, response) => {
+    const json = (status, value) => { response.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }); response.end(JSON.stringify(value)); };
+    if (request.method === "GET" && path === "") { response.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-security-policy": POLICY, "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" }); return response.end(ASK_PAGE); }
+    const given = Buffer.from(String(request.headers["x-merit"] ?? "")), right = Buffer.from(secret);
+    if (given.length !== right.length || !timingSafeEqual(given, right) || (request.headers.origin && request.headers.origin !== wire.url)) return json(403, { error: "only the page that Merit opened" });
+    if (request.method === "GET" && path === "/__merit/state") return json(200, { held: [...held.values()].map(({ same: _, ...it }) => it).reverse(), always: [...always] });
+    if (request.method !== "POST" || path !== "/__merit/decide" || request.headers.origin !== wire.url) return json(403, {});
+    let told = {};
+    try { told = JSON.parse(body); } catch {}
+    const it = held.get(told.id);
+    if (!it || typeof told.yes !== "boolean") return json(400, {});
+    if (!["waiting", "failed"].includes(it.status)) return json(409, { status: it.status });
+    if (!told.yes) { Object.assign(it, { status: "no", why: String(told.why ?? "").trim().slice(0, 500) }); changed(it); return json(200, { status: it.status }); }
+    // From here on a second yes finds nothing to do.
+    Object.assign(it, { status: "sending", why: undefined, connect: undefined }); changed(it);
+    if (told.always === true && it.computes) always.add(it.route);
+    void send(it).then(() => { it.at = Date.now(); changed(it); json(200, { status: it.status }); });
+  };
+  const wire = await between(state, { upstream, port });
+  return { url: wire.url, secret, held, close: () => { for (const look of waiters) look(); wire.close(); } };
+}
+
 /** Keeps an understudy ready while an app runs. Without a command, it only listens. */
 async function runWith(command, { paid, port, unplug = [], env: names }) {
   const wire = await between({ protect: true, paid, down: unplug, fault: "down" }, { port, onNotes: (n) => {
@@ -758,10 +984,16 @@ async function runWith(command, { paid, port, unplug = [], env: names }) {
   child.on("close", (code) => { wire.close(); process.exit(code ?? 0); });
 }
 
-const HELP = `node merit.mjs rehearse [--check] [--allow address] [--paid] [--port 8789] [--no-open] [--yes] -- <command>
+/** Opens an address in the person's browser. */
+const show = (address) => { const [open, ...rest] = process.platform === "win32" ? ["cmd", "/c", "start", "", address] : process.platform === "darwin" ? ["open", address] : ["xdg-open", address]; spawn(open, rest, { stdio: "ignore" }).on("error", () => {}); };
+
+const HELP = `node merit.mjs agent [--paid] [--port 8788] [--no-open]
+node merit.mjs rehearse [--check] [--allow address] [--paid] [--port 8789] [--no-open] [--yes] -- <command>
 node merit.mjs try [--all] [--as-is] [--paid] [--expect "words"] [--visit url] [--env NAME] [--yes] -- <command>
 node merit.mjs run [--paid] [--unplug service] [--port 8788] [--env NAME] [-- <command>]
 
+agent     Stands between your coding agent and Produck. Lookups go through. What would send, pay, change or delete
+          something waits on a page until you say yes, with the source of every number in it.
 rehearse  Runs your app with nothing leaving the building, and opens a page with a switch for each of its services:
           works, down, or lies. You read the emails it would have sent.
       --check   without the page: every service down and every rate lying, and the emails compared
@@ -799,8 +1031,21 @@ if (process.env.MERIT_LOCAL && (!process.argv[1] || import.meta.url !== pathToFi
     if (has("--check")) process.exit(await rehearseCheck(command, options));
     const live = await rehearseLive(command, { ...options, port: Number(value("--port") ?? 8789) });
     say(`\nThe rehearsal is on: ${live.url}\nPress Ctrl+C to end it.`);
-    if (!has("--no-open")) { const [open, ...rest] = process.platform === "win32" ? ["cmd", "/c", "start", "", live.url] : process.platform === "darwin" ? ["open", live.url] : ["xdg-open", live.url]; spawn(open, rest, { stdio: "ignore" }).on("error", () => {}); }
+    if (!has("--no-open")) show(live.url);
     const end = () => { live.close(); setTimeout(() => process.exit(0), 300); };
+    process.on("SIGINT", end); process.on("SIGTERM", end);
+  } else if (words[0] === "agent") {
+    const key = process.env.PRODUCK_API_KEY;
+    if (!key) { say("Set PRODUCK_API_KEY first. Merit keeps it, so that your agent doesn't need it."); process.exit(2); }
+    const port = Number(value("--port") ?? 8788);
+    let live;
+    try { live = await askFirst({ key, port, paid: has("--paid"), onChange: (it) => say(`[merit] ${{ waiting: "Held", sending: "Sending", sent: "Sent", no: "Not sent", unknown: "Unknown", failed: "Not sent yet" }[it.status]}: ${it.what}${it.why ? `. ${it.why}` : ""}`) }); }
+    catch (error) { if (error.code !== "EADDRINUSE") throw error; say(`Something already listens on port ${port}. Is Merit on in another window? If not, add --port ${port + 1}`); process.exit(2); }
+    const page = `${live.url}/#${live.secret}`, file = join(homedir(), ".merit-page");
+    say(`Ask first is on. Your agent can look things up, and can't send through Produck without you.\n\nAdd it once, and take the direct way to Produck out:\n  claude mcp add --transport http merit ${live.url}/mcp\n  codex mcp add merit --url ${live.url}/mcp\n\nLeave this window open. Press Ctrl+C to stop.`);
+    // The address with the secret isn't printed: an agent may be able to read this window.
+    if (has("--no-open")) { writeFileSync(file, `${page}\n`, { mode: 0o600 }); say(`The page where you decide: open the address in ${file}`); } else show(page);
+    const end = () => { live.close(); if (has("--no-open")) rmSync(file, { force: true }); setTimeout(() => process.exit(0), 300); };
     process.on("SIGINT", end); process.on("SIGTERM", end);
   } else if (words[0] === "run") await runWith(command, { paid: has("--paid"), port: Number(value("--port") ?? (command.length ? 0 : 8788)), unplug: many("--unplug"), env: many("--env") });
   else { say(HELP); process.exit(words[0] ? 1 : 0); }

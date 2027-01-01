@@ -64,6 +64,11 @@ for (const p of list) console.log(p.job, `${p.agreed}/${p.tried}`, p.services.ma
   const kept = [...new Set(Object.values(JSON.parse(readFileSync("data/currencies.json", "utf8"))))].filter((c) => rates[c]).sort();
   for (const path of ["public/merit.mjs", "public/pairs.mjs"]) writeFileSync(path, readFileSync(path, "utf8").replace(/\/\*usual\*\/.*?\/\*usual\*\//, `/*usual*/${JSON.stringify({ date, rates: Object.fromEntries(kept.map((c) => [c, Number(rates[c].toPrecision(3))])) })}/*usual*/`));
 }
+// merit.mjs is one file, so it carries a copy of the check for numbers.
+{
+  const MARK = /\/\*sources\*\/[\s\S]*?\/\*sources\*\//, [own] = MARK.exec(readFileSync("public/sources.mjs", "utf8"));
+  writeFileSync("public/merit.mjs", readFileSync("public/merit.mjs", "utf8").replace(MARK, () => own));
+}
 if (process.argv.includes("--rates")) {
   const rows = await viaProduck({ key: process.env.PRODUCK_API_KEY })({ route_id: "frankfurter:get:/rates", query: { base: "USD" } });
   const rates = Object.fromEntries((Array.isArray(rows) ? rows : Object.entries(rows.rates).map(([quote, rate]) => ({ quote, rate }))).map((r) => [r.quote, r.rate]));
