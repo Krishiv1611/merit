@@ -12,10 +12,11 @@ async function produck(request) {
   return (await response.json()).result.structuredContent.result?.body ?? {};
 }
 
-// The sentence that shares the most words with the question, and isn't a question itself. No model is asked.
+// The sentence that shares the most words with the question, and isn't a question itself.
+// One that begins with "It" says nothing once it stands alone. No model is asked.
 const words = [...new Set(question.toLowerCase().match(/\p{L}{4,}/gu))].filter((w) => !["which", "what", "when", "where", "does"].includes(w));
 const score = (s) => words.filter((w) => s.toLowerCase().includes(w)).length;
-const best = (text) => text.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_#>|`]/g, " ").split(/(?<=[.!?])\s+|\n+/).map((s) => s.replace(/\s+/g, " ").trim()).filter((s) => s.length > 30 && s.length < 400 && !s.endsWith("?")).sort((a, b) => score(b) - score(a))[0] ?? "";
+const best = (text) => text.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_#>|`]/g, " ").split(/(?<=[.!?])\s+|\n+/).map((s) => s.replace(/\s+/g, " ").trim()).filter((s) => s.length > 30 && s.length < 400 && !s.endsWith("?") && !/^(it|its|this|that|these|those|they|he|she)\b/i.test(s)).sort((a, b) => score(b) - score(a))[0] ?? "";
 
 const { results } = await produck({ route_id: "exa:post:/search", body: { query: question } });
 for (const { title, url } of results.slice(0, 3)) {

@@ -86,7 +86,7 @@ it("replaces the search or the reader inside one run of a real app", async () =>
 it("doesn't take the page's own question for an answer", async () => {
   // Seen live on 1 January: a page with exam questions stood in, and the app answered with the question.
   const { readFileSync } = await import("node:fs");
-  router.change.reply = (r) => (r.route_id === "firecrawl:post:/scrape" ? { status: 200, headers: {}, body: { success: true, data: { markdown: "# Which river flows through Budapest?\n\nThe river that flows through the city is the Danube.", metadata: {} } } } : undefined);
+  router.change.reply = (r) => (r.route_id === "firecrawl:post:/scrape" ? { status: 200, headers: {}, body: { success: true, data: { markdown: "# Which river flows through Budapest?\n\nIt is the second river that flows through Budapest.\n\nThe river that flows through the city is the Danube.", metadata: {} } } } : undefined);
   await go(readFileSync("public/kit/ask.mjs", "utf8"), { paid: true, expect: "danube" });
   expect(said).toMatch(/All is well\n {2}“The river that flows through the city is the Danube/);
 }, 30_000);
