@@ -378,3 +378,7 @@ a.brand { color: inherit; text-decoration: none; }
 }
 .proof .sheet + p { margin-top: 1.25rem; }
 #scripts, #numbers { scroll-margin-top: 4.5rem; }
+.which { display: inline-flex; gap: .2rem; margin-top: .9rem; padding: .2rem; border-radius: 1.2rem; background: rgb(30 8 6 / .45); }
+.which button { min-height: 2.25rem; padding: 0 1rem; border-radius: 1rem; color: #fff; font-size: .9375rem; font-weight: 500; } .which [aria-checked="true"] { background: #fffdf5; color: #2b1a00; }
+.act .letter mark { background: #fbd9d4; color: #a3140a; } .act .letter .lines { font-size: 1.0625rem; line-height: 1.36; }
+.which + .act { margin-top: .5rem; }

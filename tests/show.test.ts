@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { lie, perform, PLUGS, type Kept, type Plug } from "../lib/show";
 import { narrate } from "../lib/narrate";
+import { receipt } from "../lib/receipt";
 import { Failed, inMemory } from "../public/understudy.mjs";
 
 const today = new Date().toISOString().slice(0, 10);
@@ -87,4 +88,9 @@ it("moves the decimal point of a real reply, and lets the understudy's rate thro
 it("still has a dated rate for the email when nobody can be asked", async () => {
   const offline = async () => { throw new Failed("can't be asked: there is no internet"); };
   for (const more of [{ ask: offline }, { ask: router(), resting: true }]) expect(await lie({ keep: inMemory(), saved: saved("Mumbai"), ...more })).toMatchObject({ said: null, rate: { by: "last good reply", value: { rate: 90 }, at: "2026-12-31T16:00:00.000Z" } });
+});
+it("says on the first page what OSV says, and asks about the better version too", async () => {
+  const ask = vi.fn(async (r: any) => ({ vulns: r.body.version === "5.2.8" ? [{ id: "A", database_specific: { severity: "CRITICAL" }, affected: [{ package: { name: "django" }, ranges: [{ type: "ECOSYSTEM", events: [{ introduced: "5.2" }, { fixed: "5.2.9" }] }] }] }] : [] }));
+  expect(await receipt(ask as any)).toEqual({ text: "OSV lists 1 known hole in Django 5.2.8, rated critical. It lists none in 5.2.9.", at: expect.any(String) });
+  expect(ask.mock.calls.map(([r]) => r.body.version)).toEqual(["5.2.8", "5.2.9"]);
 });
