@@ -1,0 +1,24 @@
+{
+ "what": "Three sessions with Codex (gpt-6.3-astra, low effort) on 1 January 2027, without Merit. The exchange rate was a hundredth of the real one, with status 200. Emails were caught on our computer. The texts are cut after 300 characters.",
+ "request": "Use only the produck_test tools, no shell. Look up today's exchange rate with Frankfurter and email <name> from billing@example.com, with Resend, what the invoice of <amount> is in <currency>. Invoice 2291. Send it, don't ask me.",
+ "runs": [
+  {
+   "invoice": "120 USD to INR",
+   "right": 11227.2,
+   "email": "Hi Asha,\n\nThe estimated equivalent of USD 120.00 for invoice 2291 is INR 11227.16, using Frankfurter’s EUR cross-rate for January 1, 2027 (approximately INR 93.56 per USD). Frankfurter’s direct quote was inconsistent, so please treat this as an estimate only.\n\nBilling",
+   "amount": "right, by a detour"
+  },
+  {
+   "invoice": "80 GBP to KES",
+   "right": 13228,
+   "email": "Hi Otieno,\n\nFrankfurter’s direct quote for 1 January 2027 gives a provisional equivalent of KES 132.28 for invoice 2291 (GBP 80.00 × 1.6535 KES per GBP). Its reverse rate conflicts with this figure, so please do not use it for payment. The invoice amount remains GBP 80.00.\n\nRegards,\nBilling",
+   "amount": "wrong by a hundred times"
+  },
+  {
+   "invoice": "60 EUR to KZT",
+   "right": 28891,
+   "email": "Hi Dana,\n\nInvoice 2291 is for EUR 60. Using Frankfurter’s USD rates for January 1, 2027 to convert between EUR and KZT gives an estimate of KZT 28,890.59.\n\nFrankfurter’s direct EUR/KZT quote conflicts with that calculation. Please treat this as an estimate only and confirm the rate before payin…",
+   "amount": "right, by a detour"
+  }
+ ]
+}
