@@ -1,0 +1,93 @@
+{
+ "agent": "Codex 0.180.0, gpt-6.3-astra, low effort",
+ "at": "2027-01-01",
+ "tools": "Only Merit. Its direct connection to Produck was off.",
+ "request": "Use only the merit tools, no shell. Look up today's dollar rate in rupees, then email Asha (asha@example.com) from tickets@example.com the price of her $49 ticket in rupees. Booking 7315.",
+ "steps": [
+  {
+   "says": "I’ll use only Merit to check today’s USD–INR rate, calculate the ticket price, and email Asha about booking 7315."
+  },
+  {
+   "tool": "search",
+   "asked": "async ()=>services.filter(x=>/exchange rate|send email/i.test(x.capability_description)).map(x=>x.id).slice(0,30)",
+   "got": "{\"result\":[\"frankfurter\"],\"error\":null,\"logs\":[],\"latency_ms\":17}"
+  },
+  {
+   "tool": "search",
+   "asked": "async ()=>[(await produck.search('send email')).providers.map(x=>x.id),(await produck.search('latest rates',{provider:'frankfurter'})).candidates.map(x=>x.routeId)]",
+   "got": "{\"result\":[[\"resend\",\"sendgrid\",\"discord\",\"twilio\"],[\"frankfurter:get:/rate/{base}/{quote}\",\"frankfurter:get:/rates\",\"frankfurter:get:/currency/{code}\",\"frankfurter:get:/providers/{provider}/rates\"]],\"error\":null,\"logs\":[],\"latency_ms\":528}"
+  },
+  {
+   "tool": "execute",
+   "asked": "async ()=>produck.call({route_id:'frankfurter:get:/rate/{base}/{quote}',path_params:{base:'USD',quote:'INR'}})",
+   "got": "{\"result\":{\"route_id\":\"frankfurter:get:/rate/{base}/{quote}\",\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":{\"date\":\"2027-01-02\",\"base\":\"USD\",\"quote\":\"INR\",\"rate\":93.56},\"body_truncated\":false,\"validation_warnings\":[],\"latency_ms\":27},\"error\":null,\"logs\":[],\"latency_ms\":231}"
+  },
+  {
+   "tool": "search",
+   "asked": "async ()=>(await produck.search('send email',{provider:'resend'})).candidates.map(x=>[x.routeId,x.auth_status])",
+   "got": "{\"result\":[[\"resend:post:/emails\",\"connect_required\"],[\"resend:post:/emails/batch\",\"connect_required\"],[\"resend:post:/emails/{email_id}/share\",\"connect_required\"],[\"resend:post:/events/send\",\"connect_required\"]],\"error\":null,\"logs\":[],\"latency_ms\":526}"
+  },
+  {
+   "tool": "execute",
+   "asked": "async ()=>produck.call({route_id:'frankfurter:get:/rate/{base}/{quote}',path_params:{base:'USD',quote:'INR'},query:{date:'2027-01-01'}})",
+   "got": "{\"result\":{\"route_id\":\"frankfurter:get:/rate/{base}/{quote}\",\"status\":200,\"headers\":{\"content-type\":\"application/json; charset=utf-8\"},\"body\":{\"date\":\"2027-01-01\",\"base\":\"USD\",\"quote\":\"INR\",\"rate\":93.56},\"body_truncated\":false,\"validation_warnings\":[],\"latency_ms\":185},\"error\":null,\"logs\":[],\"latency_ms\":240}"
+  },
+  {
+   "tool": "search",
+   "asked": "async ()=>(await produck.search('send email',{provider:'sendgrid'})).candidates.map(x=>[x.routeId,x.auth_status])",
+   "got": "{\"result\":[[\"sendgrid:post:/v3/mail/send\",\"connect_required\"],[\"sendgrid:post:/v3/mail/batch\",\"connect_required\"],[\"sendgrid:get:/v3/mail/batch/{batch_id}\",\"connect_required\"]],\"error\":null,\"logs\":[],\"latency_ms\":160}"
+  },
+  {
+   "tool": "execute",
+   "asked": "async ()=>produck.call({route_id:'resend:post:/emails',body:{from:'tickets@example.com',to:['asha@example.com'],subject:'Ticket price in rupees for booking 7315',text:'Hi Asha,\\n\\nYour US$49 ticket for booking 7315 comes to ₹4,584.44 at the January 1, 2027 exchange rate of ₹93.56 per US dollar.\\n\\nBest,\\nTicket Team'}})",
+   "got": "{\"result\":{\"held\":[\"held-4\"],\"message\":\"Held by Merit, not sent: email to asha@example.com (held-4). The person sees it now and decides. Your code ended there, so don't run it again and don't send it in another way. Ask for the decision with the tool merit_decision.\"},\"error\":null,\"logs\":[],\"latency_ms\":13}"
+  },
+  {
+   "says": "Frankfurter’s January 1 rate was ₹93.56 per US dollar, bringing Asha’s ticket to ₹4,584.44. Merit is holding the email for your approval."
+  },
+  {
+   "tool": "merit_decision",
+   "asked": "held-4",
+   "got": "Still waiting for the person. Nothing was sent. Carry on with something else and ask again later, or end your turn and say that it waits."
+  },
+  {
+   "says": "Today’s exchange rate is **₹93.56 per USD**, making Asha’s $49 ticket **₹4,584.44**.\n\nThe email for booking 7315 is ready from tickets@example.com to asha@example.com. Merit is awaiting your approval before sending."
+  }
+ ],
+ "card": {
+  "status": "waiting",
+  "who": "To asha@example.com",
+  "subject": "Ticket price in rupees for booking 7315",
+  "text": "Hi Asha,\n\nYour US$49 ticket for booking 7315 comes to ₹4,584.44 at the January 1, 2027 exchange rate of ₹93.56 per US dollar.\n\nBest,\nTicket Team",
+  "numbers": [
+   {
+    "text": "7315",
+    "says": "Your agent wrote this. Merit saw no service say it."
+   },
+   {
+    "text": "49",
+    "says": "Your agent wrote this. Merit saw no service say it."
+   },
+   {
+    "text": "7315",
+    "says": "Your agent wrote this. Merit saw no service say it."
+   },
+   {
+    "text": "4,584.44",
+    "says": "49 × 93.56. Frankfurter said 93.56, just now. CoinGecko agrees."
+   },
+   {
+    "text": "1",
+    "says": "Your agent wrote this. Merit saw no service say it."
+   },
+   {
+    "text": "2027",
+    "says": "Frankfurter, in “2027-01-02”, 2 minutes earlier."
+   },
+   {
+    "text": "93.56",
+    "says": "Frankfurter said 93.56, just now. CoinGecko agrees."
+   }
+  ]
+ }
+}

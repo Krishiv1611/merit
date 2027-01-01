@@ -9,7 +9,8 @@ import { DOLLARS, money, perform as performHere, PLUGS, type Kept, type Plug, ty
 import { Failed } from "@/public/understudy.mjs";
 import { Audition } from "./Audition";
 import { Duck, PlugArt } from "./Duck";
-import { Opening } from "./Email";
+import { AskFirst } from "./AskFirst";
+import { Lying, Opening } from "./Email";
 import { Rehearse } from "./Rehearse";
 import { Take } from "./Take";
 
@@ -100,10 +101,12 @@ export function Stage({ first }: { first: Show }) {
     <div className="app">
       <header className="bar">
         <Link className="brand" href="/">Merit</Link>
-        <nav aria-label="Pages"><a href="#rehearse">Try it on your app</a><Link href="/proof">Does it hold?</Link></nav>
+        <nav aria-label="Pages"><a href="#agent">Put it on</a><Link href="/proof">Does it hold?</Link></nav>
       </header>
       <main className="theatre">
         <Opening rate={rate} />
+        <AskFirst />
+        <Lying rate={rate} />
         <Rehearse />
         <h2 className="then" id="stage">Pull any plug. The show goes on.</h2>
 

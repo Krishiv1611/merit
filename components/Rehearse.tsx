@@ -15,7 +15,7 @@ export function Rehearse() {
   };
   return (
     <section className="take" id="rehearse">
-      <h2 className="then">Now rehearse your own app</h2>
+      <h2 className="then">You have an app? Rehearse it</h2>
       <p>It opens a page with a switch for every service your app uses: <b>Works, Down, Lies</b>. Use your app, and read the exact email it would have sent. Nothing that it sends through Produck is delivered. Your key goes to Produck only, never to us.</p>
       <pre><code>{GET}{"\n"}{REHEARSE}</code></pre>
       <div className="actions">

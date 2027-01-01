@@ -297,7 +297,7 @@ a.brand { color: inherit; text-decoration: none; }
 .dare { margin: 2rem auto 0; max-width: 44rem; padding: 1rem 1.5rem; border-radius: 1.25rem; background: var(--amber-wash); text-align: center; text-wrap: balance; }
 .theatre .take { margin-top: 3rem; }
 .segments.small { width: fit-content; margin-top: 1.75rem; }
-.segments.small button { padding: 0 1rem; }
+.segments.small button { padding: 0 1rem; white-space: nowrap; }
 .take > .hint { margin-top: .75rem; }
 .endings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: .75rem; }
 .endings > div { padding: 1.25rem; border-radius: 1.25rem; background: var(--raised); border-left: .3rem solid var(--red); }
@@ -330,3 +330,12 @@ a.brand { color: inherit; text-decoration: none; }
 #stage, .take { scroll-margin-top: 4.5rem; }
 @media (max-width: 46rem) { .letters[data-two] { grid-template-columns: 1fr; } .letter { padding: 1rem 1.25rem 3.25rem; font-size: 1.0625rem; } .opening { padding-top: .5rem; } }
 .proof h3 { margin: 1.75rem 0 .4rem; }
+.number { padding: 0 .35rem; border-radius: .4rem; border-bottom: 2px dashed var(--button); background: color-mix(in srgb, var(--button) 12%, transparent); font-weight: 700; white-space: nowrap; }
+.number[aria-expanded="false"] { animation: look 2.4s ease-in-out 1s 3; }
+.number[aria-expanded="true"] { border-color: var(--red); background: color-mix(in srgb, var(--red) 20%, transparent); }
+@keyframes look { 50% { background: color-mix(in srgb, var(--button) 30%, transparent); } }
+.source { margin-top: .9rem; padding: .7rem .9rem; border-radius: .9rem; background: var(--raised); font-size: 1rem; animation: open .3s var(--ease); } .source b { color: var(--red); }
+.opening .letter { padding-bottom: 1.5rem; } .opening .letter:has(.stamp) { padding-bottom: 3.5rem; } .opening .told { min-height: 1.6rem; font-weight: 600; }
+.letter.real { max-width: 40rem; margin: 1rem 0; } .lines { white-space: pre-line; }
+.take .letters { margin-top: 1.25rem; }
+@media (max-width: 30rem) { .ask { flex-wrap: wrap; } .ask input { flex: 1 1 100%; } .ask button { flex: 1; } }

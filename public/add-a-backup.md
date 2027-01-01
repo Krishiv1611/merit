@@ -41,4 +41,6 @@ You end with a table: your app losing each service it reads from, as it is and w
    If something is wrong, fix it once. If it is wrong again, undo and **stop**.
 7. **Report:** the table, what changed, and how to undo it (`git checkout -- <file>`, and delete the new files). On a pass, `try` also prints a line for the README. It is the person's own statement: add it only if they want it.
 
+To keep a coding agent from sending anything without a yes: https://merit-theta-six.vercel.app/ask-first.md
+
 Made by Merit, from its own runs on 31 December 2026 and 1 January 2027: https://merit-theta-six.vercel.app/proof

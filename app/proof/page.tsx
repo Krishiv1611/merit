@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import proof from "@/data/proof.json";
+import agent from "@/data/agent-run.json";
 import rehearsal from "@/data/rehearsal.json";
 import all from "@/data/try-all.json";
 
@@ -33,12 +34,21 @@ export default function Proof() {
   const saved = workflow.turns <= cold.turns / 2 && workflow.seconds <= cold.seconds / 2 && workflow.passed / workflow.of >= cold.passed / cold.of;
   return (
     <div className="app">
-      <header className="bar"><Link className="brand" href="/">Merit</Link><nav aria-label="Pages"><Link href="/">Home</Link><Link href="/#rehearse">Try it on your app</Link></nav></header>
+      <header className="bar"><Link className="brand" href="/">Merit</Link><nav aria-label="Pages"><Link href="/">Home</Link><Link href="/#agent">Put it on</Link></nav></header>
       <main className="proof">
         <div className="intro">
           <h1>Does it hold?</h1>
           <p>What we tested, what came out, and what went wrong. The questions were written down before each run.</p>
         </div>
+        <section>
+          <h2 className="then">Can an agent send something without a yes?</h2>
+          <p>We asked Codex for today&rsquo;s rate and an email with the price, through <code>merit.mjs agent</code>, on 1 January with live services. It looked up the rate, its email was held, it asked for the decision, and told us that it waits. Nothing was sent. <b>That is one run with one agent, not a statistic.</b> Claude Code connected and saw the same tools, but couldn&rsquo;t be tried: its sign-in on our computer had run out. And nobody has pressed Send with a real account yet: that part has only met our stand-in for Produck.</p>
+          <p>What we do have is tests that try to get something out: code that catches our stop and sends in another way, three emails at once, a request that changes while it is looked at, code that breaks out of its place, a batch, a website that uses your key behind your back. And tests for the yes: two presses at once, a lost answer, a link that says one address and goes to another. All in tests/agent.test.ts.</p>
+          <h3>How it finds the source of a number</h3>
+          <p>It compares each number with what services said in the last 30 minutes, and with the numbers in the agent&rsquo;s code. The only sum it knows is an amount times an exchange rate, with the right currency. Everything else is &ldquo;your agent wrote this&rdquo; or &ldquo;no source found&rdquo;.</p>
+          <p className="hint">So a right total of several prices has no source here, and says so. A short number can match by chance; then it says where it was seen and asks you to look twice. A source tells you who said it, not that it is true.</p>
+          <details><summary>The whole run</summary><pre className="printed"><code>{agent.steps.map((s) => ("says" in s ? `“${s.says}”` : `${s.tool}  ${s.asked}\n   ${s.got}`)).join("\n\n")}</code></pre></details>
+        </section>
         <section>
           <h2 className="then">Would an app have sent something wrong?</h2>
           <p><a href="/kit/ticket.mjs">ticket.mjs</a> emails a price in rupees and trusts whatever the rate service says. We rehearsed it on 1 January with live services, and nothing was delivered. When the rate was wrong by a hundred times and the service still said 200 OK, it would have sent the wrong price. With Merit it was the right email every time.</p>
