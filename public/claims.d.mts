@@ -3,7 +3,7 @@ export type Project = { owner: string; repo: string; at: [number, number] };
 export type Receipt = { text: string; level: "bad" | "note" | "unknown" };
 export function claims(message: string): { packages: Package[]; projects: Project[] };
 export function blanks(message: string): { text: string; at: [number, number] }[];
-export function holes(records: any[]): { count: number; worst: "CRITICAL" | "HIGH" | "MODERATE" | "LOW" | null };
+export function holes(records: any[]): { count: number; worst: "CRITICAL" | "HIGH" | "MODERATE" | "LOW" | null; unrated?: number };
 export function namesOf(p: Package, ecosystem: string): string[];
 export function osvRecords(reply: { status: number; body: any } | null): { records: any[]; more: boolean } | null;
 export function fixFor(version: string, records: any[], own?: { name: string; ecosystem: string }): string | null;

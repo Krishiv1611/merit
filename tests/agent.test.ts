@@ -466,7 +466,7 @@ const OSV: Record<string, any[]> = {
   "Django 5.2.8 PyPI": [{ id: "GHSA-1", aliases: ["CVE-1"], database_specific: { severity: "CRITICAL" }, details: "long", affected: [{ package: { name: "django", ecosystem: "PyPI" }, ranges: [{ type: "ECOSYSTEM", events: [{ introduced: "5.2" }, { fixed: "5.2.17" }] }] }] }, { id: "PYSEC-1", aliases: ["CVE-1"] }],
   "left-pad 1.0.0 npm": [],
 };
-const known = (more: (r: any) => any = () => null) => (r: any) => more(r) ?? (r.route_id === "osv:post:/v1/query" ? { status: 200, headers: {}, body: { vulns: OSV[`${r.body.package.name} ${r.body.version} ${r.body.package.ecosystem}`] } } : r.route_id === "github:get:/repos/{owner}/{repo}" ? { status: r.path_params.repo === "gone" ? 404 : 200, headers: {}, body: { archived: r.path_params.repo === "old" } } : r.route_id.endsWith("/releases/latest") ? { status: 200, headers: {}, body: { tag_name: "v2", published_at: "2026-12-17T14:03:24Z" } } : null);
+const known = (more: (r: any) => any = () => null) => (r: any) => more(r) ?? (r.route_id === "osv:post:/v1/query" ? { status: 200, headers: {}, body: JSON.parse(JSON.stringify({ vulns: OSV[`${r.body.package.name} ${r.body.version} ${r.body.package.ecosystem}`] })) } : r.route_id === "github:get:/repos/{owner}/{repo}" ? { status: r.path_params.repo === "gone" ? 404 : 200, headers: {}, body: { archived: r.path_params.repo === "old" } } : r.route_id.endsWith("/releases/latest") ? { status: 200, headers: {}, body: { tag_name: "v2", published_at: "2026-12-17T14:03:24Z" } } : null);
 const checked = async () => { for (let i = 0; i < 60; i++) { const [c] = await cards(); if (!c.checking) return c; await new Promise((r) => setTimeout(r, 20)); } throw new Error("still checking"); };
 const note = (text: string) => `async () => ${email({ subject: "Please update", text })}`;
 it("says on the card what OSV and GitHub know, without keeping the agent waiting", async () => {
@@ -560,4 +560,12 @@ it("finds the holes of a package that people call by another name", async () => 
   router.change.reply = (r) => (r.body?.package?.name === "next" && r.body.version === "16.2.6" ? { status: 200, headers: {}, body: { vulns: [{ id: "N1", database_specific: { severity: "HIGH" }, affected: [{ package: { name: "next", ecosystem: "npm" }, ranges: [{ type: "SEMVER", events: [{ introduced: "16.0.0" }, { fixed: "16.4.1" }] }] }] }] } } : usual(r));
   await execute(note("Please use Next.js 16.2.6 (npm)."));
   expect((await checked()).receipts.map((x: any) => x.text)).toEqual(["OSV lists 1 known hole in Next.js 16.2.6, rated high. It lists none in 16.4.1."]);
+});
+it("doesn't take an odd answer with status 200 for an empty one", async () => {
+  for (const body of [{ code: 13, status: "INTERNAL" }, { vulns: "bad" }, [], { next_page_token: "abc" }]) {
+    await start();
+    router.change.reply = (r) => (/osv/.test(r.route_id) ? { status: 200, headers: {}, body } : null);
+    await execute(note("Pin Django==5.2.8"));
+    expect((await checked()).receipts).toEqual([{ text: "OSV couldn't be asked about Django 5.2.8.", level: "unknown" }]);
+  }
 });

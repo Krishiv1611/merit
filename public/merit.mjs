@@ -347,12 +347,17 @@ const { claims, blanks, holes, namesOf, osvRecords, fixFor, aboutPackage, aboutP
   const HINTS = { npm: /\bnpm\b|\byarn\b|\bpnpm\b|package\.json|node_modules/i, PyPI: /\bPyPI\b|\bpip3? install\b|requirements\.txt|pyproject\.toml/i, "crates.io": /crates\.io|\bcargo (add|install)\b|Cargo\.toml/i, RubyGems: /\brubygems\b|\bgem install\b|\bGemfile\b/i, Go: /\bgo get\b|\bgo\.mod\b/i };
   const claims = (message) => {
     const one = (text) => { const named = Object.keys(HINTS).filter((k) => HINTS[k].test(text)); return named.length === 1 ? named[0] : null; };
-    // What its own line says counts first. Then what the whole message says, if it speaks of one only.
-    const near = (m) => one(message.slice(message.lastIndexOf("\n", m.index) + 1).split("\n")[0]) ?? one(message), packages = [], projects = [];
+    // Its own line counts. For a line of a list, also the nearest line above that says something. Anything further away may be about something else.
+    const lines = message.split("\n"), near = (m) => {
+      let i = message.slice(0, m.index).split("\n").length - 1, list = /^\s*(?:[-*•]|\d+[.)])\s/.test(lines[i]), found = one(lines[i]);
+      while (!found && list && i > 0) { i--; if (/\S/.test(lines[i])) { found = one(lines[i]); list = /^\s*(?:[-*•]|\d+[.)])\s/.test(lines[i]); if (!list) break; } }
+      return found;
+    }, packages = [], projects = [];
     const keep = (m, name, version, ecosystem, loose) => { const day = /^0\d|\.0\d|^\d{1,2}\.\d{1,2}\.(19|20)\d\d$/.test(version); if (!(loose && (day || NO.has(name.toLowerCase()))) && !packages.some((p) => p.name.toLowerCase() === name.toLowerCase() && p.version === version && (p.ecosystem === ecosystem || loose))) packages.push({ name, version, ecosystem, at: [m.index, m.index + m[0].length], ...(loose && { loose }) }); };
+    for (const m of message.matchAll(/(?<![\w.@/-])((?:[\w-]+\.)+[a-z]{2,}(?:\/[\w.-]+)+)@v(\d+\.\d+\.\d+)(?![\w-]|\.\w)/g)) keep(m, m[1], m[2], "Go");
     for (const m of message.matchAll(/(?<![\w.@/-])(@[\w.-]+\/[\w.-]+|[A-Za-z][\w.-]*)@v?(\d+\.\d+(?:\.\d+)?(?:-[A-Za-z][\w.]*)?)(?![\w-]|\.\w)/g)) keep(m, m[1], m[2], m[1].startsWith("@") ? "npm" : near(m));
-    for (const m of message.matchAll(/(?<![\w.@/-])([A-Za-z][\w.-]*)(?:\[[\w, -]*\])?\s?==\s?(\d+(?:\.\d+)+)(?![\w-]|\.\w)/g)) keep(m, m[1], m[2], "PyPI");
-    for (const m of message.matchAll(/"(@?[a-z][\w./-]*)"\s*:\s*"(\d+\.\d+\.\d+)"/g)) if (!["version", "node", "npm", "pnpm", "yarn"].includes(m[1])) keep(m, m[1], m[2], near(m) ?? "npm");
+    for (const m of message.matchAll(/(?<![\w.@/-])([A-Za-z][\w.-]*)(?:\[[\w, -]*\])?\s?==\s?(\d+(?:\.\d+)+)(?![\w-]|\.\w)/g)) if (!NO.has(m[1].toLowerCase()) && (!/\s/.test(m[0]) || near(m) === "PyPI")) keep(m, m[1], m[2], "PyPI");
+    for (const m of message.matchAll(/"(@?[a-z][\w./-]*)"\s*:\s*"(\d+\.\d+\.\d+)"/g)) if (!["version", "node", "npm", "pnpm", "yarn"].includes(m[1])) keep(m, m[1], m[2], m[1].startsWith("@") ? "npm" : near(m) ?? "npm");
     for (const m of message.matchAll(/(?<![\w.@/-])([A-Za-z][\w.-]*)\s+from\s+v?\d+(?:\.\d+)+\s+to\s+v?(\d+\.\d+\.\d+)(?![\w-]|\.\w)/g)) keep(m, m[1], m[2], near(m), true);
     for (const m of message.matchAll(/(?<![\w.@/-])([A-Za-z][\w.-]*)\s+v?(\d+\.\d+\.\d+)(?![\w-]|\.\w)/g)) keep(m, m[1], m[2], near(m), true);
     for (const m of message.matchAll(/(?<![\w.-])(?:www\.)?github\.com\/([A-Za-z\d][A-Za-z\d-]*)\/([\w.-]+)/gi)) {
@@ -375,7 +380,8 @@ const { claims, blanks, holes, namesOf, osvRecords, fixFor, aboutPackage, aboutP
       for (const g of same) { for (const n of g.names) names.add(n); one.rank = Math.max(one.rank, g.rank); groups.splice(groups.indexOf(g), 1); }
       groups.push(one);
     }
-    return { count: groups.length, worst: RANK[Math.max(-1, ...groups.map((g) => g.rank))] ?? null };
+    const unrated = groups.filter((g) => g.rank < 0).length;
+    return { count: groups.length, worst: RANK[Math.max(-1, ...groups.map((g) => g.rank))] ?? null, ...(unrated && { unrated }) };
   };
   const parts = (v) => String(v).split(/[-+]/)[0].split(".").map((x) => parseInt(x, 10) || 0);
   const compare = (a, b) => { const [x, y] = [parts(a), parts(b)]; for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) - (y[i] ?? 0); return 0; };
@@ -388,7 +394,7 @@ const { claims, blanks, holes, namesOf, osvRecords, fixFor, aboutPackage, aboutP
     return { records: b.vulns ?? [], more: Boolean(b.next_page_token) };
   };
   const plain = (name) => String(name).toLowerCase().replace(/[-_.]+/g, "-");
-  /** The lowest version of the same main line in which every one of these is fixed. Null when one of them isn't. */
+  /** The lowest version of the same main line that is above every fix named here. Only a candidate: some records name no fix, so OSV has to be asked about it too. */
   const fixFor = (version, records, own) => {
     let best = null;
     for (const r of records) {
@@ -397,7 +403,7 @@ const { claims, blanks, holes, namesOf, osvRecords, fixFor, aboutPackage, aboutP
         if (type === "GIT") continue;
         const from = events.find((e) => e.introduced !== undefined)?.introduced ?? "0", to = events.find((e) => e.fixed !== undefined)?.fixed, last = events.find((e) => e.last_affected !== undefined)?.last_affected;
         if (compare(version, from) < 0 || (to && compare(version, to) >= 0) || (last && compare(version, last) > 0)) continue;
-        if (!to || parts(to)[0] !== parts(version)[0]) return null;
+        if (!to || parts(to)[0] !== parts(version)[0]) continue;
         if (!best || compare(to, best) > 0) best = to;
       }
     }
@@ -409,10 +415,13 @@ const { claims, blanks, holes, namesOf, osvRecords, fixFor, aboutPackage, aboutP
     const name = `${p.name} ${p.version}`;
     if (!found) return { text: `OSV couldn't be asked about ${name}.`, level: "unknown" };
     const RANK = ["LOW", "MODERATE", "HIGH", "CRITICAL"], [hit, ...rest] = found.map((f) => ({ ...f, ...holes(f.records) })).sort((a, b) => Boolean(b.count) - Boolean(a.count) || RANK.indexOf(b.worst) - RANK.indexOf(a.worst) || b.count - a.count), also = rest.find((f) => f.count && f.ecosystem !== hit.ecosystem);
-    if (!hit?.count) return { text: `OSV lists no hole in ${name} on ${[...new Set(found.map((f) => f.ecosystem))].join(" or ")}. A wrong name looks the same.`, level: "note" };
-    const worst = hit.worst?.toLowerCase(), serious = ["HIGH", "CRITICAL"].includes(hit.worst);
-    if (hit.more && !serious) return { text: `OSV lists at least ${hit.count} known hole${hit.count > 1 ? "s" : ""} in ${name}. The list goes on, and we read only its first page.`, level: "unknown" };
-    return { text: `OSV lists ${hit.more ? "at least " : ""}${hit.count} known hole${hit.count > 1 ? "s" : ""} in ${name}${p.ecosystem ? "" : ` on ${hit.ecosystem}`}${worst ? (hit.count > 1 ? `, the worst one ${worst}` : `, rated ${worst}`) : ""}.${hit.fix && hit.fix.count === 0 && !hit.more ? ` It lists none in ${hit.fix.version}.` : ""}${also ? ` It also lists ${also.count} on ${also.ecosystem}.` : ""}`, level: serious ? "bad" : "note" };
+    const many = (n, what = "known hole") => `${n} ${what}${n > 1 ? "s" : ""}`, on = p.ecosystem ? "" : ` on ${hit?.ecosystem}`, END = "The list goes on, and we read only its first page.";
+    if (!hit?.count) return found.some((f) => f.more) ? { text: `OSV's list for ${name} goes on, and we read only its first page. That one names no hole.`, level: "unknown" } : { text: `OSV lists no hole in ${name} on ${[...new Set(found.map((f) => f.ecosystem))].join(" or ")}. A wrong name looks the same.`, level: "note" };
+    const worst = hit.worst?.toLowerCase(), serious = ["HIGH", "CRITICAL"].includes(hit.worst), extra = also ? ` It also lists ${also.more ? "at least " : ""}${also.count} on ${also.ecosystem}.` : "";
+    if (hit.more) return { text: `OSV lists at least ${many(hit.count)} in ${name}${on}${serious ? `, among them a ${worst} one` : ""}. ${END}${extra}`, level: serious ? "bad" : "unknown" };
+    // One without a rating may be worse than all the others, unless there is a critical one already.
+    const open = hit.worst === "CRITICAL" ? 0 : hit.unrated ?? 0, rated = !worst ? ", without a rating" : hit.count === 1 ? `, rated ${worst}` : open ? `, the worst rated one ${worst}, ${open} without a rating` : `, the worst one ${worst}`;
+    return { text: `OSV lists ${many(hit.count)} in ${name}${on}${rated}.${hit.fix && hit.fix.count === 0 ? ` It lists none in ${hit.fix.version}.` : ""}${extra}`, level: serious ? "bad" : open ? "unknown" : "note" };
   };
   const aboutProject = (p, repo, release) => {
     const name = `${p.owner}/${p.repo}`;
@@ -1051,7 +1060,7 @@ export async function askFirst({ key, port = 0, upstream, paid = false, timeoutM
   /** Reads of our own, outside the agent's run. Only the fields that we need come back: some records are long. */
   const ask = async (requests) => {
     // Anything that isn't a proper answer keeps its odd shape, so that it isn't taken for "nothing found".
-    const slim = (b) => (!b || typeof b !== "object" ? String(b) : Array.isArray(b.vulns) ? { next_page_token: b.next_page_token, vulns: b.vulns.map((v) => ({ id: v.id, aliases: v.aliases, withdrawn: v.withdrawn, database_specific: { severity: v.database_specific?.severity }, affected: (v.affected ?? []).map((a) => ({ package: { name: a.package?.name, ecosystem: a.package?.ecosystem }, ranges: a.ranges })) })) } : { archived: b.archived, tag_name: b.tag_name, published_at: b.published_at, message: b.message, error: b.error });
+    const slim = (b) => (!b || typeof b !== "object" ? String(b) : Array.isArray(b.vulns) ? { next_page_token: b.next_page_token, vulns: b.vulns.map((v) => ({ id: v.id, aliases: v.aliases, withdrawn: v.withdrawn, database_specific: { severity: v.database_specific?.severity }, affected: (v.affected ?? []).map((a) => ({ package: { name: a.package?.name, ecosystem: a.package?.ecosystem }, ranges: a.ranges })) })) } : typeof b.archived === "boolean" || b.tag_name ? { archived: b.archived, tag_name: b.tag_name, published_at: b.published_at } : Array.isArray(b) || Object.keys(b).length ? { odd: true } : {});
     const code = `async () => Promise.all(${JSON.stringify(requests)}.map(async (r) => { try { const a = await Promise.race([produck.call(r), new Promise((done) => setTimeout(done, 8000))]); return a && !a.body_truncated ? { status: a.status, body: (${slim})(a.body) } : null; } catch { return null; } }))`;
     try {
       const reply = await fetch(`${upstream ?? tested ?? PRODUCK}/mcp`, { method: "POST", signal: AbortSignal.timeout(12_000), headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${key}` }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "execute", arguments: { code } } }) });

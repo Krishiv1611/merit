@@ -20,6 +20,11 @@ it.each([
   ["npm install redis@4.6.0. Deadline 01.01.2027. Then docker 24.1.0", [["redis", "4.6.0", "npm"]]],
   ["npm install bar@1.2.3\nrequirements.txt: bar==1.2.3", [["bar", "1.2.3", "npm"], ["bar", "1.2.3", "PyPI"]]],
   ["Bump axios from 1.15.0 to 1.23.0 in package.json, and ws from v8.18.3 to v8.23.4.", [["axios", "1.23.0", "npm"], ["ws", "8.23.4", "npm"]]],
+  ["Please pin these PyPI packages:\n- Django@5.2.8\n- Pillow@12.0.0", [["Django", "5.2.8", "PyPI"], ["Pillow", "12.0.0", "PyPI"]]],
+  ["The backend uses pip install.\nUpgrade lodash 4.17.20 today.", [["lodash", "4.17.20", null]]],
+  ['We install from PyPI.\n"@babel/core": "7.23.0"', [["@babel/core", "7.23.0", "npm"]]],
+  ["go get github.com/gin-gonic/gin@v1.9.1 and golang.org/x/crypto@v0.14.0", [["github.com/gin-gonic/gin", "1.9.1", "Go"], ["golang.org/x/crypto", "0.14.0", "Go"]]],
+  ["Please verify total == 19.99 and version == 1.2 before sending.", []],
   ["ssh root@10.0.0.1, mail asha@example.com, needs Node 24.13.0 and Python 3.12.1", []],
   ["upgrade to 5.2.8, version 1.2.3, lodash@^4.17.20, @types/node, it costs 4,584.44", []],
 ])("finds the packages in %j", (message, want) => {
@@ -33,13 +38,13 @@ it("finds GitHub projects, once each", () => {
 });
 it("counts a hole once, whatever it is called", () => {
   expect(holes([{ id: "GHSA-1", aliases: ["CVE-1"], database_specific: { severity: "HIGH" } }, { id: "PYSEC-1", aliases: ["CVE-1"] }, { id: "GHSA-2", database_specific: { severity: "LOW" } }])).toEqual({ count: 2, worst: "HIGH" });
-  expect(holes([{ id: "A", aliases: ["B"] }, { id: "C", aliases: ["D"] }, { id: "E", aliases: ["B", "D"] }])).toEqual({ count: 1, worst: null });
+  expect(holes([{ id: "A", aliases: ["B"] }, { id: "C", aliases: ["D"] }, { id: "E", aliases: ["B", "D"] }])).toEqual({ count: 1, worst: null, unrated: 1 });
   expect(holes([{ id: "A", withdrawn: "2026-01-01T00:00:00Z" }])).toEqual({ count: 0, worst: null });
 });
 it("finds the lowest version on the same line that is above every fix", () => {
   expect(fixFor("5.2.8", DJANGO)).toBe("5.2.17");
   expect(fixFor("6.0.1", DJANGO.slice(0, 1))).toBe("6.0.2");
-  expect(fixFor("5.2.8", [...DJANGO, { id: "X", affected: range(["5.0"]) }])).toBeNull();
+  expect(fixFor("5.2.8", [...DJANGO, { id: "X", affected: range(["5.0"]) }])).toBe("5.2.17");
   expect(fixFor("5.2.8", [{ id: "X", affected: range(["5.0", "6.0.1"]) }])).toBeNull();
   expect(fixFor("5.2.8", [])).toBeNull();
 });
@@ -94,4 +99,20 @@ it("knows that people write names that aren't the package's", () => {
   expect(namesOf({ ...p, name: "JSONStream" }, "npm")).toEqual(["JSONStream"]);
   expect(namesOf({ ...p, name: "Django", loose: true }, "PyPI")).toEqual(["Django"]);
   expect(aboutPackage({ ...p, name: "Next.js", ecosystem: "npm" }, [{ ecosystem: "npm", records: [] }, { ecosystem: "npm", records: [] }]).text).toBe("OSV lists no hole in Next.js 5.2.8 on npm. A wrong name looks the same.");
+});
+
+// Found in the second review.
+it("doesn't call one the worst when others have no rating", () => {
+  const low = { id: "L", database_specific: { severity: "LOW" } }, bare = { id: "P" };
+  expect(holes([low, bare])).toEqual({ count: 2, worst: "LOW", unrated: 1 });
+  expect(aboutPackage(p, [{ ecosystem: "PyPI", records: [low, bare] }])).toEqual({ text: "OSV lists 2 known holes in Django 5.2.8, the worst rated one low, 1 without a rating.", level: "unknown" });
+  expect(aboutPackage(p, [{ ecosystem: "PyPI", records: [bare] }])).toEqual({ text: "OSV lists 1 known hole in Django 5.2.8, without a rating.", level: "unknown" });
+  expect(aboutPackage(p, [{ ecosystem: "PyPI", records: [DJANGO[0], bare] }]).text).toBe("OSV lists 2 known holes in Django 5.2.8, the worst one critical.");
+});
+it("says what it didn't read when a list goes on", () => {
+  const high = { id: "H", database_specific: { severity: "HIGH" } };
+  expect(aboutPackage(p, [{ ecosystem: "PyPI", records: [high], more: true }])).toEqual({ text: "OSV lists at least 1 known hole in Django 5.2.8, among them a high one. The list goes on, and we read only its first page.", level: "bad" });
+  expect(aboutPackage(p, [{ ecosystem: "PyPI", records: [], more: true }])).toEqual({ text: "OSV's list for Django 5.2.8 goes on, and we read only its first page. That one names no hole.", level: "unknown" });
+  const q = { ...p, ecosystem: null };
+  expect(aboutPackage(q, [{ ecosystem: "PyPI", records: [DJANGO[0]] }, { ecosystem: "npm", records: [high], more: true }]).text).toContain("It also lists at least 1 on npm.");
 });
