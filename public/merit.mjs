@@ -48,7 +48,7 @@ export const SERVICES = {
   "coingecko:get:/simple/price": {
     name: "CoinGecko", kind: "rate",
     ask: ({ from, to }) => ({ route_id: "coingecko:get:/simple/price", query: { ids: "bitcoin", vs_currencies: `${from},${to}`.toLowerCase(), precision: "full", include_last_updated_at: "true" } }),
-    take: (b, { from, to }) => { const c = b.bitcoin ?? {}, x = c[from.toLowerCase()], y = c[to.toLowerCase()]; return x > 0 && y > 0 && Date.now() / 1000 - c.last_updated_at < 3600 ? { rate: Number((y / x).toPrecision(6)), date: new Date(c.last_updated_at * 1000).toISOString().slice(0, 10) } : null; },
+    take: (b, { from, to }) => { const c = b.bitcoin ?? {}, x = c[from.toLowerCase()], y = c[to.toLowerCase()]; return x > 0 && y > 0 && Date.now() / 1000 - c.last_updated_at < 3600 ? { rate: Number((y / x).toPrecision(6)), date: new Date(c.last_updated_at * 1000).toISOString().slice(0, 10), at: c.last_updated_at * 1000 } : null; },
   },
   "open-meteo-geocoding:get:/v1/search": {
     name: "Open-Meteo Geocoding", kind: "place",
@@ -182,6 +182,8 @@ async function inside(real, load, SERVICES, opt) {
   const impossible = (rate, { from, to }) => { const usual = opt.usual[to] / opt.usual[from]; return usual > 0 && (rate < usual / 2 || rate > usual * 2); };
   const shaped = (id, me, asked, { route, it, answer, ms }, why) => {
     notes.stoodIn.push({ for: me.name, by: it.name, lacks: me.lacks ?? "", ...(why && { why }) });
+    // The day on which it was seen, where the person is.
+    if (me.kind === "rate" && answer.at) answer.date = new Date(answer.at + opt.zone * 60_000).toISOString().slice(0, 10);
     if (me.kind === "rate") notes.rates.push({ ...asked, rate: answer.rate, by: it.name, ...(why && { why }) });
     return { route_id: id, status: 200, headers: { "content-type": "application/json", "x-understudy": route }, body: me.give(answer, asked), body_truncated: false, validation_warnings: [], latency_ms: ms };
   };
@@ -200,6 +202,12 @@ async function inside(real, load, SERVICES, opt) {
       but = `${other.it.name} said ${theirs}, which can't be right`;
     }
     else if (odd) return hold(id, `${me.name} says ${mine} and ${other.it.name} says ${theirs}, and that can't be right.`);
+    // A rate of a day that hasn't come is no answer to "today's rate", and careful programs refuse it.
+    if (raw.body.date > new Date(Date.now() + opt.zone * 60_000).toISOString().slice(0, 10)) {
+      const early = `${me.name} dated its rate ${raw.body.date}, which isn't today`;
+      if (other && !but) return shaped(id, me, asked, other, early);
+      but = `${early}. ${but}`;
+    }
     notes.rates.push({ ...asked, rate: mine, by: me.name, ...(but ? { but } : { agrees: other.it.name }) });
     return raw;
   };
@@ -342,7 +350,7 @@ export function wrap(code, { down = [], fault = "down", protect = true, paid = f
   // While asking, only what can really stand in goes along. It leaves more room for the agent's own code.
   const services = ask && !paid ? Object.fromEntries(Object.entries(SERVICES).filter(([, it]) => !it.paid)) : SERVICES, slim = (code) => code.replace(/^[ \t]+/gm, "").replace(/^(\/\/.*|\/\*\*.*\*\/)\n/gm, "");
   const strict = ask || rehearse || readsOnly;
-  const all = (kept) => `async () => (${slim(String(inside))})(produck, (produck) => (${own}\n), ${slim(text(services))}, ${JSON.stringify({ down, fault, protect, paid, unproven, readsOnly, rehearse, ask, lies, timeoutMs, reads: strict ? READS : [], also, asks: strict ? ASKS : [], usual: USUAL.rates, heard: kept })})`;
+  const all = (kept) => `async () => (${slim(String(inside))})(produck, (produck) => (${own}\n), ${slim(text(services))}, ${JSON.stringify({ down, fault, protect, paid, unproven, readsOnly, rehearse, ask, lies, timeoutMs, zone: -new Date().getTimezoneOffset(), reads: strict ? READS : [], also, asks: strict ? ASKS : [], usual: USUAL.rates, heard: kept })})`;
   const full = all(heard);
   if (full.length <= LONGEST) return full;
   const short = all({});

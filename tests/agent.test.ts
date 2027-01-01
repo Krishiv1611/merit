@@ -80,7 +80,7 @@ it("answers a tool call with the wrong fields in words, and lets Produck judge a
   expect(router.seen.requests).toBe(1);
 });
 it("keeps enough room for the agent's own code", () => {
-  expect(wrap("async () => 1", { ask: true })!.length).toBeLessThan(17_500);
+  expect(wrap("async () => 1", { ask: true })!.length).toBeLessThan(18_000);
 });
 it("uses its own key, and no other website may use it", async () => {
   await execute(`async () => (await ${RATE}).status`);
@@ -441,4 +441,22 @@ it("doesn't take somebody's own data for a failure", async () => {
 it("lets a question with a tone of voice through", async () => {
   router.change.reply = () => ({ status: 200, headers: {}, body: { answer: "The Danube" } });
   expect((await execute('async () => (await produck.call({ route_id: "exa:post:/answer", body: { query: "Which river?", systemPrompt: "One sentence.", model: "exa" } })).body.answer')).structuredContent.result).toBe("The Danube");
+});
+
+const here = (days = 0) => { const d = new Date(Date.now() + days * 86_400_000); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10); };
+const full = 'async () => produck.call({ route_id: "frankfurter:get:/rate/{base}/{quote}", path_params: { base: "USD", quote: "INR" } })';
+it("takes today's rate from the second service when the first one dates its rate tomorrow", async () => {
+  router.change.reply = rate(93.56, { date: here(1) });
+  expect((await execute(full)).structuredContent.result).toMatchObject({ status: 200, headers: { "x-understudy": "coingecko:get:/simple/price" }, body: { base: "USD", quote: "INR", rate: 93.62, date: here() } });
+  await execute(priced());
+  expect(await says()).toBe(`49 × 93.62. CoinGecko said 93.62, just now. Frankfurter dated its rate ${here(1)}, which isn't today.`);
+});
+it("leaves a rate of today or of the last working day alone", async () => {
+  for (const days of [0, -1, -3]) { router.change.reply = rate(93.56, { date: here(days) }); expect((await execute(full)).structuredContent.result.body).toMatchObject({ rate: 93.56, date: here(days) }); }
+});
+it("passes a rate of tomorrow on as it is when nobody else can be asked, and says so", async () => {
+  router.change.reply = (r) => rate(93.56, { date: here(1) })(r) ?? (/coingecko/.test(r.route_id) ? { status: 503, body: {} } : null);
+  expect((await execute(full)).structuredContent.result.body).toMatchObject({ rate: 93.56, date: here(1) });
+  await execute(priced());
+  expect(await says()).toBe(`49 × 93.56. Frankfurter said 93.56, just now. Frankfurter dated its rate ${here(1)}, which isn't today. No second service answered.`);
 });

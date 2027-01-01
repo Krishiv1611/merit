@@ -14,8 +14,17 @@ Written and committed on 1 January 2027, before the first run.
 6. **The number:** how many of the twelve are right in all three failures. Beside it: how many are right when all is well.
 7. It goes on our first page only if Merit is better by six or more, and no worse when all is well. It is published here either way.
 
+## Round 2, written on 1 January before its first run
+
+In round 1, five of the twelve sent nothing even when all was well, on both sides. They insist on today's date, and Frankfurter had dated its rates of the next day already. Two agents that worked through Merit stumbled over the same thing. So we changed Merit: when the first service dates its rate on a day that hasn't come, and a second one agrees on the number, the app gets the second one's rate, with today's date. Frankfurter's own date is never rewritten.
+
+A change that was made because of a test can't be proven with that test. So:
+
+- **Twelve new sessions, six other pairs of currencies, newly recorded replies.** The pairs were chosen before we looked at any of their rates. The request, the writers, the faults, the grader and all seven rules stay the same.
+- Both rounds are published, side by side, whatever comes out. Round 1 isn't replaced. Its scripts are also run again with the changed Merit, and that is called what it is: the scripts that the change was made for.
+
 ## What it doesn't show
 
 How often a rate service breaks. That every agent writes such scripts. Anything about services other than exchange rates. And CoinGecko, which stands in, is well in all runs: if both are down, Merit can only hold the email back.
 
-Run it: `node --env-file=.env.local workflows/scripts/run.mjs record`, then `write`, then `grade`. `check` tests the grader with three functions written by hand.
+Run it: `node --env-file=.env.local workflows/scripts/run.mjs record`, then `write`, then `grade`. A 2 at the end means round 2. `check` tests the grader with three functions written by hand.

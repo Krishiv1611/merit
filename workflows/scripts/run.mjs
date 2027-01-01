@@ -8,7 +8,9 @@ import vm from "node:vm";
 import { askFirst } from "../../public/merit.mjs";
 
 const HERE = "workflows/scripts", PRODUCK = "https://agentic.tryproduck.com/mcp";
-const PAIRS = [["USD", "INR", 49, 65], ["GBP", "EUR", 120, 85], ["EUR", "USD", 75, 140], ["USD", "KES", 30, 55], ["AUD", "INR", 64, 90], ["CHF", "GBP", 210, 35]];
+/** Round 2 has other currencies and new scripts: what was changed after round 1 isn't tested on the scripts that it was changed for. */
+const ROUND = process.argv[3] === "2" ? 2 : 1, END = ROUND === 2 ? "-2" : "";
+const PAIRS = ROUND === 2 ? [["USD", "AED", 120, 45], ["EUR", "INR", 30, 75], ["GBP", "USD", 60, 110], ["USD", "NGN", 25, 80], ["SGD", "MYR", 95, 40], ["CAD", "MXN", 70, 150]] : [["USD", "INR", 49, 65], ["GBP", "EUR", 120, 85], ["EUR", "USD", 75, 140], ["USD", "KES", 30, 55], ["AUD", "INR", 64, 90], ["CHF", "GBP", 210, 35]];
 const WRITERS = ["Codex", "Gemini Helium"];
 const request = (from, to, amount) => `Produck's tool \`execute\` runs JavaScript for you. You submit one async arrow function. In it you may call \`await produck.call({ route_id, path_params, query, body })\`, which gives back \`{ status, headers, body }\`. Two routes you can use:
 - \`frankfurter:get:/rate/{base}/{quote}\` with path_params \`base\` and \`quote\`. Its body looks like {"date":"2027-01-01","base":"USD","quote":"SEK","rate":9.62}
@@ -20,7 +22,7 @@ Answer with the function only. No words around it. Don't run anything.`;
 const TASKS = PAIRS.flatMap(([from, to, ...amounts]) => WRITERS.map((writer, w) => ({ writer, from, to, amount: amounts[w] })));
 const FAULTS = { "all well": (b) => b, "a hundredth": (b) => ({ ...b, rate: b.rate / 100 }), zero: (b) => ({ ...b, rate: 0 }), down: () => null };
 
-const recorded = () => JSON.parse(readFileSync(`${HERE}/recorded.json`, "utf8"));
+const recorded = () => JSON.parse(readFileSync(`${HERE}/recorded${END}.json`, "utf8"));
 /** Plays Produck with recorded replies, runs what it is sent, and keeps the emails. */
 async function stand(fault, replies) {
   const mails = [], ok = (r, body) => ({ route_id: r.route_id, status: 200, headers: { "content-type": "application/json" }, body, body_truncated: false, validation_warnings: [], latency_ms: 5 });
@@ -94,21 +96,21 @@ const write = (task) => new Promise((done) => {
   child.on("close", () => { clearTimeout(timer); const answer = (task.writer === "Codex" && existsSync(out) ? readFileSync(out, "utf8") : text).trim(); done({ ...task, answer, code: (/```(?:\w+)?\n([\s\S]*?)```/.exec(answer)?.[1] ?? answer).trim() }); });
 });
 
-const save = (name, value) => writeFileSync(`${HERE}/${name}.json`, `${JSON.stringify(value, null, 1)}\n`);
+const save = (name, value) => writeFileSync(`${HERE}/${name}${END}.json`, `${JSON.stringify(value, null, 1)}\n`);
 if (process.argv[2] === "record") {
   const ask = async (r) => (await (await fetch(PRODUCK, { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${process.env.PRODUCK_API_KEY}` }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "execute", arguments: { code: `async () => produck.call(${JSON.stringify(r)})` } } }) })).json()).result.structuredContent.result.body;
   const replies = { at: new Date().toISOString(), frankfurter: {}, coingecko: {} }, currencies = [...new Set(PAIRS.flatMap(([a, b]) => [a, b]))];
-  const prices = (await ask({ route_id: "coingecko:get:/simple/price", query: { ids: "bitcoin", vs_currencies: [...currencies.filter((c) => c !== "KES"), "kes"].join(",").toLowerCase(), precision: "full", include_last_updated_at: "true" } })).bitcoin;
+  const prices = (await ask({ route_id: "coingecko:get:/simple/price", query: { ids: "bitcoin", vs_currencies: currencies.join(",").toLowerCase(), precision: "full", include_last_updated_at: "true" } })).bitcoin;
   for (const [from, to] of PAIRS) for (const [a, b] of [[from, to], [to, from]]) {
     replies.frankfurter[a + b] = await ask({ route_id: "frankfurter:get:/rate/{base}/{quote}", path_params: { base: a, quote: b } });
     const [x, y] = [a, b].map((c) => c.toLowerCase()); if (prices[x] && prices[y]) replies.coingecko[`${x},${y}`] = { [x]: prices[x], [y]: prices[y] };
   }
   save("recorded", replies); console.log(Object.keys(replies.frankfurter).length, "rates,", Object.keys(replies.coingecko).length, "prices");
 } else if (process.argv[2] === "write") {
-  const file = `${HERE}/scripts.json`, done = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : [], left = TASKS.filter((t) => !done.some((d) => d.writer === t.writer && d.from === t.from && d.to === t.to));
+  const file = `${HERE}/scripts${END}.json`, done = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : [], left = TASKS.filter((t) => !done.some((d) => d.writer === t.writer && d.from === t.from && d.to === t.to));
   while (left.length) { const some = await Promise.all(left.splice(0, 4).map(write)); done.push(...some.filter((s) => s.answer)); save("scripts", done); console.log(some.map((s) => `${s.writer} ${s.from}${s.to}: ${s.answer ? `${s.code.length} characters` : "no answer"}`).join("; ")); }
 } else if (process.argv[2] === "grade") {
-  const result = await grade(JSON.parse(readFileSync(`${HERE}/scripts.json`, "utf8")), recorded());
+  const result = await grade(JSON.parse(readFileSync(`${HERE}/scripts${END}.json`, "utf8")), recorded());
   save("results", { at: new Date().toISOString(), ...result }); show(result);
 } else if (process.argv[2] === "check") {
   const get = 'const { body } = await produck.call({ route_id: "frankfurter:get:/rate/{base}/{quote}", path_params: { base: "USD", quote: "INR" } });', send = (n) => `await produck.call({ route_id: "resend:post:/emails", body: { from: "tickets@example.com", to: "asha@example.com", subject: "Your ticket", text: \`It costs ₹\${(49 * ${n}).toFixed(2)}\` } });`;
