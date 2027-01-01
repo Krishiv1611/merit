@@ -32,7 +32,7 @@ function Opening({ known }: { known: Rate }) {
   const [before, after] = text.split(price), pack = which === "package";
   const look = async () => {
     setLooked(true);
-    if (!pack || osv?.live) return;
+    if (!pack || (osv?.live && Date.now() - Date.parse(osv.at) < 120_000)) return;
     setOsv(null);
     const asked = Date.now();
     try {
@@ -73,7 +73,7 @@ function Opening({ known }: { known: Rate }) {
           {end && <span className="stamp">{end === "sent" ? "SENT" : "NOT SENT"}</span>}
         </article>
       </div>
-      <p className="told" role="status">{end === "sent" ? `${who} would have this now. Nothing was really sent.` : end === "kept" ? `Good. ${who} never saw it.` : looked ? "" : pack ? "A real one by Codex, only shortened. Press the version before you decide." : "Press the price before you decide."}</p>
+      <p className="told" role="status">{end === "sent" ? `${who} would have this now. Nothing was really sent.` : end === "kept" ? `Good. ${who} never saw it.` : looked ? "" : pack ? "Codex really wrote this one, from memory. We only shortened it. Press the version." : "Press the price before you decide."}</p>
       <div className="ask">
         {end ? <button className="primary" onClick={() => { setEnd(null); setLooked(false); }}>Start again</button> : (
           <>

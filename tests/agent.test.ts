@@ -527,3 +527,31 @@ it("marks a version as one thing, and a blank that nobody filled in", async () =
   expect(card.numbers.map((n: any) => n.text)).toEqual(["45.84"]);
   expect(card.receipts[0]).toEqual({ text: "“[Your Name]” looks like a blank that nobody filled in.", level: "bad" });
 });
+
+// Found in the review of the receipts.
+it("shows a hole as soon as it is known, before the better version is", async () => {
+  let open = () => {};
+  const gate = new Promise<void>((r) => { open = r; }), usual = known();
+  router.change.reply = (async (r: any) => { if (r.body?.version === "5.2.17") await gate; return usual(r); }) as any;
+  await execute(note("Pin Django==5.2.8"));
+  for (let i = 0; i < 50 && !(await cards())[0].receipts.length; i++) await new Promise((r) => setTimeout(r, 20));
+  expect((await cards())[0]).toMatchObject({ checking: true, receipts: [{ text: "OSV lists 1 known hole in Django 5.2.8, rated critical.", level: "bad" }] });
+  open();
+  expect((await checked()).receipts[0].text).toContain("It lists none in 5.2.17.");
+});
+it("names no better version when that one couldn't be looked up, and takes an excuse for no answer", async () => {
+  const usual = known();
+  router.change.reply = (r) => (r.body?.version === "5.2.17" ? { status: 503, body: {} } : usual(r));
+  await execute(note("Pin Django==5.2.8"));
+  expect((await checked()).receipts.map((x: any) => x.text)).toEqual(["OSV lists 1 known hole in Django 5.2.8, rated critical."]);
+  await start();
+  router.change.reply = (r) => (/osv|github/.test(r.route_id) ? { status: 200, headers: {}, body: "Service unavailable" } : null);
+  await execute(note("Pin Django==5.2.8, github.com/a/new"));
+  expect((await checked()).receipts.map((x: any) => x.level)).toEqual(["unknown", "unknown"]);
+});
+it("never marks the same words twice", async () => {
+  router.change.reply = known();
+  await execute(note("Pin {{pkg@1.2.3}} now."));
+  const { named, text } = await checked();
+  expect(named.map((n: any) => text.slice(...n.at))).toEqual(["{{pkg@1.2.3}}"]);
+});

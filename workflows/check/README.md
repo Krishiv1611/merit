@@ -19,8 +19,14 @@ The workflow was slower because the agent writes out its script each time, and t
 
 **Round 2, written before its first run:** ten new drafts ([drafts-2.json](drafts-2.json)) with other packages, projects and amounts, looked up beforehand in the same way. The same model, request and grader, and all six rules. Both rounds are published, whatever comes out.
 
+## Round 2 is unfinished, and round 3, written before its first run
+
+Codex reached its usage limit in the seventh draft of round 2. The sessions that were cut off aren't counted, and the four missing drafts are run when the limit is over. Until then round 2 stands here as it is: unfinished, and no claim rests on it.
+
+**Round 3:** the ten drafts of round 2, all of them, with another model: Gemini Helium (gemini-helium-high) in Antigravity. Same request, same grader, same six rules. In between, a review found faults in the workflow's script, such as taking a failed look-up of the better version for "no holes there". Round 3 runs with the repaired one.
+
 ## What it doesn't show
 
 One model, ten small drafts that we wrote ourselves, one run each. The mistakes are of the kind that the workflow was written for. And this is "with the workflow's text", not a replay of a workflow saved in Produck.
 
-`node --env-file=.env.local workflows/check/run.mjs`, and with a 2 at the end for round 2.
+`node --env-file=.env.local workflows/check/run.mjs`, with a 2 at the end for round 2, and with a 3 for round 3.

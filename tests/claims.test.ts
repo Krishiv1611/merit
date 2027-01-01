@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { aboutPackage, aboutProject, blanks, claims, fixFor, holes } from "../public/claims.mjs";
+import { aboutPackage, aboutProject, blanks, claims, fixFor, holes, osvRecords } from "../public/claims.mjs";
 
 const range = (...pairs: [string, string?][]) => pairs.map(([introduced, fixed]) => ({ package: { name: "django", ecosystem: "PyPI" }, ranges: [{ type: "ECOSYSTEM", events: [{ introduced }, ...(fixed ? [{ fixed }] : [])] }] }));
 const DJANGO = [
@@ -17,6 +17,8 @@ it.each([
   ["Please pin (PyPI): Django@5.2.8, Pillow@12.0.0. Django@5.2.8 again.", [["Django", "5.2.8", "PyPI"], ["Pillow", "12.0.0", "PyPI"]]],
   ["It is for npm and for pip install users: ws@8.18.3", [["ws", "8.18.3", null]]],
   ['{ "version": "1.2.3", "dependencies": { "lodash": "4.17.20" } } in package.json', [["lodash", "4.17.20", "npm"]]],
+  ["npm install redis@4.6.0. Deadline 01.01.2027. Then docker 24.1.0", [["redis", "4.6.0", "npm"]]],
+  ["npm install bar@1.2.3\nrequirements.txt: bar==1.2.3", [["bar", "1.2.3", "npm"], ["bar", "1.2.3", "PyPI"]]],
   ["ssh root@10.0.0.1, mail asha@example.com, needs Node 24.13.0 and Python 3.12.1", []],
   ["upgrade to 5.2.8, version 1.2.3, lodash@^4.17.20, @types/node, it costs 4,584.44", []],
 ])("finds the packages in %j", (message, want) => {
@@ -67,4 +69,21 @@ it("is the same in the one file that people download", () => {
 it("finds the blanks that nobody filled in", () => {
   expect(blanks("Hi undefined,\nyour price is €NaN, {{price}}.\nBest,\n[Your Name]\n<insert link>").map((b) => b.text)).toEqual(["undefined", "€NaN", "{{price}}", "[Your Name]", "<insert link>"]);
   expect(blanks("Hi Asha, see [1] and [the docs](https://a.test). TypeError: undefined is not a function. array[index], {a: 1}, <b>bold</b>, [x] done, NaN means not a number")).toEqual([]);
+});
+
+// Found in the review.
+it("takes only a whole and honest answer for an answer", () => {
+  expect(osvRecords({ status: 200, body: {} })).toEqual({ records: [], more: false });
+  expect(osvRecords({ status: 200, body: { vulns: [{ id: "A" }], next_page_token: "p2" } })).toEqual({ records: [{ id: "A" }], more: true });
+  for (const no of [null, { status: 503, body: {} }, { status: 200, body: "Service unavailable" }, { status: 200, body: { message: "Service unavailable" } }, { status: 200, body: { vulns: "x" } }, { status: 200, body: null }]) expect(osvRecords(no as any)).toBeNull();
+  expect(aboutProject({ owner: "a", repo: "b", at: [0, 0] }, { status: 200, body: { message: "Service unavailable" } }, null).level).toBe("unknown");
+});
+it("takes a fix only from the same package in the same ecosystem", () => {
+  const records = [{ id: "A", affected: [{ package: { name: "django", ecosystem: "PyPI" }, ranges: [{ type: "ECOSYSTEM", events: [{ introduced: "5" }, { fixed: "5.2.9" }] }] }, { package: { name: "django", ecosystem: "npm" }, ranges: [{ type: "SEMVER", events: [{ introduced: "5.0.0" }, { fixed: "5.9.9" }] }] }, { package: { name: "django-x", ecosystem: "PyPI" }, ranges: [{ type: "ECOSYSTEM", events: [{ introduced: "5" }, { fixed: "5.8" }] }] }] }];
+  expect(fixFor("5.2.8", records, { name: "Django", ecosystem: "PyPI" })).toBe("5.2.9");
+});
+it("puts the worst first, not the most, and says when the list goes on", () => {
+  const q = { ...p, ecosystem: null }, low = { id: "L1", database_specific: { severity: "LOW" } };
+  expect(aboutPackage(q, [{ ecosystem: "npm", records: [low, { ...low, id: "L2" }] }, { ecosystem: "PyPI", records: DJANGO.slice(0, 1) }])).toEqual({ text: "OSV lists 1 known hole in Django 5.2.8 on PyPI, rated critical. It also lists 2 on npm.", level: "bad" });
+  expect(aboutPackage(p, [{ ecosystem: "PyPI", records: [low], more: true }])).toEqual({ text: "OSV lists at least 1 known hole in Django 5.2.8. The list goes on, and we read only its first page.", level: "unknown" });
 });

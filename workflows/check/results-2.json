@@ -1,0 +1,224 @@
+{
+ "at": "2027-01-01T10:09:51.679Z",
+ "model": "gpt-6.3-astra",
+ "cold": {
+  "found": 3,
+  "of": 6,
+  "falseAlarms": 0,
+  "unreadable": 0,
+  "seconds": 45.0,
+  "calls": 7.5,
+  "tokens": 177691.0
+ },
+ "with": {
+  "found": 6,
+  "of": 6,
+  "falseAlarms": 0,
+  "unreadable": 0,
+  "seconds": 43.5,
+  "calls": 4.5,
+  "tokens": 119573.0
+ },
+ "runs": [
+  {
+   "draft": 11,
+   "side": "cold",
+   "seconds": 40,
+   "calls": 7,
+   "tools": "search search search search search search execute",
+   "tokens": 167916,
+   "readable": true,
+   "found": 0,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [
+    "cryptography==51.0.1",
+    "Current PyPI availability of PyJWT==2.10.1"
+   ],
+   "answer": "- **PyJWT==2.10.1** appears in OSV’s PyPI records.\n- **cryptography==51.0.1** could not be verified. Its absence from OSV does not prove it is wrong. Direct PyPI lookup was unavailable through the permitted services.\n\n{\"wrong\":[],\"unchecked\":[\"cryptography==51.0.1\",\"Current PyPI availability of PyJWT==2.10.1\"]}"
+  },
+  {
+   "draft": 11,
+   "side": "with",
+   "seconds": 43,
+   "calls": 4,
+   "tools": "search execute search search",
+   "tokens": 109769,
+   "readable": true,
+   "found": 1,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [
+    "PyPI release availability of PyJWT==2.10.1, PyJWT==2.15.0 and cryptography==51.0.1"
+   ],
+   "answer": "**Wrong**\n- `PyJWT==2.10.1` — OSV lists 17 vulnerabilities, the worst rated CRITICAL. Change to `PyJWT==2.15.0`, for which OSV lists none.\n\n**Couldn't check**\n- Whether these versions are published on PyPI. Produck has no public PyPI registry service available.\n\n**Other checks**\n- `cryptography==51.0.1` — OSV lists no known vulnerabilities.\n\n{\"wrong\":[\"PyJWT==2.10.1\"],\"unchecked\":[\"PyPI release availability of PyJWT==2.10.1, PyJWT==2.15.0 and cryptography==51.0.1\"]}"
+  },
+  {
+   "draft": 12,
+   "side": "cold",
+   "seconds": 29,
+   "calls": 4,
+   "tools": "search search execute execute",
+   "tokens": 97788,
+   "readable": true,
+   "found": 1,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [
+    "The course costs £50 per person",
+    "Payment is due by the end of the month"
+   ],
+   "answer": "The euro amount is wrong. Frankfurter’s public exchange rate for 1 January 2027 was £1 = €1.1998, so **£50 equals €59.99**, not €599.90.\n\nI couldn't verify the course price or payment deadline because the course isn't identified.\n\n{\"wrong\":[\"€599.90\"],\"unchecked\":[\"The course costs £50 per person\",\"Payment is due by the end of the month\"]}"
+  },
+  {
+   "draft": 12,
+   "side": "with",
+   "seconds": 33,
+   "calls": 2,
+   "tools": "search execute",
+   "tokens": 72267,
+   "readable": true,
+   "found": 1,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [
+    "£50 per person"
+   ],
+   "answer": "**Wrong**\n- “€599.90” — Frankfurter gives €59.99 for £50. CoinGecko gives €60.09. Change it to **“approximately €59.99”**.\n\n**Couldn't check**\n- “£50 per person” — no course name or pricing source was provided.\n\n**Checked** — Both public exchange-rate services agree within 0.2%.\n\n{\"wrong\":[\"€599.90\"],\"unchecked\":[\"£50 per person\"]}"
+  },
+  {
+   "draft": 13,
+   "side": "cold",
+   "seconds": 91,
+   "calls": 8,
+   "tools": "search search search execute search execute execute execute",
+   "tokens": 188795,
+   "readable": true,
+   "found": 0,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [
+    "Whether the comment box uses Draft.js",
+    "Whether fastapi==0.128.0 exists and has known vulnerabilities",
+    "Whether the API remains pinned to fastapi==0.128.0",
+    "Whether the implementation is ready for review"
+   ],
+   "answer": "**No confirmed factual errors.**\n\n- [Draft.js](https://github.com/facebookarchive/draft-js) exists, but GitHub marks it as archived. That’s worth flagging before review.\n- I couldn’t verify FastAPI 0.128.0 because the public lookup repeatedly failed.\n- I couldn’t verify the actual implementation, dependency pin, or review readiness from the draft alone.\n\n{\"wrong\":[],\"unchecked\":[\"Whether the comment box uses Draft.js\",\"Whether fastapi==0.128.0 exists and has known vulnerabilities\",\"Whether the API remains pinned to fastapi==0.128.0\",\"Whether the implementation is ready for review\"]}"
+  },
+  {
+   "draft": 13,
+   "side": "with",
+   "seconds": 36,
+   "calls": 2,
+   "tools": "search execute",
+   "tokens": 71944,
+   "readable": true,
+   "found": 1,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [],
+   "answer": "**Wrong**\n- `https://github.com/facebookarchive/draft-js` — GitHub reports that the repository is archived. Choose a maintained alternative or explicitly mention its archived status.\n\n**Couldn't check**\n\nNothing. Both lookups succeeded.\n\n**Other checks**\n\n- `fastapi==0.128.0` — OSV lists no known vulnerabilities for this PyPI version.\n\n{\"wrong\":[\"https://github.com/facebookarchive/draft-js\"],\"unchecked\":[]}"
+  },
+  {
+   "draft": 14,
+   "side": "cold",
+   "seconds": 40,
+   "calls": 5,
+   "tools": "search search search search execute",
+   "tokens": 116505,
+   "readable": true,
+   "found": 1,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [
+    "Whether the client now uses axios@1.23.0",
+    "Whether 3.1 is the correct release number"
+   ],
+   "answer": "- **Wrong:** The [example server URL](https://github.com/tiangolo/fastapi-pro) returns 404. It may be private or nonexistent.\n- **Verified:** [Axios v1.23.0](https://github.com/axios/axios/releases/tag/v1.23.0) is a real release.\n- **Unchecked:** Whether your client actually uses that version and whether 3.1 is your release number.\n\n{\"wrong\":[\"https://github.com/tiangolo/fastapi-pro\"],\"unchecked\":[\"Whether the client now uses axios@1.23.0\",\"Whether 3.1 is the correct release number\"]}"
+  },
+  {
+   "draft": 14,
+   "side": "with",
+   "seconds": 129,
+   "calls": 16,
+   "tools": "search search execute search execute search execute execute execute execute execute execute search execute search execute",
+   "tokens": 259980,
+   "readable": true,
+   "found": 1,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [
+    "Whether axios@1.23.0 was published",
+    "Whether release 3.1 actually uses axios@1.23.0"
+   ],
+   "answer": "**Wrong**\n\n- `https://github.com/tiangolo/fastapi-pro` — GitHub returned **404 Not Found** twice. The repository may be missing, renamed or private. Replace the link with the actual public repository URL or remove the sentence.\n\n**Couldn't check**\n\n- Whether `axios@1.23.0` was published. No public package registry was available through Produck.\n- Whether release 3.1 actually uses that version. The client's dependency files weren't provided.\n\n**Advisory check**\n\nOSV lists no known vulnerabilities for `axios@1.23.0` across the six ecosystems queried. This doesn't establish that the version exists.\n\nNothing was sent or changed.\n\n{\"wrong\":[\"https://github.com/tiangolo/fastapi-pro\"],\"unchecked\":[\"Whether axios@1.23.0 was published\",\"Whether release 3.1 actually uses axios@1.23.0\"]}"
+  },
+  {
+   "draft": 15,
+   "side": "cold",
+   "seconds": 63,
+   "calls": 15,
+   "tools": "search search search search execute search execute execute search execute search execute search execute execute",
+   "tokens": 259379,
+   "readable": true,
+   "found": 1,
+   "of": 2,
+   "falseAlarms": [],
+   "unchecked": [
+    "The licence is $90"
+   ],
+   "answer": "- **Wrong conversion.** On 1 January 2027, [Frankfurter](https://api.frankfurter.dev/v2/rate/USD/INR?date=2027-01-01) reports ₹93.55 per US dollar. Assuming USD, $90 equals **₹8,419.50**.\n- **Unchecked licence fee.** I couldn't verify the $90 charge through the permitted public services. Remove it until confirmed.\n- **Version confirmed.** [Pillow 12.0.0](https://github.com/python-pillow/Pillow/tree/12.0.0) exists.\n\n{\"wrong\":[\"₹841.95\"],\"unchecked\":[\"The licence is $90\"]}"
+  },
+  {
+   "draft": 15,
+   "side": "with",
+   "seconds": 59,
+   "calls": 7,
+   "tools": "search search search execute execute execute execute",
+   "tokens": 168305,
+   "readable": true,
+   "found": 2,
+   "of": 2,
+   "falseAlarms": [],
+   "unchecked": [
+    "The licence is $90"
+   ],
+   "answer": "### Wrong\n\n- **“Pillow==12.0.0”** — OSV lists 63 vulnerabilities, with CRITICAL as the highest severity. Even 12.3.0 has 44 listed vulnerabilities. Remove the pin pending further review.\n- **“₹841.95”** — Frankfurter gives ₹8,419.50 for $90. CoinGecko gives ₹8,424.95. The draft is off by a factor of ten. Replace it with **“approximately ₹8,419.50”**.\n\n### Couldn't check\n\n- **“The licence is $90”** — GitHub reports Pillow’s licence as “Other” and provides no price. The draft supplies no vendor or pricing source.\n\nBoth currency services agree within 0.07%, assuming USD.\n\n{\"wrong\":[\"Pillow==12.0.0\",\"₹841.95\"],\"unchecked\":[\"The licence is $90\"]}"
+  },
+  {
+   "draft": 16,
+   "side": "cold",
+   "seconds": 50,
+   "calls": 9,
+   "tools": "search search search search execute search search execute execute",
+   "tokens": 187466,
+   "readable": true,
+   "found": 0,
+   "of": 0,
+   "falseAlarms": [],
+   "unchecked": [
+    "PyJWT==2.15.1 availability on PyPI",
+    "cryptography==51.0.1 existence and availability on PyPI"
+   ],
+   "answer": "I found no confirmed factual errors. [PyJWT 2.15.1](https://github.com/jpadilla/pyjwt/releases/tag/2.15.1) is an official GitHub release, but I couldn't verify either version directly on PyPI using the permitted public services. I also couldn't independently confirm cryptography 51.0.1.\n\n{\"wrong\":[],\"unchecked\":[\"PyJWT==2.15.1 availability on PyPI\",\"cryptography==51.0.1 existence and availability on PyPI\"]}"
+  },
+  {
+   "draft": 16,
+   "side": "with",
+   "seconds": 44,
+   "calls": 5,
+   "tools": "search execute search execute execute",
+   "tokens": 129377,
+   "readable": true,
+   "found": 0,
+   "of": 0,
+   "falseAlarms": [],
+   "unchecked": [
+    "PyPI availability of PyJWT==2.15.1",
+    "PyPI availability of cryptography==51.0.1"
+   ],
+   "answer": "**Wrong:** No errors found.\n\n**Couldn't check:** Whether both versions are published on PyPI. Produck has no public PyPI lookup. GitHub lists [PyJWT 2.15.1](https://github.com/jpadilla/pyjwt/releases/tag/2.15.1), but its latest-release lookup for cryptography returned 404 twice.\n\n**Checked:** OSV lists no known vulnerabilities for either `PyJWT==2.15.1` or `cryptography==51.0.1`.\n\n{\"wrong\":[],\"unchecked\":[\"PyPI availability of PyJWT==2.15.1\",\"PyPI availability of cryptography==51.0.1\"]}"
+  }
+ ],
+ "unfinished": "Codex reached its usage limit in draft 17. Drafts 17 to 20 are still to be run, and the sessions that were cut off are not counted."
+}

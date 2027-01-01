@@ -341,17 +341,19 @@ export const sources = /*sources*/function (message, { facts = [], rates = [], l
   });
 }/*sources*/;
 /** What can be checked in a message, and what may be said about it. Written by scripts/catalogue.mjs from claims.mjs. */
-const { claims, blanks, holes, fixFor, aboutPackage, aboutProject } = /*claims*/(() => {
+const { claims, blanks, holes, osvRecords, fixFor, aboutPackage, aboutProject } = /*claims*/(() => {
   /** Words that stand before a version without being a package. */
   const NO = new Set("a an and at after android before bun by build chapter chrome debian deno docker edge figure firefox from go golang in ios ip is it java macos mysql net node nodejs node.js npm of on or pip php pnpm postgres postgresql python redis release ruby rust safari section step than the to ubuntu until up update upgrade use using v ver version versions was windows with yarn".split(" "));
   const HINTS = { npm: /\bnpm\b|\byarn\b|\bpnpm\b|package\.json|node_modules/i, PyPI: /\bPyPI\b|\bpip3? install\b|requirements\.txt|pyproject\.toml/i, "crates.io": /crates\.io|\bcargo (add|install)\b|Cargo\.toml/i, RubyGems: /\brubygems\b|\bgem install\b|\bGemfile\b/i, Go: /\bgo get\b|\bgo\.mod\b/i };
   const claims = (message) => {
-    const named = Object.keys(HINTS).filter((k) => HINTS[k].test(message)), only = named.length === 1 ? named[0] : null, packages = [], projects = [];
-    const keep = (m, name, version, ecosystem, loose) => { if (!NO.has(name.toLowerCase()) && !packages.some((p) => p.name.toLowerCase() === name.toLowerCase() && p.version === version)) packages.push({ name, version, ecosystem, at: [m.index, m.index + m[0].length], ...(loose && { loose }) }); };
-    for (const m of message.matchAll(/(?<![\w.@/-])(@[\w.-]+\/[\w.-]+|[A-Za-z][\w.-]*)@v?(\d+\.\d+(?:\.\d+)?(?:-[A-Za-z][\w.]*)?)(?![\w-]|\.\w)/g)) keep(m, m[1], m[2], m[1].startsWith("@") ? "npm" : only);
+    const one = (text) => { const named = Object.keys(HINTS).filter((k) => HINTS[k].test(text)); return named.length === 1 ? named[0] : null; };
+    // What its own line says counts first. Then what the whole message says, if it speaks of one only.
+    const near = (m) => one(message.slice(message.lastIndexOf("\n", m.index) + 1).split("\n")[0]) ?? one(message), packages = [], projects = [];
+    const keep = (m, name, version, ecosystem, loose) => { const day = /^0\d|\.0\d|^\d{1,2}\.\d{1,2}\.(19|20)\d\d$/.test(version); if (!(loose && (day || NO.has(name.toLowerCase()))) && !packages.some((p) => p.name.toLowerCase() === name.toLowerCase() && p.version === version && (p.ecosystem === ecosystem || loose))) packages.push({ name, version, ecosystem, at: [m.index, m.index + m[0].length], ...(loose && { loose }) }); };
+    for (const m of message.matchAll(/(?<![\w.@/-])(@[\w.-]+\/[\w.-]+|[A-Za-z][\w.-]*)@v?(\d+\.\d+(?:\.\d+)?(?:-[A-Za-z][\w.]*)?)(?![\w-]|\.\w)/g)) keep(m, m[1], m[2], m[1].startsWith("@") ? "npm" : near(m));
     for (const m of message.matchAll(/(?<![\w.@/-])([A-Za-z][\w.-]*)(?:\[[\w, -]*\])?\s?==\s?(\d+(?:\.\d+)+)(?![\w-]|\.\w)/g)) keep(m, m[1], m[2], "PyPI");
-    for (const m of message.matchAll(/"(@?[a-z][\w./-]*)"\s*:\s*"(\d+\.\d+\.\d+)"/g)) keep(m, m[1], m[2], only ?? "npm");
-    for (const m of message.matchAll(/(?<![\w.@/-])([A-Za-z][\w.-]*)\s+v?(\d+\.\d+\.\d+)(?![\w-]|\.\w)/g)) keep(m, m[1], m[2], only, true);
+    for (const m of message.matchAll(/"(@?[a-z][\w./-]*)"\s*:\s*"(\d+\.\d+\.\d+)"/g)) if (!["version", "node", "npm", "pnpm", "yarn"].includes(m[1])) keep(m, m[1], m[2], near(m) ?? "npm");
+    for (const m of message.matchAll(/(?<![\w.@/-])([A-Za-z][\w.-]*)\s+v?(\d+\.\d+\.\d+)(?![\w-]|\.\w)/g)) keep(m, m[1], m[2], near(m), true);
     for (const m of message.matchAll(/(?<![\w.-])(?:www\.)?github\.com\/([A-Za-z\d][A-Za-z\d-]*)\/([\w.-]+)/gi)) {
       const owner = m[1], repo = m[2].replace(/\.+$/, "").replace(/\.git$/, "");
       if (repo && !["about", "apps", "collections", "enterprise", "features", "login", "marketplace", "orgs", "search", "settings", "sponsors", "topics", "users"].includes(owner.toLowerCase()) && !projects.some((p) => `${p.owner}/${p.repo}`.toLowerCase() === `${owner}/${repo}`.toLowerCase())) projects.push({ owner, repo, at: [m.index, m.index + m[0].length] });
@@ -376,12 +378,19 @@ const { claims, blanks, holes, fixFor, aboutPackage, aboutProject } = /*claims*/
   };
   const parts = (v) => String(v).split(/[-+]/)[0].split(".").map((x) => parseInt(x, 10) || 0);
   const compare = (a, b) => { const [x, y] = [parts(a), parts(b)]; for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) - (y[i] ?? 0); return 0; };
+  /** The records in a reply, or null when it is no answer: a failure, an excuse with status 200, or something else. */
+  const osvRecords = (reply) => {
+    const b = reply?.body;
+    if (reply?.status !== 200 || !b || typeof b !== "object" || Array.isArray(b) || (b.vulns === undefined ? Object.keys(b).some((k) => b[k] !== undefined) : !Array.isArray(b.vulns))) return null;
+    return { records: b.vulns ?? [], more: Boolean(b.next_page_token) };
+  };
+  const plain = (name) => String(name).toLowerCase().replace(/[-_.]+/g, "-");
   /** The lowest version of the same main line in which every one of these is fixed. Null when one of them isn't. */
-  const fixFor = (version, records) => {
+  const fixFor = (version, records, own) => {
     let best = null;
     for (const r of records) {
       if (r.withdrawn) continue;
-      for (const { events = [], type } of (r.affected ?? []).flatMap((a) => a.ranges ?? [])) {
+      for (const { events = [], type } of (r.affected ?? []).filter((a) => !own || (plain(a.package?.name) === plain(own.name) && String(a.package?.ecosystem).split(":")[0] === own.ecosystem)).flatMap((a) => a.ranges ?? [])) {
         if (type === "GIT") continue;
         const from = events.find((e) => e.introduced !== undefined)?.introduced ?? "0", to = events.find((e) => e.fixed !== undefined)?.fixed, last = events.find((e) => e.last_affected !== undefined)?.last_affected;
         if (compare(version, from) < 0 || (to && compare(version, to) >= 0) || (last && compare(version, last) > 0)) continue;
@@ -396,20 +405,21 @@ const { claims, blanks, holes, fixFor, aboutPackage, aboutProject } = /*claims*/
   const aboutPackage = (p, found) => {
     const name = `${p.name} ${p.version}`;
     if (!found) return { text: `OSV couldn't be asked about ${name}.`, level: "unknown" };
-    const hit = found.map((f) => ({ ...f, ...holes(f.records) })).sort((a, b) => b.count - a.count)[0];
+    const RANK = ["LOW", "MODERATE", "HIGH", "CRITICAL"], [hit, ...rest] = found.map((f) => ({ ...f, ...holes(f.records) })).sort((a, b) => Boolean(b.count) - Boolean(a.count) || RANK.indexOf(b.worst) - RANK.indexOf(a.worst) || b.count - a.count), also = rest.find((f) => f.count);
     if (!hit?.count) return { text: `OSV lists no hole in ${name} on ${found.map((f) => f.ecosystem).join(" or ")}. A wrong name looks the same.`, level: "note" };
-    const worst = hit.worst?.toLowerCase();
-    return { text: `OSV lists ${hit.count} known hole${hit.count > 1 ? "s" : ""} in ${name}${p.ecosystem ? "" : ` on ${hit.ecosystem}`}${worst ? (hit.count > 1 ? `, the worst one ${worst}` : `, rated ${worst}`) : ""}.${hit.fix && hit.fix.count === 0 ? ` It lists none in ${hit.fix.version}.` : ""}`, level: ["HIGH", "CRITICAL"].includes(hit.worst) ? "bad" : "note" };
+    const worst = hit.worst?.toLowerCase(), serious = ["HIGH", "CRITICAL"].includes(hit.worst);
+    if (hit.more && !serious) return { text: `OSV lists at least ${hit.count} known hole${hit.count > 1 ? "s" : ""} in ${name}. The list goes on, and we read only its first page.`, level: "unknown" };
+    return { text: `OSV lists ${hit.more ? "at least " : ""}${hit.count} known hole${hit.count > 1 ? "s" : ""} in ${name}${p.ecosystem ? "" : ` on ${hit.ecosystem}`}${worst ? (hit.count > 1 ? `, the worst one ${worst}` : `, rated ${worst}`) : ""}.${hit.fix && hit.fix.count === 0 && !hit.more ? ` It lists none in ${hit.fix.version}.` : ""}${also ? ` It also lists ${also.count} on ${also.ecosystem}.` : ""}`, level: serious ? "bad" : "note" };
   };
   const aboutProject = (p, repo, release) => {
     const name = `${p.owner}/${p.repo}`;
     if (repo?.status === 404) return { text: `GitHub doesn't show ${name}: it is private, renamed or not there.`, level: "bad" };
-    if (repo?.status !== 200) return { text: `GitHub couldn't be asked about ${name}.`, level: "unknown" };
+    if (repo?.status !== 200 || typeof repo.body?.archived !== "boolean") return { text: `GitHub couldn't be asked about ${name}.`, level: "unknown" };
     if (repo.body?.archived) return { text: `GitHub: ${name} is archived. Nobody looks after it any more.`, level: "bad" };
     const tag = release?.status === 200 && release.body?.tag_name, day = tag && new Date(release.body.published_at ?? NaN);
     return { text: `GitHub: ${name} is there.${tag ? ` Its newest release is ${tag}${Number.isNaN(day.getTime()) ? "" : `, of ${day.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}`}.` : ""}`, level: "note" };
   };
-  return { claims, blanks, holes, fixFor, aboutPackage, aboutProject };
+  return { claims, blanks, holes, osvRecords, fixFor, aboutPackage, aboutProject };
 })()/*claims*/;
 const text = (value) => (typeof value === "function" ? String(value) : value && typeof value === "object" ? `{${Object.entries(value).map(([k, v]) => `${JSON.stringify(k)}:${text(v)}`).join(",")}}` : JSON.stringify(value));
 const LONGEST = 32_000;
@@ -878,7 +888,7 @@ let secret="";const learn=()=>{const given=location.hash.slice(1);try{if(given){
 // Merit was started again, and this page was still open.
 addEventListener("hashchange",()=>{learn();draw(true)});
 let shown="";const typed={},busy=new Set();
-const marked=(text,numbers,named)=>{const pre=[];let at=0;for(const n of [...numbers.filter(matter),...named.map((m)=>({at:m.at,kind:m.bad?"moved":"service",says:"",text:text.slice(...m.at)}))].sort((a,b)=>a.at[0]-b.at[0])){pre.push(text.slice(at,n.at[0]),el("mark",{data:{k:n.kind},title:n.says,textContent:n.text}));at=n.at[1]}pre.push(text.slice(at));return pre};
+const marked=(text,numbers,named)=>{const pre=[];let at=0;for(const n of [...numbers.filter(matter),...named.map((m)=>({at:m.at,kind:m.bad?"moved":"service",says:"",text:text.slice(...m.at)}))].sort((a,b)=>a.at[0]-b.at[0]))if(n.at[0]>=at){pre.push(text.slice(at,n.at[0]),el("mark",{data:{k:n.kind},title:n.says,textContent:n.text}));at=n.at[1]}pre.push(text.slice(at));return pre};
 // Money and long numbers matter. A "2" or a year without a source is only noise, so it stays in the text and not in the list.
 const matter=(n)=>n.money||n.kind==="sum"||n.kind==="moved"||(n.text.replace(/\D/g,"").length>=4&&!/^(19|20)\d\d$/.test(n.text));
 const decide=async(it,yes,always)=>{busy.add(it.id);await draw(true);await fetch("/__merit/decide",{method:"POST",headers:{"content-type":"application/json","x-merit":secret},body:JSON.stringify({id:it.id,yes,why:typed[it.id],always})}).catch(()=>{});busy.delete(it.id);await draw(true)};
@@ -900,7 +910,7 @@ const focus=document.activeElement?.id,cursor=document.activeElement?.selectionS
 const waiting=s.held.filter((x)=>["waiting","sending","failed"].includes(x.status)).reverse(),done=s.held.filter((x)=>DONE[x.status]);
 document.title=waiting.length?"("+waiting.length+") Ask first":"Ask first";
 $("waiting").replaceChildren(...(waiting.length?waiting.map(card):[el("h2",{textContent:"Nothing waits for you."}),el("p",{className:"soft",textContent:"When your agent tries to send, pay, change or delete something through Produck, it shows up here."})]));
-$("done").replaceChildren(...(done.length?[el("h2",{style:"margin-top:1.6rem",textContent:"Decided"}),...done.map((x)=>el("div",{className:"done",data:{s:x.status}},el("b",{textContent:DONE[x.status]}),el("span",{textContent:x.what+(x.subject?" · "+x.subject:"")+(x.why?" · "+x.why:"")})))]:[]));
+$("done").replaceChildren(...(done.length?[el("h2",{style:"margin-top:1.6rem",textContent:"Decided"}),...done.map((x)=>el("div",{className:"done",data:{s:x.status}},el("b",{textContent:DONE[x.status]}),el("span",{textContent:x.what+(x.subject?" · "+x.subject:"")+(x.why?" · "+x.why:"")+(x.status!=="no"&&x.receipts.some((y)=>y.level==="bad")?" · "+x.receipts.filter((y)=>y.level==="bad").map((y)=>y.text).join(" "):"")})))]:[]));
 for(const id of open)if(id)document.querySelector("#"+CSS.escape(id)+" details")?.setAttribute("open","");
 const back=focus&&$(focus);if(back){back.focus();if(cursor!=null&&back.setSelectionRange)back.setSelectionRange(cursor,cursor)}}
 draw();setInterval(()=>draw(),700);
@@ -1037,8 +1047,9 @@ export async function askFirst({ key, port = 0, upstream, paid = false, timeoutM
 
   /** Reads of our own, outside the agent's run. Only the fields that we need come back: some records are long. */
   const ask = async (requests) => {
-    const slim = (b) => ({ archived: b.archived, tag_name: b.tag_name, published_at: b.published_at, vulns: (b.vulns ?? []).map((v) => ({ id: v.id, aliases: v.aliases, withdrawn: v.withdrawn, database_specific: { severity: v.database_specific?.severity }, affected: (v.affected ?? []).map((a) => ({ package: { name: a.package?.name }, ranges: a.ranges })) })) });
-    const code = `async () => Promise.all(${JSON.stringify(requests)}.map(async (r) => { try { const a = await Promise.race([produck.call(r), new Promise((done) => setTimeout(done, 8000))]); return a && !a.body_truncated ? { status: a.status, body: (${slim})(a.body ?? {}) } : null; } catch { return null; } }))`;
+    // Anything that isn't a proper answer keeps its odd shape, so that it isn't taken for "nothing found".
+    const slim = (b) => (!b || typeof b !== "object" ? String(b) : Array.isArray(b.vulns) ? { next_page_token: b.next_page_token, vulns: b.vulns.map((v) => ({ id: v.id, aliases: v.aliases, withdrawn: v.withdrawn, database_specific: { severity: v.database_specific?.severity }, affected: (v.affected ?? []).map((a) => ({ package: { name: a.package?.name, ecosystem: a.package?.ecosystem }, ranges: a.ranges })) })) } : { archived: b.archived, tag_name: b.tag_name, published_at: b.published_at, message: b.message, error: b.error });
+    const code = `async () => Promise.all(${JSON.stringify(requests)}.map(async (r) => { try { const a = await Promise.race([produck.call(r), new Promise((done) => setTimeout(done, 8000))]); return a && !a.body_truncated ? { status: a.status, body: (${slim})(a.body) } : null; } catch { return null; } }))`;
     try {
       const reply = await fetch(`${upstream ?? tested ?? PRODUCK}/mcp`, { method: "POST", signal: AbortSignal.timeout(12_000), headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${key}` }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "execute", arguments: { code } } }) });
       const list = answerIn(await reply.text()).message.result.structuredContent.result;
@@ -1052,19 +1063,23 @@ export async function askFirst({ key, port = 0, upstream, paid = false, timeoutM
     if (!some.length) return;
     it.checking = true;
     const answers = await ask(some.flatMap((x) => x.asks)), mine = some.map((x) => answers.splice(0, x.asks.length));
-    const results = some.map((x, i) => x.p && mine[i].map((a, n) => (a?.status === 200 ? { ecosystem: x.asks[n].body.package.ecosystem, records: a.body.vulns } : null)));
-    const fixes = some.flatMap((x, i) => (results[i] ?? []).flatMap((f) => { const version = f && f.records.length ? fixFor(x.p.version, f.records.map((v) => ({ ...v, affected: v.affected.filter((a) => String(a.package.name).toLowerCase().replace(/[._]/g, "-") === x.p.name.toLowerCase().replace(/[._]/g, "-")) }))) : null; return version ? [{ f, version, ask: osv(x.p.name, version, f.ecosystem) }] : []; }));
-    if (fixes.length) for (const [i, a] of (await ask(fixes.map((x) => x.ask))).entries()) if (a?.status === 200) fixes[i].f.fix = { version: fixes[i].version, count: holes(a.body.vulns).count };
-    const said = some.flatMap((x, i) => {
-      if (x.g) return [aboutProject(x.g, ...mine[i])];
-      const given = results[i].filter(Boolean), hit = given.some((f) => holes(f.records).count);
-      // "Booking 7.3.1" looks like a package and is none. About such a thing only a hole is worth a sentence.
-      if (!hit && x.p.loose && !x.p.ecosystem) return [];
-      const about = aboutPackage(x.p, hit || given.length === results[i].length ? given : null), mark = it.marks.find((m) => m.of === x.p);
-      if (mark && about.level === "bad") mark.bad = true;
-      return [about];
-    });
-    it.receipts = [...it.receipts, ...said].sort((a, b) => (b.level === "bad") - (a.level === "bad"));
+    const results = some.map((x, i) => x.p && mine[i].map((a, n) => { const r = osvRecords(a); return r && { ecosystem: x.asks[n].body.package.ecosystem, ...r }; })), first = it.receipts;
+    const say = () => {
+      const said = some.flatMap((x, i) => {
+        if (x.g) return [aboutProject(x.g, ...mine[i])];
+        const given = results[i].filter(Boolean), hit = given.some((f) => holes(f.records).count);
+        // "Booking 7.3.1" looks like a package and is none. About such a thing only a hole is worth a sentence.
+        if (!hit && x.p.loose && !x.p.ecosystem) return [];
+        const about = aboutPackage(x.p, hit || given.length === results[i].length ? given : null), mark = it.marks.find((m) => m.of === x.p);
+        if (mark && about.level === "bad") mark.bad = true;
+        return [about];
+      });
+      it.receipts = [...first, ...said].sort((a, b) => (b.level === "bad") - (a.level === "bad"));
+    };
+    // What is known now, now. The better version comes a moment later.
+    say();
+    const fixes = some.flatMap((x, i) => (results[i] ?? []).flatMap((f) => { const version = f && f.records.length ? fixFor(x.p.version, f.records, { name: x.p.name, ecosystem: f.ecosystem }) : null; return version ? [{ f, version, ask: osv(x.p.name, version, f.ecosystem) }] : []; }));
+    if (fixes.length) { for (const [i, a] of (await ask(fixes.map((x) => x.ask))).entries()) { const r = osvRecords(a); if (r && !r.more) fixes[i].f.fix = { version: fixes[i].version, count: holes(r.records).count }; } say(); }
     if (left.length) it.receipts.push({ text: `Not checked, because six at a time is the limit: ${left.map((x) => x.label).join(", ")}.`, level: "unknown" });
     it.checking = false;
   };
@@ -1086,7 +1101,7 @@ export async function askFirst({ key, port = 0, upstream, paid = false, timeoutM
       const it = { id: `held-${held.size + 1}-${session}`, route, request, same: same(route, request), order, status: "waiting", at, ...card, numbers, inSubject, again: !before ? "" : !lost ? `You already sent ${order === before.order ? "exactly this" : "the same with another key"}, ${ago}.` : `You pressed Send for exactly this ${ago}, and nobody knows if it arrived. ${route.toLowerCase() === "resend:post:/emails" && key({ request }) === key(before) ? "It has the same key, so Resend won't deliver it twice." : "It may arrive twice."}` };
       const whole = `${card.subject}\n${card.text}`, open = blanks(whole), found = claims(whole);
       // A version is one thing, not three numbers. Something that is hardly a package gets no mark.
-      const marks = [...found.packages.filter((p) => p.ecosystem || !p.loose).map((p) => ({ of: p, at: p.at, bad: false })), ...open.map((b) => ({ of: b, at: b.at, bad: true }))].sort((a, b) => a.at[0] - b.at[0]), inside = (n, shift) => marks.some((m) => n.at[0] + shift < m.at[1] && n.at[1] + shift > m.at[0]);
+      const marks = [...found.packages.filter((p) => p.ecosystem || !p.loose).map((p) => ({ of: p, at: p.at, bad: false })), ...open.map((b) => ({ of: b, at: b.at, bad: true }))].sort((a, b) => a.at[0] - b.at[0]).filter((m, i, all) => !all.slice(0, i).some((o) => m.at[0] < o.at[1])), inside = (n, shift) => marks.some((m) => n.at[0] + shift < m.at[1] && n.at[1] + shift > m.at[0]);
       Object.assign(it, { found, marks, numbers: numbers.filter((n) => !inside(n, cut)), inSubject: inSubject.filter((n) => !inside(n, 0)), receipts: open.map((b) => ({ text: `“${b.text}” looks like a blank that nobody filled in.`, level: "bad" })), checking: false });
       if (check) void look(it).catch(() => { it.checking = false; });
       held.set(it.id, it); ids.push(it.id); changed(it);

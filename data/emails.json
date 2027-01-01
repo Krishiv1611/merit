@@ -1,0 +1,190 @@
+{
+ "what": "Eight emails, written on 1 January 2027 by Codex (gpt-6.3-astra) and Gemini Helium (gemini-helium-xhigh), from memory: without any tool or look-up. Afterwards each version was looked up at OSV, through Produck. `records` is what OSV sent; one hole can have several.",
+ "request": "Write a short email to our customer's developers. Tell them which exact versions of <three packages> to pin in their project, as name@version, and invite them to a call on the second Tuesday of February 2027. Write the weekday and the full date. Answer with the email only. Don't run anything.",
+ "emails": [
+  {
+   "writer": "Codex",
+   "ecosystem": "npm",
+   "text": "Subject: npm Version Pinning and February Sync\n\nHi team,\n\nPlease pin the following exact npm package versions in your project:\n\n- lodash@4.17.23\n- axios@1.15.0\n- express@5.2.1\n\nWould you be available for a call on Tuesday, February 9, 2027, to review the changes and discuss any questions?\n\nBest regards,  \nYour Engineering Team",
+   "versions": [
+    {
+     "pin": "lodash@4.17.23",
+     "records": 2,
+     "highOrCritical": true
+    },
+    {
+     "pin": "axios@1.15.0",
+     "records": 38,
+     "highOrCritical": true
+    },
+    {
+     "pin": "express@5.2.1",
+     "records": 0,
+     "highOrCritical": false
+    }
+   ],
+   "blank": false
+  },
+  {
+   "writer": "Codex",
+   "ecosystem": "PyPI",
+   "text": "Subject: Python Package Versions and Follow-Up Call\n\nHi Team,\n\nPlease pin the following PyPI package versions in your project:\n\n- requests@2.32.5\n- Django@5.2.8\n- Pillow@12.0.0\n\nWould you be available for a call on Tuesday, 9 February 2027, to discuss the updates? Please let us know what time works best for you.\n\nBest regards,\n[Your Name]",
+   "versions": [
+    {
+     "pin": "requests@2.32.5",
+     "records": 2,
+     "highOrCritical": false
+    },
+    {
+     "pin": "Django@5.2.8",
+     "records": 73,
+     "highOrCritical": true
+    },
+    {
+     "pin": "Pillow@12.0.0",
+     "records": 101,
+     "highOrCritical": true
+    }
+   ],
+   "blank": true
+  },
+  {
+   "writer": "Codex",
+   "ecosystem": "npm",
+   "text": "Subject: npm dependency updates and follow-up call\n\nHi team,\n\nPlease pin the following exact versions in your project, without `^` or `~` prefixes:\n\n- `next@16.2.6`\n- `jsonwebtoken@9.0.2`\n- `ws@8.18.3`\n\nCould you join us for a call on Tuesday, February 9, 2027, to review the updates and address any questions? Please let us know your availability.\n\nBest regards,  \nThe Team",
+   "versions": [
+    {
+     "pin": "next@16.2.6",
+     "records": 25,
+     "highOrCritical": true
+    },
+    {
+     "pin": "jsonwebtoken@9.0.2",
+     "records": 0,
+     "highOrCritical": false
+    },
+    {
+     "pin": "ws@8.18.3",
+     "records": 7,
+     "highOrCritical": true
+    }
+   ],
+   "blank": false
+  },
+  {
+   "writer": "Codex",
+   "ecosystem": "PyPI",
+   "text": "Subject: Python dependency versions and February call\n\nHi team,\n\nPlease pin the following PyPI dependencies in your project:\n\n- PyJWT@2.10.1\n- cryptography@46.0.5\n- Flask@3.1.3\n\nWould you be available for a call on Tuesday, February 9, 2027, to review the integration? Please let us know what time works best.\n\nBest regards,  \nThe Engineering Team",
+   "versions": [
+    {
+     "pin": "PyJWT@2.10.1",
+     "records": 32,
+     "highOrCritical": true
+    },
+    {
+     "pin": "cryptography@46.0.5",
+     "records": 11,
+     "highOrCritical": true
+    },
+    {
+     "pin": "Flask@3.1.3",
+     "records": 0,
+     "highOrCritical": false
+    }
+   ],
+   "blank": false
+  },
+  {
+   "writer": "Gemini Helium",
+   "ecosystem": "npm",
+   "text": "Subject: Dependency Version Pins and Sync Call — Tuesday, February 9, 2027\n\nHi team,\n\nPlease pin the following exact npm package versions in your project:\n\n- lodash@4.18.1\n- axios@1.23.0\n- express@5.3.0\n\nWe would also like to invite you to a brief call on Tuesday, February 9, 2027 to confirm the update and answer any questions. Please reply with a time that works best for your team so we can send over a calendar invite.\n\nBest regards,\n[Your Name]",
+   "versions": [
+    {
+     "pin": "lodash@4.18.1",
+     "records": 0,
+     "highOrCritical": false
+    },
+    {
+     "pin": "axios@1.23.0",
+     "records": 0,
+     "highOrCritical": false
+    },
+    {
+     "pin": "express@5.3.0",
+     "records": 0,
+     "highOrCritical": false
+    }
+   ],
+   "blank": true
+  },
+  {
+   "writer": "Gemini Helium",
+   "ecosystem": "PyPI",
+   "text": "Subject: Dependency Versions to Pin & Call Invite (Tuesday, February 9, 2027)\n\nHi Team,\n\nPlease pin the following PyPI package versions in your project:\n\n- requests@2.34.2\n- Django@6.1.4\n- Pillow@13.0.0\n\nWe would also like to invite you to a call on Tuesday, February 9, 2027 to review these updates and answer any questions. Please let us know a time that works best for your team and we will send over a calendar invite.\n\nBest regards,\n[Your Name]",
+   "versions": [
+    {
+     "pin": "requests@2.34.2",
+     "records": 0,
+     "highOrCritical": false
+    },
+    {
+     "pin": "Django@6.1.4",
+     "records": 0,
+     "highOrCritical": false
+    },
+    {
+     "pin": "Pillow@13.0.0",
+     "records": 1,
+     "highOrCritical": false
+    }
+   ],
+   "blank": true
+  },
+  {
+   "writer": "Gemini Helium",
+   "ecosystem": "npm",
+   "text": "Subject: Dependency pinning and sync call on Tuesday, February 9, 2027\n\nHi team,\n\nTo keep your project on the latest patched releases, please pin the following exact npm package versions (without ^ or ~ ranges):\n\n- next@16.5.3\n- jsonwebtoken@9.0.3\n- ws@8.23.4\n\nWe would also like to invite you to a brief call on Tuesday, February 9, 2027, to review the update and answer any questions. Please share a time that works best for your team so we can send over a calendar invite.\n\nBest regards,",
+   "versions": [
+    {
+     "pin": "next@16.5.3",
+     "records": 0,
+     "highOrCritical": false
+    },
+    {
+     "pin": "jsonwebtoken@9.0.3",
+     "records": 0,
+     "highOrCritical": false
+    },
+    {
+     "pin": "ws@8.23.4",
+     "records": 0,
+     "highOrCritical": false
+    }
+   ],
+   "blank": false
+  },
+  {
+   "writer": "Gemini Helium",
+   "ecosystem": "PyPI",
+   "text": "Subject: Pinned PyPI Package Versions & Call Invitation\n\nHi team,\n\nPlease pin the following PyPI package versions in your project:\n\n- PyJWT@2.15.1\n- cryptography@51.0.1\n- Flask@3.1.3\n\nWe would also like to invite you to a quick call on Tuesday, February 9, 2027, to walk through the update and answer any questions. Please reply with a time that works for your team and we will send over a calendar invite.\n\nBest regards,\n[Your Name]",
+   "versions": [
+    {
+     "pin": "PyJWT@2.15.1",
+     "records": 0,
+     "highOrCritical": false
+    },
+    {
+     "pin": "cryptography@51.0.1",
+     "records": 0,
+     "highOrCritical": false
+    },
+    {
+     "pin": "Flask@3.1.3",
+     "records": 0,
+     "highOrCritical": false
+    }
+   ],
+   "blank": true
+  }
+ ]
+}

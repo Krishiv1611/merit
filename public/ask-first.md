@@ -34,9 +34,11 @@ description: Put Merit between a coding agent and Produck, so that lookups go th
 
 ## Good to know
 
+- Package versions and GitHub projects that a held message names are looked up at OSV and GitHub, through Produck, and the card says what they say. Their names leave the computer for that. `node merit.mjs agent --no-check` turns it off.
 - After a yes, Merit sends exactly the request on the card, in one attempt. If the answer gets lost it says so, and doesn't try again.
 - A service has to be connected in Produck before something can be sent. If it isn't, the card shows where, and nothing was sent.
 - An agent should put one send in a run, as the last step. The run ends there.
+- To check a draft without Merit: https://merit-theta-six.vercel.app/check-before-send.md
 - To see what an app of yours would send on a bad day: https://merit-theta-six.vercel.app/add-a-backup.md
 
 Made by Merit, from its own runs on 1 January 2027: https://merit-theta-six.vercel.app/proof

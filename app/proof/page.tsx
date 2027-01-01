@@ -3,6 +3,9 @@ import Link from "next/link";
 import proof from "@/data/proof.json";
 import mixed from "@/data/mixed-call.json";
 import pilot from "@/workflows/scripts/pilot.json";
+import emails from "@/data/emails.json";
+import checkOne from "@/workflows/check/results.json";
+import checkTwo from "@/workflows/check/results-2.json";
 import first from "@/workflows/scripts/results.json";
 import second from "@/workflows/scripts/results-2.json";
 import again from "@/workflows/scripts/results-again.json";
@@ -48,6 +51,21 @@ export default function Proof() {
           <h1>Does it hold?</h1>
           <p>What we tested, what came out, and what went wrong. The questions were written down before each run.</p>
         </div>
+        <section id="emails">
+          <h2 className="then">What do agents get wrong by themselves?</h2>
+          <p>We broke nothing for this one. Eight sessions, four with Codex and four with Gemini Helium, each wrote one email to a customer&rsquo;s developers: pin these exact versions, and come to a call on the second Tuesday of February. They wrote from memory, without any tool. Then we looked each version up at OSV, through Produck.</p>
+          <Table head={["Writer", "Emails that recommend a version with a high or critical hole", "Versions with any known hole", "Left “[Your Name]” open", "Weekday fits the date"]} rows={["Codex", "Gemini Helium"].map((w) => { const own = emails.emails.filter((e) => e.writer === w), pins = own.flatMap((e) => e.versions); return [w, `${own.filter((e) => e.versions.some((v) => v.highOrCritical)).length} of ${own.length}`, `${pins.filter((v) => v.records > 0).length} of ${pins.length}`, `${own.filter((e) => e.blank).length} of ${own.length}`, `${own.length} of ${own.length}`]; })} />
+          <p>So Merit now looks these up before you press Send, and finds blanks that nobody filled in. We had planned a check for weekdays too. Nobody got one wrong, so there is none.</p>
+          <p className="hint">Eight emails show what can happen, not how often. And an agent that has the services at hand does better: when we asked Codex for such an email through Merit, it asked OSV by itself first, and the card had nothing serious to add. Every email: data/emails.json.</p>
+          <h3>What it can&rsquo;t tell you</h3>
+          <p>OSV gives the same answer for a package without known holes and for a name that doesn&rsquo;t exist, so Merit never says &ldquo;safe&rdquo;. One hole often has several records: we count those that share a name once, so 73 records for Django 5.2.8 are 45 holes. A better version is only named after OSV was asked about that one as well. GitHub can&rsquo;t tell us whether a project is private or gone.</p>
+        </section>
+        <section id="check">
+          <h2 className="then">Does the workflow help an agent that has Produck anyway?</h2>
+          <p><a href="/check-before-send.md">check-before-send</a> checks any draft and sends nothing. Codex checked ten drafts with it and ten without, with the same access to Produck, the same request, and a program that grades the last line. Half of the drafts have mistakes, six in all. Rules first, two rounds, new drafts for the second.</p>
+          <Table head={["Round", "Side", "Mistakes found", "False alarms", "Calls", "Seconds", "Tokens"]} rows={([["First", checkOne], ["Second, new drafts", checkTwo]] as const).flatMap(([name, r]) => (["cold", "with"] as const).map((side) => [name, side === "with" ? "With the workflow" : "Cold", `${r[side].found} of ${r[side].of}`, r[side].falseAlarms, r[side].calls, r[side].seconds, Math.round(r[side].tokens).toLocaleString("en-US")]))} />
+          <p className="hint">Calls, seconds and tokens are the middle of ten. We had said that we claim a lift only if it finds at least as much, with no more false alarms, and needs both fewer calls and less time. In the first round it found twice as much and wasn&rsquo;t faster, so we didn&rsquo;t claim it. Then we halved the script that the agent has to write out. One model, small drafts that we wrote ourselves, and mistakes of the kind that the workflow was made for. It got the workflow&rsquo;s text; it wasn&rsquo;t replayed from Produck. The rules, every draft and every answer: workflows/check.</p>
+        </section>
         <section id="scripts">
           <h2 className="then">What happens to a script that an agent wrote, when the rate service breaks?</h2>
           <p>Twelve sessions with Codex and twelve with Gemini Helium each wrote one function: get today&rsquo;s rate, email the price, every night, with nobody watching. We said nothing about failures. Each ran unchanged against recorded replies, with and without Merit. <b>With Merit, a machine said yes to every send,</b> so no person&rsquo;s judgement is in these numbers. Right is exactly one email, to the right address, with the amount within 2%. The rules were written down before each round.</p>

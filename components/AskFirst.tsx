@@ -38,6 +38,7 @@ export function AskFirst() {
         <ul className="plain">
           <li>An agent that has your key itself, or that sends without Produck, such as from its own terminal. It guards against mistakes, not against an attacker.</li>
           <li>The Produck plugin&rsquo;s own tools for apps. They don&rsquo;t go through this address, so switch the plugin off while your agent works through Merit.</li>
+          <li><b>It never says that something is safe.</b> Package versions and GitHub projects are looked up at OSV and GitHub, so their names go there. A wrong name and a package without known holes look the same.</li>
           <li><b>A source isn&rsquo;t a promise.</b> It tells you who said a number, or that nobody did. Only today’s exchange rates get a second opinion. For another day, or a whole list, Merit only holds back what can’t be right.</li>
           <li>After your yes, Merit makes one attempt. If the answer gets lost, it says that nobody knows, and doesn&rsquo;t try again.</li>
           <li>Each message waits for its own yes. You can&rsquo;t change the words, only say no and why.</li>
