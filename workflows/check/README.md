@@ -25,8 +25,23 @@ Codex reached its usage limit in the seventh draft of round 2. The sessions that
 
 **Round 3:** the ten drafts of round 2, all of them, with another model: Gemini Helium (gemini-helium-high) in Antigravity. Same request, same grader, same six rules. In between, a review found faults in the workflow's script, such as taking a failed look-up of the better version for "no holes there". Round 3 runs with the repaired one.
 
+## What came out
+
+| | Drafts | Mistakes found | False alarms | Calls | Seconds | Tokens |
+|---|---|---|---|---|---|---|
+| Round 1, Codex, cold | 10 | 3 of 6 | 0 | 5 | 36 | 116,545 |
+| Round 1, Codex, with | 10 | 6 of 6 | 0 | 4 | 44.5 | 112,893 |
+| Round 2, Codex, cold, unfinished | 6 | 3 of 6 | 0 | 7.5 | 45 | 177,691 |
+| Round 2, Codex, with, unfinished | 6 | 6 of 6 | 0 | 4.5 | 43.5 | 119,573 |
+| Round 3, Gemini, cold | 10 | 5 of 6 | 0 | 8.5 | 106 | 65,324 |
+| Round 3, Gemini, with | 10 | 6 of 6 | 0 | 5 | 67 | 30,777 |
+
+Calls, seconds and tokens are the middle of the sessions. By rule 6, round 3 shows a lift: for Gemini Helium, on these ten drafts. Round 1 shows none, and round 2 is unfinished.
+
+After round 3 another review found two more faults in the script: it could name a fix that is a test release or older than the version in the draft, and it overlooked ratings that OSV writes as "medium" or in small letters. Both are repaired. The rounds ran before that, and weren't repeated.
+
 ## What it doesn't show
 
-One model, ten small drafts that we wrote ourselves, one run each. The mistakes are of the kind that the workflow was written for. And this is "with the workflow's text", not a replay of a workflow saved in Produck.
+Two models, twenty small drafts that we wrote ourselves, one run each. The mistakes are of the kind that the workflow was written for. And this is "with the workflow's text", not a replay of a workflow saved in Produck.
 
 `node --env-file=.env.local workflows/check/run.mjs`, with a 2 at the end for round 2, and with a 3 for round 3.

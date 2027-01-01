@@ -116,3 +116,28 @@ it("says what it didn't read when a list goes on", () => {
   const q = { ...p, ecosystem: null };
   expect(aboutPackage(q, [{ ecosystem: "PyPI", records: [DJANGO[0]] }, { ecosystem: "npm", records: [high], more: true }]).text).toContain("It also lists at least 1 on npm.");
 });
+
+// Found in the third review.
+it("doesn't take an ecosystem from a neighbour in the list", () => {
+  expect(claims("Release notes:\n- Updated go.mod for Go 1.22\n- lodash 4.17.20").packages).toMatchObject([{ name: "lodash", ecosystem: null }]);
+  expect(claims("Run npm install with:\n- react 19.2.1\n- lodash 4.17.20").packages.map((x) => x.ecosystem)).toEqual(["npm", "npm"]);
+});
+it("leaves the full stop out of a test release", () => {
+  const text = "We upgraded next@14.2.0-canary.5.";
+  const [x] = claims(text).packages;
+  expect([x!.version, text.slice(...x!.at)]).toEqual(["14.2.0-canary.5", "next@14.2.0-canary.5"]);
+});
+it("reads a range that opens and closes twice, and recommends no test release", () => {
+  const twice = (...events: object[]) => [{ id: "X", affected: [{ ranges: [{ type: "SEMVER", events }] }] }];
+  expect(fixFor("16.2.6", twice({ introduced: "16.0.0" }, { fixed: "16.0.5" }, { introduced: "16.2.0" }, { fixed: "16.2.9" }))).toBe("16.2.9");
+  expect(fixFor("16.1.0", twice({ introduced: "16.0.0" }, { fixed: "16.0.5" }, { introduced: "16.2.0" }, { fixed: "16.2.9" }))).toBeNull();
+  expect(fixFor("16.2.6", twice({ introduced: "16.0.0" }, { fixed: "16.0.5" }, { introduced: "16.2.0" }))).toBeNull();
+  expect(fixFor("16.2.6", twice({ introduced: "0" }, { fixed: "16.2.7-canary.1" }))).toBeNull();
+  expect(fixFor("16.2.6", twice({ introduced: "0" }, { last_affected: "16.2.0" }))).toBeNull();
+});
+
+// Gemini wrote this one on 1 January, and the card said "OSV lists no hole in unreleased 13.1.0".
+it("doesn't take a word about a version for a package", () => {
+  for (const word of ["the unreleased", "the latest", "our current", "the stable", "below", "at least", "the newest", "the patched", "the vulnerable"]) expect(claims(`It is fixed in ${word} 13.1.0.`).packages, word).toEqual([]);
+  expect(claims("lodash 4.17.20 and the unreleased 4.18.1").packages.map((x) => x.name)).toEqual(["lodash"]);
+});

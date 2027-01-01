@@ -5,19 +5,19 @@
  */
 const all = /*claims*/(() => {
   /** Words that stand before a version without being a package. */
-  const NO = new Set("a an and at after android before bun by build chapter chrome debian deno docker edge figure firefox from go golang in ios ip is it java macos mysql net node nodejs node.js npm of on or pip php pnpm postgres postgresql python redis release ruby rust safari section step than the to ubuntu until up update upgrade use using v ver version versions was windows with yarn".split(" "));
+  const NO = new Set("above affected below current fixed installed last latest least minimum new newer newest old older patched previous recent released stable supported unreleased upcoming vulnerable a an and at after android before bun by build chapter chrome debian deno docker edge figure firefox from go golang in ios ip is it java macos mysql net node nodejs node.js npm of on or pip php pnpm postgres postgresql python redis release ruby rust safari section step than the to ubuntu until up update upgrade use using v ver version versions was windows with yarn".split(" "));
   const HINTS = { npm: /\bnpm\b|\byarn\b|\bpnpm\b|package\.json|node_modules/i, PyPI: /\bPyPI\b|\bpip3? install\b|requirements\.txt|pyproject\.toml/i, "crates.io": /crates\.io|\bcargo (add|install)\b|Cargo\.toml/i, RubyGems: /\brubygems\b|\bgem install\b|\bGemfile\b/i, Go: /\bgo get\b|\bgo\.mod\b/i };
   const claims = (message) => {
     const one = (text) => { const named = Object.keys(HINTS).filter((k) => HINTS[k].test(text)); return named.length === 1 ? named[0] : null; };
-    // Its own line counts. For a line of a list, also the nearest line above that says something. Anything further away may be about something else.
+    // Its own line counts. For a line of a list, also the line above the list. Its neighbours in the list may be about something else.
     const lines = message.split("\n"), near = (m) => {
       let i = message.slice(0, m.index).split("\n").length - 1, list = /^\s*(?:[-*•]|\d+[.)])\s/.test(lines[i]), found = one(lines[i]);
-      while (!found && list && i > 0) { i--; if (/\S/.test(lines[i])) { found = one(lines[i]); list = /^\s*(?:[-*•]|\d+[.)])\s/.test(lines[i]); if (!list) break; } }
+      while (!found && list && i > 0) { i--; if (/\S/.test(lines[i])) { list = /^\s*(?:[-*•]|\d+[.)])\s/.test(lines[i]); if (!list) found = one(lines[i]); } }
       return found;
     }, packages = [], projects = [];
     const keep = (m, name, version, ecosystem, loose) => { const day = /^0\d|\.0\d|^\d{1,2}\.\d{1,2}\.(19|20)\d\d$/.test(version); if (!(loose && (day || NO.has(name.toLowerCase()))) && !packages.some((p) => p.name.toLowerCase() === name.toLowerCase() && p.version === version && (p.ecosystem === ecosystem || loose))) packages.push({ name, version, ecosystem, at: [m.index, m.index + m[0].length], ...(loose && { loose }) }); };
     for (const m of message.matchAll(/(?<![\w.@/-])((?:[\w-]+\.)+[a-z]{2,}(?:\/[\w.-]+)+)@v(\d+\.\d+\.\d+)(?![\w-]|\.\w)/g)) keep(m, m[1], m[2], "Go");
-    for (const m of message.matchAll(/(?<![\w.@/-])(@[\w.-]+\/[\w.-]+|[A-Za-z][\w.-]*)@v?(\d+\.\d+(?:\.\d+)?(?:-[A-Za-z][\w.]*)?)(?![\w-]|\.\w)/g)) keep(m, m[1], m[2], m[1].startsWith("@") ? "npm" : near(m));
+    for (const m of message.matchAll(/(?<![\w.@/-])(@[\w.-]+\/[\w.-]+|[A-Za-z][\w.-]*)@v?(\d+\.\d+(?:\.\d+)?(?:-[A-Za-z]\w*(?:\.\w+)*)?)(?![\w-]|\.\w)/g)) keep(m, m[1], m[2], m[1].startsWith("@") ? "npm" : near(m));
     for (const m of message.matchAll(/(?<![\w.@/-])([A-Za-z][\w.-]*)(?:\[[\w, -]*\])?\s?==\s?(\d+(?:\.\d+)+)(?![\w-]|\.\w)/g)) if (!NO.has(m[1].toLowerCase()) && (!/\s/.test(m[0]) || near(m) === "PyPI")) keep(m, m[1], m[2], "PyPI");
     for (const m of message.matchAll(/"(@?[a-z][\w./-]*)"\s*:\s*"(\d+\.\d+\.\d+)"/g)) if (!["version", "node", "npm", "pnpm", "yarn"].includes(m[1])) keep(m, m[1], m[2], m[1].startsWith("@") ? "npm" : near(m) ?? "npm");
     for (const m of message.matchAll(/(?<![\w.@/-])([A-Za-z][\w.-]*)\s+from\s+v?\d+(?:\.\d+)+\s+to\s+v?(\d+\.\d+\.\d+)(?![\w-]|\.\w)/g)) keep(m, m[1], m[2], near(m), true);
@@ -63,9 +63,12 @@ const all = /*claims*/(() => {
       if (r.withdrawn) continue;
       for (const { events = [], type } of (r.affected ?? []).filter((a) => !own || (plain(a.package?.name) === plain(own.name) && String(a.package?.ecosystem).split(":")[0] === own.ecosystem)).flatMap((a) => a.ranges ?? [])) {
         if (type === "GIT") continue;
-        const from = events.find((e) => e.introduced !== undefined)?.introduced ?? "0", to = events.find((e) => e.fixed !== undefined)?.fixed, last = events.find((e) => e.last_affected !== undefined)?.last_affected;
-        if (compare(version, from) < 0 || (to && compare(version, to) >= 0) || (last && compare(version, last) > 0)) continue;
-        if (!to || parts(to)[0] !== parts(version)[0]) continue;
+        // One range can open and close several times. What counts is the last opening before this version, and the first fix after it.
+        const all = (key) => events.map((e) => e[key]).filter((v) => v !== undefined).sort(compare), before = (key) => all(key).filter((v) => compare(v, version) <= 0).pop();
+        const from = before("introduced"), closed = before("fixed"), last = all("last_affected").filter((v) => compare(v, version) < 0).pop(), to = all("fixed").find((v) => compare(v, version) > 0);
+        if (from === undefined || (closed && compare(closed, from) >= 0) || (last && compare(last, from) >= 0)) continue;
+        // A test release is nothing to recommend.
+        if (!to || !/^\d+(\.\d+)*$/.test(to) || parts(to)[0] !== parts(version)[0]) continue;
         if (!best || compare(to, best) > 0) best = to;
       }
     }

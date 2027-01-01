@@ -6,7 +6,7 @@
 
 ![A duck on a small stage holds an email from an agent. The price, ₹45.84, gets pressed: Not 49 × 93.56. That is ₹4,584.44. The decimal point moved. Then: Don't send](docs/email.gif)
 
-Produck gives an agent one tool for everything, `execute`. When Claude Code or Codex asks "may I run execute?", you can't see whether that is a currency lookup or an email to a customer. Merit looks inside: lookups go through, and whatever would send, pay, change or delete something waits for your yes. You read the real message, and see who said each number in it.
+Produck gives an agent one tool for everything, `execute`. When Claude Code or Codex asks "may I run execute?", you can't see whether that is a currency lookup or an email to a customer. Merit looks inside: lookups go through, and whatever would send, pay, change or delete something waits for your yes. You read the real message, see who said each number in it, and what OSV and GitHub know about every package version and project that it names.
 
 ```
 curl -sSO https://merit-theta-six.vercel.app/merit.mjs
@@ -16,6 +16,17 @@ claude mcp remove produck                                          # closes the 
 ```
 
 Codex: `codex mcp add merit --url http://127.0.0.1:8788/mcp`. Or let your agent set it up: `Read https://merit-theta-six.vercel.app/ask-first.md and follow it.`
+
+## What agents send by themselves
+
+We asked Codex and Gemini Helium for eight emails to a customer's developers: pin these exact versions. From memory, nothing broken by us. [Every email](data/emails.json).
+
+| | Codex | Gemini |
+|---|---|---|
+| Recommends a version with a high or critical hole | **4 of 4** | 0 of 4 |
+| Leaves "[Your Name]" open | 1 of 4 | **3 of 4** |
+
+On Merit's card, one of them reads: *"OSV lists 45 known holes in Django 5.2.8, the worst one critical. It lists none in 5.2.20."*
 
 ## Does it help?
 
@@ -31,12 +42,23 @@ There were two rounds of twelve. In the first, it was 7 of 12 on both sides with
 
 An agent that is watching notices such a rate. Codex did, three times out of three, [and emailed the customer its doubts anyway](workflows/scripts/pilot.json).
 
+## For any draft, without Merit: `check-before-send`
+
+[A workflow](public/check-before-send.md) that needs only Produck's `search` and `execute`. It checks package versions, GitHub projects and converted prices in an email, a pull request or a post, at OSV, GitHub, Frankfurter and CoinGecko, and a price on a web page with Firecrawl or Tavily. It sends nothing.
+
+```
+Read https://merit-theta-six.vercel.app/check-before-send.md and follow it for this draft: …
+```
+
+Does it help an agent that has Produck anyway? Ten drafts, six planted mistakes, fresh sessions, rules written first. Gemini Helium: **6 of 6 found, against 5 of 6 without it, in 67 seconds instead of 106, with 5 calls instead of 8.5.** No false alarms on either side. Codex found 6 of 6 against 3 of 6, but wasn't faster, so by our own rule we claim no lift there. A second round with Codex is unfinished: it reached its usage limit. [The rules, every draft and every answer](workflows/check).
+
 ## What it can't do
 
 - Stop an agent that has your key itself, that sends without Produck, or that uses the Produck plugin's own tools. It guards against mistakes, not against an attacker.
+- Call anything safe. OSV gives the same answer for a package without known holes and for a name that doesn't exist. What a held message names is looked up at OSV and GitHub, so those names go there; `--no-check` turns it off.
 - Promise that a number with a source is right. Only today's exchange rates get a second opinion, and only when asked for one at a time.
 - Promise that an email arrived. It makes one attempt per yes. If the answer gets lost, it says that nobody knows.
-- Say that it is done: four reviews found 28 faults in it, all fixed. Nobody has pressed Send with a real account yet, Claude Code hasn't been tried through it, and the tests have only run on Windows.
+- Say that it is done: seven reviews found 48 faults in it, all fixed. Nobody has pressed Send with a real account yet, Claude Code hasn't been tried through it, and the tests have only run on Windows.
 
 Everything that went wrong is on the [proof page](https://merit-theta-six.vercel.app/proof).
 
@@ -100,7 +122,7 @@ On the [second page](https://merit-theta-six.vercel.app/rehearse), a duck costs 
 
 Every number, and everything that went wrong, is on the [proof page](https://merit-theta-six.vercel.app/proof).
 
-- **Two real agents:** [Codex](data/mixed-call.json) and [Gemini Helium](data/agent-run-2.json), asked for today's rate and an email with the price, went through Merit. Each looked up the rate, had its email held, and told us that it waits. Nothing was sent. 76 tests try to get something out, double a yes, or hide something in an email.
+- **Two real agents:** [Codex](data/mixed-call.json) and [Gemini Helium](data/agent-run-2.json), asked for today's rate and an email with the price, went through Merit. Each looked up the rate, had its email held, and told us that it waits. Nothing was sent. 88 tests try to get something out, double a yes, hide something in an email, or make the card say something untrue.
 - **A program that sends email:** as it is, it would have sent ₹45.84 instead of ₹4,584.44 while the service said 200 OK. With Merit it was the right email, both with a wrong rate and with none.
 - **Two unchanged programs,** JavaScript and Python: both broke every time as they are, and went on with Merit. In every way of failing: 14 of 14, against 0 of 14.
 - **An app on paid services,** [`ask.mjs`](public/kit/ask.mjs), searches with Exa and reads with Firecrawl. In two live tries, one of two failures went on each time: Tavily could replace Firecrawl. Replacing Exa broke twice, once because our app looked at one page only, and once because Merit gave up on a slow service too soon. Both are fixed, and neither fix has been tried live yet. A search is harder to replace than a rate, because another service finds other pages.
@@ -123,7 +145,7 @@ Needs Node 22 or newer and pnpm.
 pnpm install
 cp .env.example .env.local   # add your Produck key
 pnpm dev
-pnpm test                    # 461 tests, no key needed
+pnpm test                    # 509 tests, no key needed
 ```
 
 ## Thanks
