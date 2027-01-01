@@ -16,7 +16,7 @@ Written and committed on 1 January 2027, before the first run.
 
 ## Round 2, written on 1 January before its first run
 
-In round 1, five of the twelve sent nothing even when all was well, on both sides. They insist on today's date, and Frankfurter had dated its rates of the next day already. Two agents that worked through Merit stumbled over the same thing. So we changed Merit: when the first service dates its rate on a day that hasn't come, and a second one agrees on the number, the app gets the second one's rate, with today's date. Frankfurter's own date is never rewritten.
+In round 1, five of the twelve sent nothing even when all was well, on both sides. They insist on today's date, and Frankfurter had dated its rates of the next day already. Codex, while it worked through Merit, remarked on the same thing twice. So we changed Merit: when the first service dates its rate on a day that hasn't come, and a second one agrees on the number, the app gets the second one's rate, with today's date. Frankfurter's own date is never rewritten.
 
 A change that was made because of a test can't be proven with that test. So:
 
