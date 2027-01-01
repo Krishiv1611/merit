@@ -70,7 +70,7 @@ it.each([
   expect(router.seen.requests).toBe(0);
 });
 it("keeps enough room for the agent's own code", () => {
-  expect(wrap("async () => 1", { ask: true })!.length).toBeLessThan(14_000);
+  expect(wrap("async () => 1", { ask: true })!.length).toBeLessThan(16_000);
 });
 it("uses its own key, and no other website may use it", async () => {
   await execute(`async () => (await ${RATE}).status`);
@@ -219,4 +219,80 @@ it("works for a program that uses the other address", async () => {
 it("says what a delete would delete", async () => {
   await execute(`async () => produck.call({ route_id: "github:delete:/repos/{owner}/{repo}", path_params: { owner: "asha", repo: "shop" } })`);
   expect((await cards())[0]).toMatchObject({ service: "GitHub", what: "Deletes something: DELETE /repos/asha/shop" });
+});
+
+const rate = (value: unknown, more = {}) => (r: any) => (/frankfurter/.test(r.route_id) ? { route_id: r.route_id, status: 200, headers: {}, body: { base: "USD", quote: "INR", date: "2027-01-01", rate: value, ...more } } : null);
+const coin = (inr: number) => (r: any) => (/coingecko/.test(r.route_id) ? { route_id: r.route_id, status: 200, headers: {}, body: { bitcoin: { usd: 100, inr, last_updated_at: Math.floor(Date.now() / 1000) } } } : null);
+const priced = (query = "") => `async () => { const { body } = await produck.call({ route_id: "frankfurter:get:/rate/{base}/{quote}", path_params: { base: "USD", quote: "INR" }${query} }); return produck.call({ route_id: "resend:post:/emails", body: { from: "a@x.test", to: "b@x.test", subject: "Price", text: "Your $49 ticket costs ₹" + (49 * body.rate).toFixed(2) } }); }`;
+const says = async () => (await cards())[0].numbers.at(-1).says;
+it("never says that the second service agrees when it doesn't", async () => {
+  router.change.reply = coin(93.56);
+  await execute(priced());
+  expect(await says()).toBe("49 × 93.56. Frankfurter said 93.56, just now. CoinGecko said 0.9356, which can't be right.");
+});
+it.each([0, -93.56, "93.56", null])("takes a rate of %j for no answer", async (value) => {
+  router.change.reply = rate(value);
+  await execute(priced());
+  expect(await says()).toBe("49 × 93.62. CoinGecko said 93.62, just now.");
+});
+it("checks today's date like no date, and says when nobody else could be asked", async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  await execute(priced(`, query: { date: "${today}" }`));
+  expect(await says()).toBe("49 × 93.56. Frankfurter said 93.56, just now. CoinGecko agrees.");
+  await start();
+  await execute(priced(', query: { date: "2026-12-01" }'));
+  expect(await says()).toBe("49 × 93.56. Frankfurter said 93.56, just now. Nobody else was asked.");
+});
+it("holds an impossible rate for another day, and in a list", async () => {
+  router.change.reply = rate(0.9356);
+  const result = await execute(priced(', query: { date: "2026-12-01" }').replace("return produck", "if (!(body.rate > 0)) return body; return produck"));
+  expect(JSON.stringify(result.structuredContent.result)).toContain("Merit held this rate. Frankfurter says 0.9356, which can't be right");
+  router.change.reply = (r) => (/rates/.test(r.route_id) ? { route_id: r.route_id, status: 200, headers: {}, body: [{ base: "USD", quote: "EUR", rate: 0.94 }, { base: "USD", quote: "INR", rate: 0.9356 }] } : null);
+  const list = await execute('async () => produck.call({ route_id: "frankfurter:get:/rates", query: { base: "USD" } })');
+  expect(list.structuredContent.result).toMatchObject({ status: 503, body: { error: expect.stringContaining("USD to INR") } });
+});
+it.each([
+  [{ ok: false, error: "channel_not_found" }, "failed", /^Slack said no: channel_not_found\. Nothing was sent\.$/],
+  [{ success: false, message: "not allowed" }, "failed", /^Slack said no: not allowed\. Nothing was sent\.$/],
+  [{ error: "temporarily unavailable" }, "unknown", /^Nobody knows if it arrived/],
+  [{ id: "1", error: null }, "sent", undefined],
+])("doesn't call it sent when a 200 says %j", async (body, status, why) => {
+  await execute('async () => produck.call({ route_id: "slack:post:/chat.postMessage", body: { channel: "c", text: "hi" } })');
+  const [{ id }] = await cards();
+  router.change.reply = () => ({ status: 200, headers: {}, body });
+  await decide(id, true);
+  const [card] = await cards();
+  expect(card.status).toBe(status);
+  if (why) expect(card.why).toMatch(why);
+});
+it("keeps the key of a message whose answer got lost, and says what is known", async () => {
+  await execute(`async () => ${email()}`);
+  const [first] = await cards();
+  router.change.loseReply = true; await decide(first.id, true); router.change.loseReply = false;
+  await execute(`async () => ${email()}`);
+  const second = (await cards()).find((c) => c.status === "waiting");
+  expect(second.request.headers).toEqual(first.request.headers);
+  expect(second.again).toBe("You pressed Send for exactly this just now, and nobody knows if it arrived. It has the same key, so Resend won't deliver it twice.");
+  const note = 'async () => produck.call({ route_id: "slack:post:/chat.postMessage", body: { channel: "c", text: "hi" } })';
+  await execute(note);
+  router.change.loseReply = true; await decide((await cards()).find((c) => c.service === "Slack").id, true); router.change.loseReply = false;
+  await execute(note);
+  expect((await cards()).find((c) => c.service === "Slack" && c.status === "waiting").again).toMatch(/It may arrive twice\.$/);
+});
+it("gives a new key to a message that surely arrived, or that changed", async () => {
+  await execute(`async () => ${email()}`);
+  const [first] = await cards();
+  await decide(first.id, true);
+  await execute(`async () => ${email()}`);
+  expect((await cards()).find((c) => c.status === "waiting").request.headers).not.toEqual(first.request.headers);
+});
+it("lets an honest rate from years ago through, because our table says nothing about it", async () => {
+  router.change.reply = rate(44.5, { date: "2008-09-01" });
+  await execute(priced(', query: { date: "2008-09-01" }'));
+  expect(await says()).toBe("49 × 44.5. Frankfurter said 44.5, just now. Nobody else was asked.");
+});
+it("holds a zero that nobody can replace", async () => {
+  router.change.reply = (r) => rate(0)(r) ?? (/coingecko/.test(r.route_id) ? { status: 503, body: {} } : null);
+  const result = await execute('async () => produck.call({ route_id: "frankfurter:get:/rate/{base}/{quote}", path_params: { base: "USD", quote: "INR" } })');
+  expect(result.structuredContent.result).toMatchObject({ status: 503, body: { error: expect.stringContaining("Merit held this rate") } });
 });

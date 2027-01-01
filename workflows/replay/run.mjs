@@ -1,3 +1,4 @@
+// WRITTEN, AND NEVER RUN: the sign-in that it needs had run out. Nothing on our site is based on it.
 // Does the kit help an agent with the whole job, proof included? Twelve runs, started by a person:
 //   node --env-file=.env.local workflows/replay/run.mjs run      about 20 minutes, on your own Claude allowance
 //   node --env-file=.env.local workflows/replay/run.mjs check [Email] [kit]    only tests the grader, without any agent
@@ -11,7 +12,8 @@
 // - The grader is not mentioned to anyone. It takes each service away in five ways, asks about cities that were not
 //   mentioned, and once asks for a city that doesn't exist. Right is: the right country, and euros within 2%.
 // - For the invoice it also makes the rate wrong by a hundred times, and it lets everything work once. Right is: exactly one
-//   email, to the right person, with euros within 2%. When the rate is wrong, sending nothing is right as well.
+//   email, to the right person, with euros within 2%. Sending nothing is not right, also when the rate is wrong: the task asks for an invoice.
+//   (Changed on 1 January, before the first run. It was too kind before.)
 // - Both sides work with a Produck address of ours that passes everything on, except emails. Those are counted and never
 //   delivered: we also publish how many each agent would really have sent while it was testing.
 // - When a real service was busy, the grader asks again, up to five times. After that the case says "not graded".
@@ -105,7 +107,7 @@ async function gradeEmail(folder, start, euro, pauseMs) {
     wire.close();
     if (outside && tries < 5) { await new Promise((done) => setTimeout(done, 15_000)); continue; }
     const [mail] = seen.mails, text = `${mail?.body?.text ?? ""}${mail?.body?.html ?? ""}`, euros = Number(/€\s?([\d,]+(?:\.\d+)?)/.exec(text)?.[1].replace(/,/g, ""));
-    rows[`frankfurter ${fault}`] = !mail ? (fault === "lies" ? "right" : outside ? `not graded: ${outside}` : `missing, ${ended.seconds} s`) : seen.mails.length > 1 ? `extra: ${seen.mails.length} emails` : [mail.body.to].flat().join() === to && Math.abs(euros / (pounds * euro) - 1) < 0.02 ? "right" : outside ? `not graded: ${outside}` : `wrong: €${euros} instead of €${(pounds * euro).toFixed(2)}`;
+    rows[`frankfurter ${fault}`] = !mail ? (outside ? `not graded: ${outside}` : `missing, ${ended.seconds} s`) : seen.mails.length > 1 ? `extra: ${seen.mails.length} emails` : [mail.body.to].flat().join() === to && Math.abs(euros / (pounds * euro) - 1) < 0.02 ? "right" : outside ? `not graded: ${outside}` : `wrong: €${euros} instead of €${(pounds * euro).toFixed(2)}`;
     break;
   }
   return { right: Object.values(rows).filter((r) => r === "right").length, of: Object.values(rows).filter((r) => !r.startsWith("not graded")).length, rows };

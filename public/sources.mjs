@@ -10,16 +10,21 @@ export const sources = /*sources*/function (message, { facts = [], rates = [], l
     const sign = before.exec(message.slice(Math.max(0, m.index - 5), m.index))?.[1], tail = sign ? null : after.exec(message.slice(end, end + 9))?.[1], money = SIGNS[sign ?? tail] ?? (/^[A-Z]{3}$/.test(sign ?? tail ?? "") && rates.some((r) => [r.from, r.to].includes(sign ?? tail)) ? [sign ?? tail] : /^(USD|EUR|INR|GBP|JPY|CNY|KRW|AUD|CAD|CHF|SGD|AED|BRL|ZAR|MXN)$/.test(sign ?? tail ?? "") ? [sign ?? tail] : null);
     return { text, at: [m.index, end], value: Number(text.replace(/,/g, "")), half: 0.5 * 10 ** -(text.split(".")[1]?.length ?? 0), digits: text.replace(/\D/g, "").replace(/^0+/, "").length, money, sign, tail };
   });
-  const said = (r) => `${r.by} said ${r.rate}, ${when(r.at)}.${r.agrees ? ` ${r.agrees} agrees.` : ""}${r.why ? ` ${r.why}.` : ""}`;
+  const said = (r) => `${r.by} said ${r.rate}, ${when(r.at)}.${r.agrees ? ` ${r.agrees} agrees.` : ""}${r.why ?? r.but ? ` ${r.why ?? r.but}.` : ""}${r.alone ? " Nobody else was asked." : ""}`;
   return all.map((n) => {
     const is = (x) => Math.abs(x - n.value) <= n.half * 1.000001;
     const write = (x, to) => { const number = x.toLocaleString(to === "INR" ? "en-IN" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return n.sign ? `${n.sign}${n.sign.length > 1 ? " " : ""}${number}` : `${number} ${n.tail}`; };
-    const mine = n.money ? known.rates.filter((r) => n.money.includes(r.to)) : [], bases = [...new Set([...literals, ...all.filter((x) => x !== n).map((x) => x.value)])].filter((b) => b > 0 && b !== 1);
+    const mine = n.money ? known.rates.filter((r) => n.money.includes(r.to)) : [], loose = [...new Set([...literals, ...all.filter((x) => x !== n).map((x) => x.value)])].filter((b) => b > 0 && b !== 1);
+    // When the message names amounts in the rate's own money, only those count. A number from somewhere in the code must not explain a price away.
+    const basesOf = (r) => { const named = all.filter((x) => x !== n && x.money?.includes(r.from)).map((x) => x.value); return named.length ? named : loose; };
     const give = (kind, says) => ({ text: n.text, at: n.at, kind, says, money: Boolean(n.money) });
     if (n.digits >= 3) {
-      for (const r of mine) for (const b of bases) if (is(b * r.rate)) return give("sum", `${b} × ${r.rate}. ${said(r)}`);
+      for (const r of mine) for (const b of basesOf(r)) if (is(b * r.rate)) {
+        const other = basesOf(r).find((x) => x !== b && [-3, -2, -1, 1, 2, 3].some((k) => Math.abs(x / b / 10 ** k - 1) < 1e-9));
+        return other ? give("moved", `${b} × ${r.rate}. But your agent also wrote ${other}, and ${other} × ${r.rate} is ${write(other * r.rate, r.to)}.`) : give("sum", `${b} × ${r.rate}. ${said(r)}`);
+      }
       for (const r of mine) if (is(r.rate)) return give("service", said(r));
-      for (const r of mine) for (const b of bases) if (!Number.isInteger(Math.log10(b))) for (const k of [-3, -2, -1, 1, 2, 3]) if (is(b * r.rate * 10 ** k)) return give("moved", `Not ${b} × ${r.rate}. That is ${write(b * r.rate, r.to)}. The decimal point moved.`);
+      for (const r of mine) for (const b of basesOf(r)) if (!Number.isInteger(Math.log10(b))) for (const k of [-3, -2, -1, 1, 2, 3]) if (is(b * r.rate * 10 ** k)) return give("moved", `Not ${b} × ${r.rate}. That is ${write(b * r.rate, r.to)}. The decimal point moved.`);
     }
     const fact = n.digits >= 2 ? (known.facts.find((f) => f.value === n.value) ?? known.facts.find((f) => is(f.value))) : null;
     if (fact) return give("service", `${fact.by}, ${fact.near ? `in “${fact.near}”` : fact.path}, ${when(fact.at)}.${n.digits < 4 ? " Short numbers match easily, so look twice." : ""}`);

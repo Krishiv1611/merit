@@ -62,3 +62,16 @@ it("is the same in the one file that people download", () => {
 it("still names the service when the agent typed its number in a later run", () => {
   expect(look("Booking 7315", { literals: [7315], facts: [{ by: "Notion", path: "booking", value: 7315, at: ago(3) }] })[0]).toMatchObject({ kind: "service", says: "Notion, booking, 3 minutes earlier." });
 });
+it("lets only the amount that the message names count, whatever else is in the code", () => {
+  expect(look("your $49 ticket costs ₹45.84", { literals: [0.49, 49, 7] })[1]).toMatchObject({ kind: "moved", says: "Not 49 × 93.56. That is ₹4,584.44. The decimal point moved." });
+  expect(look("your $49 ticket costs ₹4,584.44", { literals: [0.49, 490] })[1]).toMatchObject({ kind: "sum", says: expect.stringMatching(/^49 × 93\.56/) });
+  // Two amounts in dollars: each may be the one.
+  expect(look("$49 and $20 make ₹1,871.20", { literals: [] })[2]).toMatchObject({ kind: "sum", says: expect.stringMatching(/^20 × 93\.56/) });
+});
+it("doesn't make up a tiny amount from the code to explain a price", () => {
+  expect(price("It costs ₹45.84", { literals: [0.49, 49] }).kind).toBe("moved");
+});
+it("says it when the second service disagreed, or when nobody else was asked", () => {
+  expect(price("It costs ₹4,584.44.", { rates: [{ ...RATE, agrees: undefined, but: "CoinGecko said 0.9356, which can't be right" }] }).says).toBe("49 × 93.56. Frankfurter said 93.56, just now. CoinGecko said 0.9356, which can't be right.");
+  expect(price("It costs ₹4,584.44.", { rates: [{ ...RATE, agrees: undefined, alone: true }] }).says).toBe("49 × 93.56. Frankfurter said 93.56, just now. Nobody else was asked.");
+});

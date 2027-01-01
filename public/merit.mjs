@@ -37,8 +37,9 @@ const PRODUCK = "https://agentic.tryproduck.com";
 export const SERVICES = {
   "frankfurter:get:/rate/{base}/{quote}": {
     name: "Frankfurter", kind: "rate",
-    read: (r) => (r.path_params?.base && r.path_params?.quote && !Object.keys(r.query ?? {}).length ? { from: r.path_params.base, to: r.path_params.quote } : null),
-    whole: (b) => typeof b.rate === "number",
+    // A date of today asks for the same as no date. About another day, no stand-in can say anything.
+    read: (r) => { const q = r.query ?? {}; return r.path_params?.base && r.path_params?.quote && Object.keys(q).every((k) => k === "date" && Math.abs(Date.parse(q.date) - Date.now()) < 36 * 3_600_000) ? { from: r.path_params.base, to: r.path_params.quote } : null; },
+    whole: (b) => typeof b.rate === "number" && b.rate > 0,
     ask: ({ from, to }) => ({ route_id: "frankfurter:get:/rate/{base}/{quote}", path_params: { base: from, quote: to } }),
     take: (b) => (b.rate > 0 ? { rate: b.rate, date: b.date } : null),
     give: ({ rate, date }, { from, to }) => ({ date, base: from, quote: to, rate }),
@@ -187,13 +188,25 @@ async function inside(real, load, SERVICES, opt) {
     const mine = me.take(raw.body, asked)?.rate, odd = impossible(mine, asked);
     const other = await instead(id, me, asked, Math.min(3000, opt.timeoutMs), true);
     const theirs = other?.answer.rate;
-    if (!other) { if (odd) return hold(id, `${me.name} says ${mine}, which can't be right, and nobody else could be asked.`); }
+    let but;
+    if (!other) { but = "No second service answered"; if (odd) return hold(id, `${me.name} says ${mine}, which can't be right, and nobody else could be asked.`); }
     else if (Math.abs(mine / theirs - 1) > 0.03) {
       const theirsOdd = impossible(theirs, asked);
       if (odd && !theirsOdd) return shaped(id, me, asked, other, `${me.name} said ${mine}, which can't be right`);
       if (odd || !theirsOdd) return hold(id, `${me.name} says ${mine} and ${other.it.name} says ${theirs}. Nobody knows which is right.`);
+      but = `${other.it.name} said ${theirs}, which can't be right`;
     }
-    notes.rates.push({ ...asked, rate: mine, by: me.name, ...(other && { agrees: other.it.name }) });
+    notes.rates.push({ ...asked, rate: mine, by: me.name, ...(but ? { but } : { agrees: other.it.name }) });
+    return raw;
+  };
+  /** Rates that no second service was asked about: of another day, or a whole list. An impossible one is held back. */
+  const alone = (r, raw, name) => {
+    const b = raw.body, base = b?.base ?? r.query?.base ?? r.path_params?.base;
+    const rows = (Array.isArray(b) ? b : b?.rates && typeof b.rates === "object" ? Object.entries(b.rates).map(([quote, rate]) => ({ quote, rate })) : [b]).slice(0, 400).map((x) => ({ from: x?.base ?? base, to: x?.quote ?? r.path_params?.quote, rate: x?.rate, date: x?.date ?? r.query?.date })).filter((x) => x.from && x.to && x.rate !== undefined);
+    // Our table is of one day. It says nothing about a rate from years ago.
+    const bad = rows.find((x) => !(typeof x.rate === "number" && x.rate > 0) || (!(Math.abs(Date.parse(x.date) - Date.now()) > 300 * 86_400_000) && impossible(x.rate, x)));
+    if (bad) return hold(r.route_id, `${name} says ${bad.rate}, which can't be right for ${bad.from} to ${bad.to}, and nobody else was asked.`);
+    notes.rates.push(...rows.slice(0, 200).map(({ from, to, rate }) => ({ from, to, rate, by: name, alone: true })));
     return raw;
   };
   /** While rehearsing: what an app gets back for something that was never sent. */
@@ -210,8 +223,7 @@ async function inside(real, load, SERVICES, opt) {
   /** What services said, so that the person can see where a number in a message comes from. */
   const learn = (r, raw) => {
     if (!raw || raw.status >= 400) return;
-    const b = raw.body, by = String(raw.headers?.["x-understudy"] ?? r.route_id).split(":")[0], base = b?.base ?? r.query?.base, keep = (path, value, near) => { if (notes.facts.length < 300 && Math.abs(value) >= 10) notes.facts.push({ by, path, value, ...(near && { near }) }); };
-    if (by === "frankfurter" && !/[/]rate[/]/.test(r.route_id)) for (const x of (Array.isArray(b) ? b : Object.entries(b?.rates ?? {}).map(([quote, rate]) => ({ quote, rate }))).slice(0, 200)) if (x.rate > 0 && (x.base ?? base)) notes.rates.push({ from: x.base ?? base, to: x.quote, rate: x.rate, by: "Frankfurter" });
+    const b = raw.body, by = String(raw.headers?.["x-understudy"] ?? r.route_id).split(":")[0], keep = (path, value, near) => { if (notes.facts.length < 300 && Math.abs(value) >= 10) notes.facts.push({ by, path, value, ...(near && { near }) }); };
     const walk = (v, path) => {
       if (typeof v === "number") keep(path, v);
       else if (typeof v === "string") for (const m of v.slice(0, 200_000).matchAll(/\d[\d,]*(?:\.\d+)?/g)) keep(path, Number(m[0].replace(/,/g, "")), v.length > 40 ? v.slice(Math.max(0, m.index - 20), m.index + m[0].length + 20).replace(/\s+/g, " ").trim() : v);
@@ -250,6 +262,7 @@ async function inside(real, load, SERVICES, opt) {
     if (!why) {
       if (opt.lies.includes(service) && me?.lie && raw.status < 400) { notes.caught++; raw = { ...raw, body: me.lie(raw.body) }; }
       if (me?.kind === "rate" && asked && raw.status < 400) { if (opt.protect) return checked(id, me, asked, raw); notes.rates.push({ ...asked, rate: raw.body.rate }); }
+      if (opt.protect && raw.status < 400 && service === "frankfurter" && /[/]rates?\b/.test(id)) return alone(r, raw, "Frankfurter");
       // An app may have a stand-in of its own. Remember what that one said, for the comparison.
       if (me?.kind === "rate" && !me.read && opt.rehearse) { const pair = String(r.query?.vs_currencies ?? "").toUpperCase().split(","), coin = Object.values(raw.body ?? {})[0] ?? {}, rate = coin[pair[1]?.toLowerCase()] / coin[pair[0].toLowerCase()]; if (pair.length === 2 && rate > 0) notes.rates.push({ from: pair[0], to: pair[1], rate, own: true }); }
       return raw;
@@ -258,9 +271,12 @@ async function inside(real, load, SERVICES, opt) {
     // A service that is only slow may still answer. With nobody to stand in, go on listening: never make it worse.
     const asItIs = async () => { if (thrown && going) return going; if (thrown) throw thrown; return raw; };
     if (!opt.protect || !me?.read) return asItIs();
+    /** A number that can't be a rate is worse than none. */
+    const useless = me.kind === "rate" && raw && raw.status < 400 && raw.body?.rate !== undefined && !me.whole(raw.body) ? hold(id, `${me.name} says ${raw.body.rate}, which can't be right, and nobody else could be asked.`) : null;
+    if (!asked && useless) return useless;
     if (!asked) { notes.couldnt.push(`${me.name} was asked with an option that no stand-in can match`); return asItIs(); }
     const other = await instead(id, me, asked, opt.timeoutMs);
-    if (!other) return asItIs();
+    if (!other) return useless ?? asItIs();
     if (me.kind === "rate" && impossible(other.answer.rate, asked)) return hold(id, `${me.name} ${why}, and ${other.it.name} says ${other.answer.rate}, which can't be right.`);
     return shaped(id, me, asked, other);
   };
@@ -282,16 +298,21 @@ export const sources = /*sources*/function (message, { facts = [], rates = [], l
     const sign = before.exec(message.slice(Math.max(0, m.index - 5), m.index))?.[1], tail = sign ? null : after.exec(message.slice(end, end + 9))?.[1], money = SIGNS[sign ?? tail] ?? (/^[A-Z]{3}$/.test(sign ?? tail ?? "") && rates.some((r) => [r.from, r.to].includes(sign ?? tail)) ? [sign ?? tail] : /^(USD|EUR|INR|GBP|JPY|CNY|KRW|AUD|CAD|CHF|SGD|AED|BRL|ZAR|MXN)$/.test(sign ?? tail ?? "") ? [sign ?? tail] : null);
     return { text, at: [m.index, end], value: Number(text.replace(/,/g, "")), half: 0.5 * 10 ** -(text.split(".")[1]?.length ?? 0), digits: text.replace(/\D/g, "").replace(/^0+/, "").length, money, sign, tail };
   });
-  const said = (r) => `${r.by} said ${r.rate}, ${when(r.at)}.${r.agrees ? ` ${r.agrees} agrees.` : ""}${r.why ? ` ${r.why}.` : ""}`;
+  const said = (r) => `${r.by} said ${r.rate}, ${when(r.at)}.${r.agrees ? ` ${r.agrees} agrees.` : ""}${r.why ?? r.but ? ` ${r.why ?? r.but}.` : ""}${r.alone ? " Nobody else was asked." : ""}`;
   return all.map((n) => {
     const is = (x) => Math.abs(x - n.value) <= n.half * 1.000001;
     const write = (x, to) => { const number = x.toLocaleString(to === "INR" ? "en-IN" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return n.sign ? `${n.sign}${n.sign.length > 1 ? " " : ""}${number}` : `${number} ${n.tail}`; };
-    const mine = n.money ? known.rates.filter((r) => n.money.includes(r.to)) : [], bases = [...new Set([...literals, ...all.filter((x) => x !== n).map((x) => x.value)])].filter((b) => b > 0 && b !== 1);
+    const mine = n.money ? known.rates.filter((r) => n.money.includes(r.to)) : [], loose = [...new Set([...literals, ...all.filter((x) => x !== n).map((x) => x.value)])].filter((b) => b > 0 && b !== 1);
+    // When the message names amounts in the rate's own money, only those count. A number from somewhere in the code must not explain a price away.
+    const basesOf = (r) => { const named = all.filter((x) => x !== n && x.money?.includes(r.from)).map((x) => x.value); return named.length ? named : loose; };
     const give = (kind, says) => ({ text: n.text, at: n.at, kind, says, money: Boolean(n.money) });
     if (n.digits >= 3) {
-      for (const r of mine) for (const b of bases) if (is(b * r.rate)) return give("sum", `${b} × ${r.rate}. ${said(r)}`);
+      for (const r of mine) for (const b of basesOf(r)) if (is(b * r.rate)) {
+        const other = basesOf(r).find((x) => x !== b && [-3, -2, -1, 1, 2, 3].some((k) => Math.abs(x / b / 10 ** k - 1) < 1e-9));
+        return other ? give("moved", `${b} × ${r.rate}. But your agent also wrote ${other}, and ${other} × ${r.rate} is ${write(other * r.rate, r.to)}.`) : give("sum", `${b} × ${r.rate}. ${said(r)}`);
+      }
       for (const r of mine) if (is(r.rate)) return give("service", said(r));
-      for (const r of mine) for (const b of bases) if (!Number.isInteger(Math.log10(b))) for (const k of [-3, -2, -1, 1, 2, 3]) if (is(b * r.rate * 10 ** k)) return give("moved", `Not ${b} × ${r.rate}. That is ${write(b * r.rate, r.to)}. The decimal point moved.`);
+      for (const r of mine) for (const b of basesOf(r)) if (!Number.isInteger(Math.log10(b))) for (const k of [-3, -2, -1, 1, 2, 3]) if (is(b * r.rate * 10 ** k)) return give("moved", `Not ${b} × ${r.rate}. That is ${write(b * r.rate, r.to)}. The decimal point moved.`);
     }
     const fact = n.digits >= 2 ? (known.facts.find((f) => f.value === n.value) ?? known.facts.find((f) => is(f.value))) : null;
     if (fact) return give("service", `${fact.by}, ${fact.near ? `in “${fact.near}”` : fact.path}, ${when(fact.at)}.${n.digits < 4 ? " Short numbers match easily, so look twice." : ""}`);
@@ -910,10 +931,11 @@ export async function askFirst({ key, port = 0, upstream, paid = false, timeoutM
       const twin = [...held.values()].find((x) => x.same === same(route, request) && ["waiting", "sending"].includes(x.status));
       if (twin) { ids.push(twin.id); continue; }
       const before = [...held.values()].filter((x) => x.same === same(route, request) && ["sent", "unknown"].includes(x.status) && !old(x)).pop(), minutes = before && Math.round((at - before.at) / 60_000);
-      // Resend delivers one email per key, however often a request arrives.
-      if (route.toLowerCase() === "resend:post:/emails" && !Object.keys(request.headers ?? {}).some((h) => h.toLowerCase() === "idempotency-key")) request.headers = { ...request.headers, "Idempotency-Key": `merit-${randomUUID()}` };
+      // Resend delivers one email per key, however often a request arrives. So after a lost answer the key stays the same.
+      const key = (x) => Object.entries(x?.request.headers ?? {}).find(([h]) => h.toLowerCase() === "idempotency-key")?.[1], lost = before?.status === "unknown", ago = before ? (minutes < 1 ? "just now" : `${minutes} minute${minutes === 1 ? "" : "s"} ago`) : "";
+      if (route.toLowerCase() === "resend:post:/emails" && !Object.keys(request.headers ?? {}).some((h) => h.toLowerCase() === "idempotency-key")) request.headers = { ...request.headers, "Idempotency-Key": (lost && key(before)) || `merit-${randomUUID()}` };
       const card = toCard(route, request), number = (s) => sources(s, { facts: known.facts, rates: known.rates, literals: known.literals.map((l) => l.value), now: at });
-      const it = { id: `held-${held.size + 1}`, route, request, same: same(route, { ...request }), status: "waiting", at, ...card, numbers: number(card.text), inSubject: number(card.subject), again: before ? `You already sent exactly this, ${minutes < 1 ? "just now" : `${minutes} minute${minutes === 1 ? "" : "s"} ago`}.` : "" };
+      const it = { id: `held-${held.size + 1}`, route, request, same: same(route, { ...request }), status: "waiting", at, ...card, numbers: number(card.text), inSubject: number(card.subject), again: !before ? "" : !lost ? `You already sent exactly this, ${ago}.` : `You pressed Send for exactly this ${ago}, and nobody knows if it arrived. ${route.toLowerCase() === "resend:post:/emails" && key({ request }) === key(before) ? "It has the same key, so Resend won't deliver it twice." : "It may arrive twice."}` };
       held.set(it.id, it); ids.push(it.id); changed(it);
     }
     if (!ids.length) return;
@@ -946,6 +968,10 @@ export async function askFirst({ key, port = 0, upstream, paid = false, timeoutM
       if (answer?.error && !answer.status && /preflight|not_found|invalid|unauth/i.test(JSON.stringify(answer.error))) return Object.assign(it, { status: "failed", why: `Produck refused it: ${JSON.stringify(answer.error).slice(0, 200)}. Nothing was sent.` });
       if (!(answer?.status > 0) || answer.status >= 500 || answer.status === 408) return Object.assign(it, { status: "unknown", why: mystery });
       if (answer.status >= 400) return Object.assign(it, { status: "failed", why: `${it.service} refused it: ${answer.status} ${JSON.stringify(answer.body ?? "").slice(0, 300)}. Nothing was sent.` });
+      // Some services say 200 and mean no.
+      const b = answer.body && typeof answer.body === "object" ? answer.body : {}, trouble = [b.error, b.errors].find((e) => e && (!Array.isArray(e) || e.length));
+      if (b.ok === false || b.success === false) return Object.assign(it, { status: "failed", why: `${it.service} said no: ${String(typeof (trouble ?? b.message) === "string" ? trouble ?? b.message : JSON.stringify(trouble ?? b.message ?? "without a reason")).slice(0, 300)}. Nothing was sent.` });
+      if (trouble) return Object.assign(it, { status: "unknown", why: `${mystery} It answered: ${JSON.stringify(b).slice(0, 300)}` });
       Object.assign(it, { status: "sent", status_code: answer.status, answer: JSON.stringify(answer.body ?? null).slice(0, 2000) });
     } catch { Object.assign(it, { status: "unknown", why: mystery }); }
   };
