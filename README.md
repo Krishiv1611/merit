@@ -2,11 +2,39 @@
 
 **Your agent looks up a price and emails it, in one tool call. Merit stops just the email, and asks you first.**
 
-[Try it](https://merit-theta-six.vercel.app), free and without an account.
+[Try it](https://merit-theta-six.vercel.app), free and without an account · [How it works](docs/HOW-IT-WORKS.md) · [Evidence](docs/EVIDENCE.md) · [For your own app](docs/YOUR-OWN-APP.md) · [Everything that went wrong](https://merit-theta-six.vercel.app/proof)
 
 ![A duck on a small stage holds an email from an agent. The price, ₹45.84, gets pressed: Not 49 × 93.56. That is ₹4,584.44. The decimal point moved. Then: Don't send](docs/email.gif)
 
-Produck gives an agent one tool for everything, `execute`. When Claude Code or Codex asks "may I run execute?", you can't see whether that is a currency lookup or an email to a customer. Merit looks inside: lookups go through, and whatever would send, pay, change or delete something waits for your yes. You read the real message, see who said each number in it, and what OSV and GitHub know about every package version and project that it names.
+## The problem
+
+[Produck](https://agentic.tryproduck.com) gives an agent one tool for everything, `execute`. When Claude Code or Codex asks "may I run execute?", you can't see whether that is a currency lookup or an email to a customer. So people press "always allow". Then one day a customer reads "your ticket costs ₹45.84" instead of ₹4,584.44.
+
+## What Merit does
+
+One file stands between your agent and Produck, on your computer. It looks inside each `execute` call.
+
+```mermaid
+flowchart LR
+  A[Your agent] -->|one execute call| M{Merit}
+  M -->|lookups go through| P[Produck and its services]
+  M -->|sends, pays, changes, deletes| C[A card on your screen]
+  C -->|your yes: one attempt| P
+  C -->|your no, and why| A
+```
+
+- **You read the real message,** not the code that would send it.
+- **Every number says where it comes from:** which service said it and when, which sum it is, or that only your agent wrote it.
+- **Package versions and GitHub projects are looked up** at OSV and GitHub. From a real email: *"OSV lists 45 known holes in Django 5.2.8, the worst one critical. It lists none in 5.2.20."*
+- **A wrong exchange rate is caught before your agent uses it,** because a second service is asked.
+- **One yes is one attempt.** When nobody can know whether a message arrived, Merit says that.
+- **Your agent never needs your Produck key.**
+
+## Try it
+
+**In a minute, without a key:** open [the site](https://merit-theta-six.vercel.app) and press the price in the email.
+
+**With your own agent,** Node 22 or newer and a [free Produck key](https://agentic.tryproduck.com/quickstart) in `PRODUCK_API_KEY`:
 
 ```
 curl -sSO https://merit-theta-six.vercel.app/merit.mjs
@@ -15,22 +43,17 @@ claude mcp add --transport http merit http://127.0.0.1:8788/mcp    # once
 claude mcp remove produck                                          # closes the direct way out
 ```
 
-Codex: `codex mcp add merit --url http://127.0.0.1:8788/mcp`. Or let your agent set it up: `Read https://merit-theta-six.vercel.app/ask-first.md and follow it.`
+Codex: `codex mcp add merit --url http://127.0.0.1:8788/mcp`. Or let your agent set it up:
 
-## What agents send by themselves
-
-We asked Codex and Gemini Helium for eight emails to a customer's developers: pin these exact versions. From memory, nothing broken by us. [Every email](data/emails.json).
-
-| | Codex | Gemini |
-|---|---|---|
-| Recommends a version with a high or critical hole | **4 of 4** | 0 of 4 |
-| Leaves "[Your Name]" open | 1 of 4 | **3 of 4** |
-
-On Merit's card, one of them reads: *"OSV lists 45 known holes in Django 5.2.8, the worst one critical. It lists none in 5.2.20."*
+```
+Read https://merit-theta-six.vercel.app/ask-first.md and follow it.
+```
 
 ## Does it help?
 
-Codex and Gemini Helium wrote 24 scripts that look up a rate and email a price every night. We broke the rate in three ways: a hundred times too low, zero, no answer. With Merit, a machine approved every send, so nobody's judgement is in this.
+The rules were written down and committed before each round. Every run is in this repository, also the bad ones. `node scripts/evidence.mjs` works these numbers out again from the raw runs, without a key or an install.
+
+**A script that runs every night.** Codex and Gemini Helium wrote 24 scripts that look up a rate and email a price. We broke the rate in three ways: a hundred times too low, zero, no answer. A machine approved every send, so nobody's judgement is in this.
 
 | | Alone | With Merit |
 |---|---|---|
@@ -38,35 +61,45 @@ Codex and Gemini Helium wrote 24 scripts that look up a rate and email a price e
 | Emailed a price a hundred times too low | **15 of 24** | **0 of 24** |
 | Right with nothing broken, second round | 8 of 12 | **12 of 12** |
 
-There were two rounds of twelve. In the first, it was 7 of 12 on both sides with nothing broken: many scripts insist on today's date, and Frankfurter had already dated its rate tomorrow. We changed Merit, and tested that with twelve new scripts and other currencies. [The rules, written before each round, every script and every email](workflows/scripts).
+In the first round it was 7 of 12 on both sides with nothing broken, so there Merit didn't help. We changed it, and tested the change with twelve new scripts and other currencies. [Rules, scripts and emails](workflows/scripts).
 
-An agent that is watching notices such a rate. Codex did, three times out of three, [and emailed the customer its doubts anyway](workflows/scripts/pilot.json).
+**What agents write by themselves.** Eight emails to a customer's developers: pin these exact versions. From memory, nothing broken by us. [Every email](data/emails.json).
 
-## For any draft, without Merit: `check-before-send`
+| | Codex | Gemini |
+|---|---|---|
+| Recommends a version with a high or critical hole | **4 of 4** | 0 of 4 |
+| Leaves "[Your Name]" open | 1 of 4 | **3 of 4** |
 
-[A workflow](public/check-before-send.md) that needs only Produck's `search` and `execute`. It checks package versions, GitHub projects and converted prices in an email, a pull request or a post, at OSV, GitHub, Frankfurter and CoinGecko, and a price on a web page with Firecrawl or Tavily. It sends nothing.
+**With real agents and live services.** [Claude Code](data/agent-run-3.json), [Codex](data/mixed-call.json) and [Gemini Helium](data/agent-run-2.json) looked up today's rate and wrote the email. Each had its email held, and told us that it waits. Then [one real email](data/real-send.json) went all the way: Claude Code wrote it, a person read it and pressed Send, and Resend lists it as delivered. Two attempts before that failed, and Merit said so each time.
+
+## A workflow for any draft, without Merit
+
+[`check-before-send`](public/check-before-send.md) needs only Produck's `search` and `execute`. It checks every package version, GitHub project and converted price in an email, a pull request or a post, and sends nothing. The services in it are free: OSV, GitHub, Frankfurter, CoinGecko. Saved in Produck, it is listed there as verified.
 
 ```
 Read https://merit-theta-six.vercel.app/check-before-send.md and follow it for this draft: …
 ```
 
-Does it help an agent that has Produck anyway? Ten drafts, six planted mistakes, fresh sessions, rules written first. Gemini Helium: **6 of 6 found, against 5 of 6 without it, in 67 seconds instead of 106, with 5 calls instead of 8.5.** No false alarms on either side, and the same result when we ran it again with a repaired script. Codex found 6 of 6 against 3 of 6, but wasn't faster, so by our own rule we claim no lift there. A second round with Codex is unfinished: it reached its usage limit. [The rules, every draft and every answer](workflows/check).
+Does it help an agent that has Produck anyway? Ten drafts a round, six planted mistakes, fresh sessions, a program as the judge. No false alarms on either side in any round.
 
-## What it can't do
+| Round | Mistakes found, without | With | Time | Calls |
+|---|---|---|---|---|
+| 1, Codex | 3 of 6 | 6 of 6 | 36 → 44.5 s | 5 → 4 |
+| 2, Codex, unfinished (6 of 10 drafts) | 3 of 6 | 6 of 6 | 45 → 43.5 s | 7.5 → 4.5 |
+| 3, Gemini | 5 of 6 | 6 of 6 | 106 → 67 s | 8.5 → 5 |
+| 4, Gemini, repaired script | 5 of 6 | 6 of 6 | 97 → 71 s | 8.5 → 5 |
 
-- Stop an agent that has your key itself, that sends without Produck, or that uses the Produck plugin's own tools. It guards against mistakes, not against an attacker.
-- Call anything safe. OSV gives the same answer for a package without known holes and for a name that doesn't exist. What a held message names is looked up at OSV and GitHub, so those names go there; `--no-check` turns it off.
-- Promise that a number with a source is right. Only today's exchange rates get a second opinion, and only when asked for one at a time.
-- Promise that an email arrived. It makes one attempt per yes. If the answer gets lost, it says that nobody knows.
-- Say that it is done: seven reviews found 48 faults in it, all fixed. Only one real email has gone out through it so far, and the tests have run on Windows and Linux, but not on a Mac.
+By our own rule we claim a gain only for Gemini. Codex found twice as much and wasn't faster. [Rules, drafts and answers](workflows/check).
 
-Everything that went wrong is on the [proof page](https://merit-theta-six.vercel.app/proof).
+## How it uses Produck
 
----
+- **`execute`** makes every call. Merit wraps the agent's code there, so it can hold back a single call in the middle of a run, and let a second service answer in the same run and in the same shape.
+- **`search`** finds who could do a job. Merit gives each of them questions with known answers before it lets one stand in for another.
+- **Services in use:** Frankfurter, CoinGecko, OSV, GitHub, Open-Meteo Geocoding and Wikipedia are free. Exa, Tavily, Firecrawl, ElevenLabs and Deepgram cost credits, so they stand in for another only with `--paid`. A paid lookup that your agent makes itself goes through, like any lookup. Resend sends, so it waits for your yes.
 
-## More of it: what would your own app send on a bad day?
+## For your own app
 
-`node merit.mjs rehearse -- npm start` runs your app with nothing delivered, and opens a page with a switch for each service it uses: **Works, Down, Lies**. For a program that ends by itself, `--check` does it all in one go. This is what it printed for [`ticket.mjs`](public/kit/ticket.mjs):
+`node merit.mjs rehearse -- npm start` runs your app with nothing delivered, and lets you switch each of its services to **Works, Down, Lies**. You read the exact email that it would have sent:
 
 ```
 Frankfurter says 200, with a wrong number
@@ -74,78 +107,34 @@ Frankfurter says 200, with a wrong number
   with Merit  THE SAME  CoinGecko stood in. “your ticket costs ₹4,586.50. Please pay by Friday.”
 ```
 
-Try it on our [second page](https://merit-theta-six.vercel.app/rehearse).
+An unchanged program went on in 14 of 14 ways of failing, against none without Merit. An app on paid services went on in 8 of 10 failures, with questions that it had never seen. [`rehearse`, `try` and `run`, and who stands in for whom](docs/YOUR-OWN-APP.md).
 
-## What it does
+There is a workflow for it too: with an earlier version, 6 of 6 programs that agents wrote survived everything, against 1 of 6 without.
 
-[`merit.mjs`](public/merit.mjs) is one file with no dependencies. It stands between your agent or app and Produck, on your computer only.
+## What it can't do
 
-- **`agent`** holds back what your coding agent would send, until you say yes.
-- **`rehearse`** runs your app with nothing delivered, and shows the exact email next to the right one. An email counts as right only if it goes to the same people, once, with the same words, and its numbers changed by exactly as much as the rate did.
-- **`try`** does the same for what an app prints or shows. It runs it with each service it reads from down, as it is and with an understudy: another service on Produck that gave the same answers when we tested both. It ends with 0 only when every answer was right. `--all` breaks each service in seven ways, and makes a rate lie.
-- **`run`** keeps an understudy ready while your app runs, and asks for a second opinion on today's exchange rates. `--unplug exa` takes a service away, to see what happens.
+- Stop an agent that has your key itself, that sends without Produck, or that uses the Produck plugin's own tools. It guards against mistakes, not against an attacker.
+- Call anything safe. OSV gives the same answer for a package without known holes and for a name that doesn't exist. What a held message names is looked up at OSV and GitHub, so those names go there; `--no-check` turns it off.
+- Promise that a number with a source is right. Only today's exchange rates get a second opinion, and only when asked for one at a time.
+- Promise that an email arrived. If the answer gets lost, it says that nobody knows.
+- Say that it is done. Seven reviews found 48 faults, all fixed. One real email has gone out through it so far, and the tests have run on Windows and Linux, but not on a Mac.
 
-**A rate gets a second opinion.** Two services within 3% of each other: your app gets the first one. Further apart, and exactly one is impossible (more than double or less than half of a dated table): it gets the other one. In every other case it gets an error, not a guess. For another day or a whole list nobody else is asked, and only what can't be right is held back. Only rates are checked like this, because there we can tell.
+## This repository
 
-**What it won't do.** During `rehearse` and `try`, a Produck call that could send, pay or change something is stopped before it leaves. While rehearsing a Node program, so is what it sends by itself. During `run`, it goes through once and is never sent again. A stand-in that costs credits needs `--paid`. A search with an option we haven't tested gets no stand-in. Your key is never printed, and nothing is written to disk. `agent` keeps the messages it holds, and numbers from replies for 30 minutes, in memory.
-
-**With a coding agent,** in your project or in an empty folder:
-
-```
-Read https://merit-theta-six.vercel.app/add-a-backup.md and follow it for this project.
-```
-
-**Hosted, in JavaScript?** Put [`understudy.mjs`](public/understudy.mjs) and [`pairs.mjs`](public/pairs.mjs) next to the call. They also keep the last good reply, with its date, for when Produck itself is down.
-
-## The stage
-
-On the [second page](https://merit-theta-six.vercel.app/rehearse), a duck costs $49, and the page shows its price in any city. Every service behind it has a plug. Pull one, and its understudy steps on. Pull Produck, and you get the last good reply and its date. Then **turn off your Wi-Fi**: the page goes on without any server, even after a reload. A city it has never seen gets no price.
-
-## Who stands in for whom
-
-| Job | Main | Understudy | Right when tested |
-|---|---|---|---|
-| Exchange rate | Frankfurter | CoinGecko | 12 of 12 agreed |
-| Country of a city | Open-Meteo Geocoding | Wikipedia | 20 of 20, after a first round of 17 |
-| Web search | Exa, Tavily or Firecrawl | Tavily, Firecrawl | 15 of 15 each |
-| Say a text aloud | ElevenLabs | Deepgram | both spoke all 5 lines |
-| Read a web page | Firecrawl, Tavily or Exa | Firecrawl, Tavily | 10 of 10 each, after a first round of 10 of 12 |
-| Known holes in a package | OSV | **nobody** | an empty reply would look like "safe" |
-
-## How it uses Produck
-
-- **`search`** finds who could do a job. In an audition, Merit tries each of them on answers you already know, with no service named in advance. It picked the city pair by itself.
-- **`execute`** makes every call. `merit.mjs` wraps your app's code there, so a stand-in answers inside the same run, in the main service's own shape, a few hundredths of a second later.
-- **For agents,** over MCP at `https://merit-theta-six.vercel.app/mcp`: `understudy_for`, `audition` and `fill_list`.
-
-## Does it hold?
-
-Every number, and everything that went wrong, is on the [proof page](https://merit-theta-six.vercel.app/proof).
-
-- **Three real agents:** [Claude Code](data/agent-run-3.json), [Codex](data/mixed-call.json) and [Gemini Helium](data/agent-run-2.json), asked for today's rate and an email with the price, went through Merit. Each looked up the rate, had its email held, and told us that it waits. Nothing was sent.
-- **One real send:** Claude Code wrote an email, a person read it on Merit's page and pressed Send, and Resend lists it as delivered. Two attempts before that failed, and Merit said so each time: refused once, and once "nobody knows if it arrived". [All three](data/real-send.json).
-- **Tests:** 89 of them try to get something out, double a yes, hide something in an email, or make the card say something untrue.
-- **A program that sends email:** as it is, it would have sent ₹45.84 instead of ₹4,584.44 while the service said 200 OK. With Merit it was the right email, both with a wrong rate and with none.
-- **Two unchanged programs,** JavaScript and Python: both broke every time as they are, and went on with Merit. In every way of failing: 14 of 14, against 0 of 14.
-- **An app on paid services,** [`ask.mjs`](public/kit/ask.mjs), searches with Exa and reads with Firecrawl. With five questions it had never seen, it went on in 8 of 10 failures with Merit, live, and in none without. Before we wrote the app anew, it was 2 of 5: Merit's stand-in was there, but the app picked the wrong sentence from its pages. [Every round](workflows/ask).
-- **Twelve agents** were asked for a backup that survives everything. With an earlier version of our workflow, 6 of 6 programs did. Without it, 1 of 6; the other five missed the same case, a stand-in that asks for 2 seconds. The middle run took 3.5 turns and 30 seconds, against 8.5 and 93.5.
-- **What didn't work at first.** Our workflow made Codex better, but not faster; the next round, with Gemini, was faster too. Merit didn't help on a day when nothing broke; now it does, 12 of 12 against 8. Our first workflow saved no time, and filling in facts was a job that a plain agent did better, so we dropped both. [What each one changed](https://merit-theta-six.vercel.app/proof).
-
-## What the rest can't do
-
-- Promise that two services which agree are right.
-- Help, in `run`, when Produck itself is down. The two-file way can, if the question was asked before.
-- See everything your app does outside Produck. `rehearse` holds what a Node program sends, but not what it writes to a database or a file, nor what a Python program sends by itself. `try` holds Produck calls only. Both run your app a few times, so they ask first.
-- Correct a rate that is a little wrong. If two services differ by 20%, your app gets an error.
-- Give a time zone or a population when Wikipedia stands in for a map service. It tells you so.
-
-## Run this project
-
-Needs Node 22 or newer and pnpm.
+| Where | What |
+|---|---|
+| [`public/merit.mjs`](public/merit.mjs) | The product: one file, no dependencies. `agent`, `rehearse`, `try`, `run` |
+| [`public/*.md`](public) | Three workflows that any agent can follow: `ask-first`, `check-before-send`, `add-a-backup` |
+| [`docs/`](docs) | [How it works](docs/HOW-IT-WORKS.md), [evidence](docs/EVIDENCE.md), [your own app](docs/YOUR-OWN-APP.md) |
+| [`workflows/`](workflows) | The measurements: rules, runners, graders and every result |
+| [`data/`](data) | Real runs and replies that the site and the docs show |
+| `app/`, `components/`, `lib/`, `server/` | The site, in Next.js |
+| [`tests/`](tests) | 515 tests, 89 of them on holding and sending. They need no key and no network |
 
 ```bash
 pnpm install
-cp .env.example .env.local   # add your Produck key
+pnpm test                    # no key needed
+node scripts/evidence.mjs    # every number above, from the raw runs
+cp .env.example .env.local   # add your Produck key, for live lookups
 pnpm dev
-pnpm test                    # 513 tests, no key needed
 ```
