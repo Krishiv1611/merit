@@ -82,6 +82,12 @@ it("answers a tool call with the wrong fields in words, and lets Produck judge a
 it("keeps enough room for the agent's own code", () => {
   expect(wrap("async () => 1", { ask: true })!.length).toBeLessThan(18_000);
 });
+it("takes no more room in a copy with Windows line endings", async () => {
+  // A clone on Windows has them. Seen when the tests ran on Linux, from files that were packed on Windows.
+  const { mkdtempSync, readFileSync, rmSync, writeFileSync } = await import("node:fs"), { tmpdir } = await import("node:os"), { join } = await import("node:path"), { pathToFileURL } = await import("node:url");
+  const folder = mkdtempSync(join(tmpdir(), "endings-")), size = async (name: string, end: string) => { const file = join(folder, name); writeFileSync(file, readFileSync("public/merit.mjs", "utf8").replace(/\r?\n/g, end)); return (await import(/* @vite-ignore */ pathToFileURL(file).href)).wrap("async () => 1", { ask: true }).length; };
+  try { expect(await size("windows.mjs", "\r\n")).toBe(await size("others.mjs", "\n")); } finally { rmSync(folder, { recursive: true, force: true }); }
+});
 it("uses its own key, and no other website may use it", async () => {
   await execute(`async () => (await ${RATE}).status`);
   expect([...router.seen.auth]).toEqual(["Bearer the-key"]);

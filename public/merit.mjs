@@ -444,7 +444,7 @@ export function wrap(code, { down = [], fault = "down", protect = true, paid = f
   // It has to be one whole expression: in round brackets and in square ones, so that it can't close ours.
   try { new Function(`return (${own}\n);`); new Function(`return [${own}\n];`); } catch { return null; }
   // While asking, only what can really stand in goes along. It leaves more room for the agent's own code.
-  const services = ask && !paid ? Object.fromEntries(Object.entries(SERVICES).filter(([, it]) => !it.paid)) : SERVICES, slim = (code) => code.replace(/^[ \t]+/gm, "").replace(/^(\/\/.*|\/\*\*.*\*\/)\n/gm, "");
+  const services = ask && !paid ? Object.fromEntries(Object.entries(SERVICES).filter(([, it]) => !it.paid)) : SERVICES, slim = (code) => code.replace(/\r\n/g, "\n").replace(/^[ \t]+/gm, "").replace(/^(\/\/.*|\/\*\*.*\*\/)\n/gm, "");
   const strict = ask || rehearse || readsOnly;
   const all = (kept) => `async () => (${slim(String(inside))})(produck, (produck) => (${own}\n), ${slim(text(services))}, ${JSON.stringify({ down, fault, protect, paid, unproven, readsOnly, rehearse, ask, lies, timeoutMs, zone: -new Date().getTimezoneOffset(), reads: strict ? READS : [], also, asks: strict ? ASKS : [], usual: USUAL.rates, heard: kept })})`;
   const full = all(heard);

@@ -35,14 +35,18 @@ Codex reached its usage limit in the seventh draft of round 2. The sessions that
 | Round 2, Codex, with, unfinished | 6 | 6 of 6 | 0 | 4.5 | 43.5 | 119,573 |
 | Round 3, Gemini, cold | 10 | 5 of 6 | 0 | 8.5 | 106 | 65,324 |
 | Round 3, Gemini, with | 10 | 6 of 6 | 0 | 5 | 67 | 30,777 |
+| Round 4, Gemini, cold | 10 | 5 of 6 | 0 | 8.5 | 97 | 63,297 |
+| Round 4, Gemini, with | 10 | 6 of 6 | 0 | 5 | 71 | 36,995 |
 
 Calls, seconds and tokens are the middle of the sessions. By rule 6, round 3 shows a lift: for Gemini Helium, on these ten drafts. Round 1 shows none, and round 2 is unfinished.
 
-After round 3 another review found two more faults in the script: it could name a fix that is a test release or older than the version in the draft, and it overlooked ratings that OSV writes as "medium" or in small letters. Both are repaired. The rounds ran before that, and weren't repeated.
+After round 3 another review found two more faults in the script: it could name a fix that is a test release or older than the version in the draft, and it overlooked ratings that OSV writes as "medium" or in small letters. Both are repaired. Rounds 1 to 3 ran before that.
 
 ## Round 4, written before its first run
 
 The script was repaired after round 3, and nobody had measured the repaired one. So: round 3 once more, with the same model, the same ten drafts and the same six rules, and the script as it is now. It can show that the repair broke nothing. It isn't new evidence, because the drafts are the same. Each session runs once, and it is published whatever comes out: results-4.json.
+
+**What came out:** the same as in round 3, so the repair broke nothing. Produck was down during drafts 15 and 16 and answered "Gateway Timeout" to all four sessions, with and without the workflow. By rule 5 those four ran once more; the ones that got no answer are kept in the file under `notCounted`. With them instead, it would be 4 of 6 against 3 of 6. Our grader couldn't read the last line of one session without the workflow, for draft 16. It names nothing as wrong, and that draft has no mistake, so nothing changes.
 
 ## What it doesn't show
 

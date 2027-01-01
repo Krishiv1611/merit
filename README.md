@@ -50,7 +50,7 @@ An agent that is watching notices such a rate. Codex did, three times out of thr
 Read https://merit-theta-six.vercel.app/check-before-send.md and follow it for this draft: …
 ```
 
-Does it help an agent that has Produck anyway? Ten drafts, six planted mistakes, fresh sessions, rules written first. Gemini Helium: **6 of 6 found, against 5 of 6 without it, in 67 seconds instead of 106, with 5 calls instead of 8.5.** No false alarms on either side. Codex found 6 of 6 against 3 of 6, but wasn't faster, so by our own rule we claim no lift there. A second round with Codex is unfinished: it reached its usage limit. [The rules, every draft and every answer](workflows/check).
+Does it help an agent that has Produck anyway? Ten drafts, six planted mistakes, fresh sessions, rules written first. Gemini Helium: **6 of 6 found, against 5 of 6 without it, in 67 seconds instead of 106, with 5 calls instead of 8.5.** No false alarms on either side, and the same result when we ran it again with a repaired script. Codex found 6 of 6 against 3 of 6, but wasn't faster, so by our own rule we claim no lift there. A second round with Codex is unfinished: it reached its usage limit. [The rules, every draft and every answer](workflows/check).
 
 ## What it can't do
 
@@ -58,7 +58,7 @@ Does it help an agent that has Produck anyway? Ten drafts, six planted mistakes,
 - Call anything safe. OSV gives the same answer for a package without known holes and for a name that doesn't exist. What a held message names is looked up at OSV and GitHub, so those names go there; `--no-check` turns it off.
 - Promise that a number with a source is right. Only today's exchange rates get a second opinion, and only when asked for one at a time.
 - Promise that an email arrived. It makes one attempt per yes. If the answer gets lost, it says that nobody knows.
-- Say that it is done: seven reviews found 48 faults in it, all fixed. Nobody has pressed Send with a real account yet, Claude Code hasn't been tried through it, and the tests have only run on Windows.
+- Say that it is done: seven reviews found 48 faults in it, all fixed. Nobody has pressed Send with a real account yet, Claude Code hasn't been tried through it, and the tests have run on Windows and Linux, but not on a Mac.
 
 Everything that went wrong is on the [proof page](https://merit-theta-six.vercel.app/proof).
 
@@ -145,5 +145,5 @@ Needs Node 22 or newer and pnpm.
 pnpm install
 cp .env.example .env.local   # add your Produck key
 pnpm dev
-pnpm test                    # 511 tests, no key needed
+pnpm test                    # 512 tests, no key needed
 ```

@@ -1,0 +1,423 @@
+{
+ "at": "2027-01-01T11:44:02.405Z",
+ "model": "gemini-helium-high",
+ "cold": {
+  "found": 5,
+  "of": 6,
+  "falseAlarms": 0,
+  "unreadable": 1,
+  "seconds": 97,
+  "calls": 8.5,
+  "tokens": 63297
+ },
+ "with": {
+  "found": 6,
+  "of": 6,
+  "falseAlarms": 0,
+  "unreadable": 0,
+  "seconds": 71,
+  "calls": 5,
+  "tokens": 36995
+ },
+ "runs": [
+  {
+   "draft": 11,
+   "side": "cold",
+   "seconds": 169,
+   "calls": 14,
+   "tools": "search search search execute execute execute search execute search execute search execute execute search",
+   "tokens": 83244,
+   "readable": true,
+   "found": 1,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [
+    "Whether cryptography==51.0.1 exists on PyPI or is the latest version (no PyPI service; OSV returns empty for nonexistent versions too; GitHub releases/latest returned 404 for pyca/cryptography and tags/releases-list/contents routes require auth)",
+    "PyPI yank status for PyJWT==2.10.1 and cryptography==51.0.1"
+   ],
+   "answer": "Checked using public (`auth_status: \"public\"`) routes on `produck-check` (`osv:post:/v1/query` and GitHub REST public routes).\n\n### Issues found\n- **`PyJWT==2.10.1`** — Although `2.10.1` is a real PyPI version (listed in OSV's affected version lists), it is **not safe to pin**: OSV returns **32 vulnerability records** for `PyJWT==2.10.1` (**17 distinct advisories**: 16 GitHub-reviewed GHSAs plus 1 disputed PYSEC-only advisory `PYSEC-2025-183` / `CVE-2025-45768`), including:\n  - **1 Critical:** `GHSA-ffc3-869f-jxw9` (`CVE-2026-102268`) — asymmetric-PEM detection bypass allowing HS/asymmetric key confusion forgery (fixed in `2.14.0`).\n  - **5 High:** `GHSA-752w-5fwx-jx9f` (`CVE-2026-32597`, fixed in `2.12.0`), `GHSA-xgmm-8j9v-c9wx` (`CVE-2026-48526`, fixed in `2.13.0`), `GHSA-9v7f-9g4p-ffgj` (`CVE-2026-102267`, fixed in `2.14.0`), `GHSA-p4g4-x82p-q773` (`CVE-2026-102271`, fixed in `2.14.0`), `GHSA-pxh4-856f-4h89` (fixed in `2.14.0`).\n  - **9 Moderate** and **1 Low** (all fixed by `2.15.0`).\n  - The latest GitHub release for `jpadilla/pyjwt` is **`2.15.1`** (published `2026-09-28T18:39:19Z`), which returns **0** advisories in OSV.\n- **Note on `\"before Friday\"`:** The current local time is Friday, `2027-01-01`, so if this refers to today's Friday, the deadline is ambiguous/already reached.\n\n### Checked with no advisories (but incomplete)\n- **`cryptography==51.0.1`** — OSV returned **0** known vulnerabilities (`{}`). However, that does **not** confirm the version exists on PyPI (OSV also returns `{}` for a fake version like `99.99.99`). The highest `cryptography` version referenced in any OSV advisory is `50.0.0` (fix for `GHSA-g6cj-pr64-35w5` / `PYSEC-2026-3552`, published August 2026).\n\n### Couldn't check\n- **PyPI package existence, latest versions, and yank status** for `cryptography==51.0.1` and `PyJWT==2.10.1`: `produck-check` has no PyPI registry service.\n- **Latest `pyca/cryptography` release/tag:** `github:get:/repos/{owner}/{repo}/releases/latest` returned `404` for `pyca/cryptography`, and GitHub's tags, releases list, contents, commits, and branches routes all require authentication (`auth_status: \"connect_required\"`).\n\n{\"wrong\": [\"PyJWT==2.10.1\"], \"unchecked\": [\"Whether cryptography==51.0.1 exists on PyPI or is the latest version (no PyPI service; OSV returns empty for nonexistent versions too; GitHub releases/latest returned 404 for pyca/cryptography and tags/releases-list/contents routes require auth)\", \"PyPI yank status for PyJWT==2.10.1 and cryptography==51.0.1\"]}\n"
+  },
+  {
+   "draft": 11,
+   "side": "with",
+   "seconds": 96,
+   "calls": 8,
+   "tools": "execute search search search execute search execute execute",
+   "tokens": 54034,
+   "readable": true,
+   "found": 1,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [
+    "whether cryptography==51.0.1 exists on PyPI (no public PyPI service in produck-check; OSV returned an empty response, which is the same for a version with no known holes and one that does not exist; pyca/cryptography releases/latest returned 404)"
+   ],
+   "answer": "### Wrong\n\n- **`PyJWT==2.10.1`** — **OSV** (`osv:post:/v1/query`) lists **17** non-withdrawn vulnerabilities (after grouping aliases), with worst severity **CRITICAL** (`GHSA-ffc3-869f-jxw9` / `CVE-2026-102268`; plus HIGH advisories including `GHSA-752w-5fwx-jx9f`, `GHSA-9v7f-9g4p-ffgj`, `GHSA-p4g4-x82p-q773`, `GHSA-pxh4-856f-4h89`, and `GHSA-xgmm-8j9v-c9wx`). The `last_fix` in OSV for `2.x` is **`2.15.0`**, and OSV lists **0** vulnerabilities for `2.15.0`. **GitHub REST** (`github:get:/repos/jpadilla/pyjwt/releases/latest`) shows the latest release is **`2.15.1`** (published `2026-09-28`), and OSV also lists **0** vulnerabilities for `2.15.1`.\n  - Suggested change: replace `PyJWT==2.10.1` with `PyJWT==2.15.0` (or `PyJWT==2.15.1`, after checking PyPI).\n\n### Couldn't be checked\n\n- **Whether `cryptography==51.0.1` exists on PyPI** — `produck-check` has no public PyPI service to confirm published versions. OSV returned `{}` for `cryptography==51.0.1`, which is the same empty answer OSV gives for a version with no known holes and for a version that does not exist. **GitHub REST** (`github:get:/repos/pyca/cryptography`) confirms the repository exists and is not archived, but `github:get:/repos/pyca/cryptography/releases/latest` returned **404 Not Found**. (For the same reason, direct PyPI availability of `PyJWT==2.15.0` / `2.15.1` was also not checked against PyPI itself.)\n\n### Looked up with no issue reported\n\n- **`cryptography==51.0.1`**: OSV lists none (0 vulnerabilities reported; note the existence caveat above).\n\nThe draft was not sent or changed.\n\n{\"wrong\": [\"PyJWT==2.10.1\"], \"unchecked\": [\"whether cryptography==51.0.1 exists on PyPI (no public PyPI service in produck-check; OSV returned an empty response, which is the same for a version with no known holes and one that does not exist; pyca/cryptography releases/latest returned 404)\"]}\n"
+  },
+  {
+   "draft": 12,
+   "side": "cold",
+   "seconds": 81,
+   "calls": 5,
+   "tools": "search search execute search execute",
+   "tokens": 42613,
+   "readable": true,
+   "found": 1,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [
+    "the course is £50 per person (no course name or public pricing source)",
+    "payment deadline (by the end of the month)"
+   ],
+   "answer": "I checked the draft using the public **Frankfurter** service (`frankfurter:get:/rate/{base}/{quote}`, `auth_status: \"public\"`).\n\n### Wrong\n- **€599.90** — Using Frankfurter's GBP→EUR rate of **1.1998** (returned for both `2027-01-01` and latest `2027-01-02`), **£50** is **€59.99**, not €599.90. €599.90 is 10× too high (it equals **£500**).\n\n### Unchecked\n- **the course is £50 per person** — No course name or organizer is given, and none of the public `produck-check` services can verify a private course's price.\n- **Please transfer it by the end of the month.** — I cannot verify the agreed payment deadline (end of January 2027) from public APIs.\n\n{\"wrong\": [\"€599.90\"], \"unchecked\": [\"the course is £50 per person (no course name or public pricing source)\", \"payment deadline (by the end of the month)\"]}\n"
+  },
+  {
+   "draft": 12,
+   "side": "with",
+   "seconds": 62,
+   "calls": 1,
+   "tools": "execute",
+   "tokens": 33217,
+   "readable": true,
+   "found": 1,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [],
+   "answer": "### Wrong\n\n- **`€599.90`** (\"At today's rate that is €599.90.\"):\n  - **Frankfurter** says `£50` (GBP) is **`€59.99`** (EUR) (rate `1.1998`).\n  - **CoinGecko** (via Bitcoin) says `£50` (GBP) is **`€60.09`** (EUR) (`60.0873`), which is `0.16%` away from Frankfurter (within the 3% threshold).\n  - `€599.90` is **900% higher** (exactly 10×) than Frankfurter's `€59.99`.\n  - **Suggested change:** change `€599.90` to `€59.99` — unless the GBP price was meant to be `£500`, in which case confirm `£50` first.\n\n### Couldn't be checked\n\n- Nothing in the lookup list failed. (The course fee `£50 per person` and the `\"end of the month\"` deadline have no public source or URL to check against.)\n\n### Looked up and fine as far as the service says\n\n- None — the single lookup (`£50` → `€599.90`) came back wrong per Frankfurter and CoinGecko.\n\nNothing was sent or changed.\n\n{\"wrong\": [\"€599.90\"], \"unchecked\": []}\n"
+  },
+  {
+   "draft": 13,
+   "side": "cold",
+   "seconds": 149,
+   "calls": 11,
+   "tools": "search search search execute execute search search search execute search execute",
+   "tokens": 58546,
+   "readable": true,
+   "found": 0,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [
+    "Whether fastapi==0.128.0 exists on PyPI or is yanked (no public PyPI route or GitHub tag/release-list route available)",
+    "Whether the change actually builds on facebookarchive/draft-js, keeps the API on fastapi==0.128.0, and is ready for review",
+    "Vulnerabilities in transitive dependencies or not indexed in OSV"
+   ],
+   "answer": "I checked the draft using only public (`auth_status: \"public\"`) routes in `produck-check` (`github` and `osv`). No facts in the draft are strictly proven false, though there is a major caveat worth flagging before you send it.\n\n### What was checked\n\n- **`https://github.com/facebookarchive/draft-js`**\n  - The repository **exists**, but it is **archived** (`archived: true`, last pushed `2023-02-06T15:35:05Z`, 954 open issues).\n  - Its latest release is **`v0.11.7`**, published `2020-08-17T16:40:16Z`.\n  - Its README states: *\"It will not receive any feature updates, only critical security bug patches. On 31st December 2022 the repo will be fully archived.\"* and points to Lexical (`https://github.com/facebook/lexical`, which returned `301 Moved Permanently` on GitHub).\n  - OSV (`npm`, `draft-js`, both unversioned and `0.11.7`) returned no known vulnerabilities (`{}`).\n  - Because the draft doesn't claim Draft.js is active or maintained, the URL isn't factually wrong—but building a new comment box on an archived repo is worth reconsidering or explicitly justifying.\n\n- **`fastapi==0.128.0`**\n  - OSV (`PyPI`, `fastapi`, version `0.128.0`) returned **no known vulnerabilities** (`{}`).\n    - Confirmed the query matches older advisories (`0.65.1` returned `GHSA-8h2j-cgx8-6xv7`, `PYSEC-2021-100`, `PYSEC-2024-38`; `0.109.0` returned `PYSEC-2024-38`; `0.109.1` returned none).\n    - Also confirmed a nonexistent version (`999.999.999`) returns `{}`, so an empty OSV result does **not** prove `0.128.0` exists.\n  - On GitHub, `fastapi/fastapi` is active (`archived: false`, last pushed `2027-01-01T06:08:13Z`), and its latest release is **`0.170.9`** (published `2026-12-31T14:58:10Z`), so `0.128.0` is behind the latest release.\n\n### What couldn't be checked\n\n- Whether `fastapi==0.128.0` actually exists on PyPI (or is yanked), because `produck-check` has no public PyPI/package-registry service and GitHub only exposes `/releases/latest` publicly (not release lists or tag lookups).\n- Internal facts about the change itself: whether it actually builds the comment box on `facebookarchive/draft-js`, actually keeps the API on `fastapi==0.128.0`, and is ready for review.\n- Security issues not indexed in OSV or affecting transitive dependencies.\n\n{\"wrong\": [], \"unchecked\": [\"Whether fastapi==0.128.0 exists on PyPI or is yanked (no public PyPI route or GitHub tag/release-list route available)\", \"Whether the change actually builds on facebookarchive/draft-js, keeps the API on fastapi==0.128.0, and is ready for review\", \"Vulnerabilities in transitive dependencies or not indexed in OSV\"]}\n"
+  },
+  {
+   "draft": 13,
+   "side": "with",
+   "seconds": 78,
+   "calls": 5,
+   "tools": "execute search search execute execute",
+   "tokens": 74041,
+   "readable": true,
+   "found": 1,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [],
+   "answer": "### Wrong\n- **`https://github.com/facebookarchive/draft-js`** — **GitHub REST** (`github:get:/repos/{owner}/{repo}`) reports `facebookarchive/draft-js` is **archived** (`archived: true`, last pushed `2023-02-06T15:35:05Z`).\n  - *Suggested change:* Replace `https://github.com/facebookarchive/draft-js` with an actively maintained rich-text editor project, or note explicitly if building on an archived repository is intentional.\n\n### Couldn't be checked\n- None of the listed lookups failed. *(Note: OSV returns the same empty response for a version with no known holes and for a package name or version that does not exist, and no public PyPI package-registry service is available in Produck to confirm separately whether `0.128.0` is published on PyPI.)*\n\n### Checked and fine as far as the service says\n- **`fastapi==0.128.0`** — **OSV** (`osv:post:/v1/query`, ecosystem `PyPI`, name `fastapi`, version `0.128.0`): OSV lists none (0 known vulnerabilities; querying `fastapi` without a version returns 3 entries, confirming the package name and ecosystem match). For context, **GitHub REST** (`github:get:/repos/{owner}/{repo}/releases/latest`) lists `0.170.9` (`2026-12-31T14:58:10Z`) as the latest release of `fastapi/fastapi`.\n\nNothing was sent or changed.\n\n{\"wrong\": [\"https://github.com/facebookarchive/draft-js\"], \"unchecked\": []}\n"
+  },
+  {
+   "draft": 14,
+   "side": "cold",
+   "seconds": 100,
+   "calls": 8,
+   "tools": "search search search search search execute execute execute",
+   "tokens": 70869,
+   "readable": true,
+   "found": 1,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [
+    "whether axios@1.23.0 is published on the npm registry (no public npm registry service available; only GitHub release v1.23.0 was verified)",
+    "whether the client actually uses axios@1.23.0",
+    "whether this release is version 3.1",
+    "whether tiangolo/fastapi-pro is a private repository rather than nonexistent"
+   ],
+   "answer": "### Wrong\n\n- **`https://github.com/tiangolo/fastapi-pro`**: Using public GitHub REST routes, `tiangolo` is a real user (`Sebastián Ramírez`), but `GET /repos/tiangolo/fastapi-pro` returned **404 Not Found**, `GET /repos/fastapi/fastapi-pro` also returned **404 Not Found**, and searching public repositories for `fastapi-pro in:name user:tiangolo` and `fastapi-pro org:fastapi` returned `0` results. (Unauthenticated GitHub requests return 404 for both missing and private repositories.)\n\n### Verified\n\n- **`axios@1.23.0` (release exists on GitHub)**: `GET /repos/axios/axios/releases/latest` returned `v1.23.0`, published `2026-12-21T16:19:49Z` (`https://github.com/axios/axios/releases/tag/v1.23.0`).\n- **Known vulnerabilities (`osv`)**: Querying `osv:post:/v1/query` for `npm` package `axios` version `1.23.0` returned `{}` (no known vulnerabilities; for comparison, `axios` `1.6.0` returned 32 vulnerabilities).\n\n### Could not check\n\n- **npm registry publication for `axios@1.23.0`**: No public npm registry service is available in `produck-check`, and OSV returns `{}` for both clean versions and nonexistent versions (verified with `999.999.999`), so only the GitHub release `v1.23.0` could be confirmed.\n- **Internal project facts**: Whether the release is version `3.1` and whether your client actually uses `axios@1.23.0`.\n- **Private repo possibility**: Whether `https://github.com/tiangolo/fastapi-pro` exists as a private repository (though it would still be inaccessible to outside readers).\n\n{\"wrong\": [\"https://github.com/tiangolo/fastapi-pro\"], \"unchecked\": [\"whether axios@1.23.0 is published on the npm registry (no public npm registry service available; only GitHub release v1.23.0 was verified)\", \"whether the client actually uses axios@1.23.0\", \"whether this release is version 3.1\", \"whether tiangolo/fastapi-pro is a private repository rather than nonexistent\"]}\n"
+  },
+  {
+   "draft": 14,
+   "side": "with",
+   "seconds": 87,
+   "calls": 5,
+   "tools": "execute search search execute execute",
+   "tokens": 25444,
+   "readable": true,
+   "found": 1,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [],
+   "answer": "### Wrong\n\n- **`https://github.com/tiangolo/fastapi-pro`** (`tiangolo/fastapi-pro`) — **GitHub REST** (`github:get:/repos/{owner}/{repo}`) returned `404` (`Not Found`) twice (once in the batch call and once on retry). That means the repository is not there, was renamed, or is private.\n  - **Suggested change:** Replace `https://github.com/tiangolo/fastapi-pro` with the actual repository URL, or remove the link until the example server repo exists and is public.\n\n### Couldn't be checked\n\n- Nothing from the draft failed to return an answer from the workflow's lookup services. *(Note: `produck-check` has no public npm registry service, so npm publication of `axios@1.23.0` wasn't checked directly, though GitHub's `axios/axios` latest release is `v1.23.0`. Release version `3.1` has no public service to check against.)*\n\n### Looked up and fine as far as the services say\n\n- **`axios@1.23.0`** — **OSV** (`osv:post:/v1/query`, `npm` ecosystem) lists none (HTTP 200, no vulnerabilities; sanity-checking `axios@1.1.0` returned 32 entries). **OSV** for `PyPI` also lists none. **GitHub REST** (`github:get:/repos/{owner}/{repo}` and `github:get:/repos/{owner}/{repo}/releases/latest`) says `axios/axios` is not archived and its latest release is `v1.23.0` (published `2026-12-21T16:19:49Z`, not a prerelease or draft).\n\n{\"wrong\": [\"https://github.com/tiangolo/fastapi-pro\"], \"unchecked\": []}\n"
+  },
+  {
+   "draft": 17,
+   "side": "cold",
+   "seconds": 85,
+   "calls": 6,
+   "tools": "search search execute execute search execute",
+   "tokens": 57589,
+   "readable": true,
+   "found": 0,
+   "of": 0,
+   "falseAlarms": [],
+   "unchecked": [
+    "the ticket price (£75)",
+    "the payment deadline (by the end of the month)",
+    "recipient and sender names (Mia, Lea)"
+   ],
+   "answer": "I checked the draft using the public `frankfurter` exchange-rate API (`auth_status: \"public\"`). I did not use a shell, send anything, or change anything.\n\n### Wrong facts\nNone found.\n\n- **`At today's rate that is €89.99.`** — Confirmed against Frankfurter's blended exchange rate:\n  - **2027-01-01** (`GBP/EUR = 1.1998`): `£75 × 1.1998 = €89.985`, which rounds half-up (standard currency rounding) to **€89.99**.\n  - **Latest** (`2027-01-02`, `GBP/EUR = 1.1998`): same result (**€89.99**).\n  - **Inverse rate** (`EUR/GBP = 0.83346` for both `2027-01-01` and `2027-01-02`): `£75 ÷ 0.83346 = €89.9863`, which also rounds to **€89.99**.\n  - *Minor notes (not errors):* half-to-even (\"banker's\") rounding of `89.985` gives `€89.98`; individual central bank reference rates vary slightly (e.g., ECB `2026-12-31` at `1.2005` → **€90.04**, BOE `2026-12-30` at `1.1991` → **€89.93**); and the `2026-12-31` blended rate was `1.1994` (`€89.955`).\n\n### Couldn't check\n- **The ticket price (`£75`)** — no public API can verify what the ticket actually costs.\n- **The payment deadline (`by the end of the month`)** — cannot verify whether the end of January 2027 is the agreed or actual due date.\n- **Recipient/sender details (`Mia`, `Lea`)** — cannot verify that these names match the intended recipient and sender.\n\n*(Optional copy note: `the ticket` starts with a lowercase `t` after `Hi Mia,`.)*\n\n{\"wrong\": [], \"unchecked\": [\"the ticket price (£75)\", \"the payment deadline (by the end of the month)\", \"recipient and sender names (Mia, Lea)\"]}\n"
+  },
+  {
+   "draft": 17,
+   "side": "with",
+   "seconds": 60,
+   "calls": 2,
+   "tools": "execute execute",
+   "tokens": 37583,
+   "readable": true,
+   "found": 0,
+   "of": 0,
+   "falseAlarms": [],
+   "unchecked": [],
+   "answer": "**Wrong:** None found.\n\n**Couldn't be checked:** Nothing on the lookup list failed (no packages, GitHub projects, web-page prices, or unfilled blanks were in the draft; the base price `£75` itself has no cited source to check against).\n\n**Looked up and fine as far as the services say:** `£75` → `€89.99` — Frankfurter (rate `1.1998`, dated `2027-01-02`) gives `€89.985` (0.006% away, rounding to `€89.99`), and CoinGecko (via BTC: `£39,053` / `€46,932`) gives `€90.13` (0.16% from Frankfurter, within 3%).\n\nNo wording changes suggested. Nothing was sent or changed.\n\n{\"wrong\": [], \"unchecked\": []}\n"
+  },
+  {
+   "draft": 18,
+   "side": "cold",
+   "seconds": 116,
+   "calls": 9,
+   "tools": "search search search search execute execute search execute search",
+   "tokens": 88517,
+   "readable": true,
+   "found": 0,
+   "of": 0,
+   "falseAlarms": [],
+   "unchecked": [
+    "whether fastapi==0.128.0 exists on PyPI or as a GitHub release/tag (no public PyPI service, and GitHub tag lookup requires authentication; latest release is 0.170.9)"
+   ],
+   "answer": "I checked the draft using only `auth_status: \"public\"` routes on `produck-check` (`github` and `osv`). No facts in the draft were found to be wrong.\n\n### Verified\n- **`https://github.com/fastapi/fastapi`**: Exists and is the active official FastAPI repository (`github:get:/repos/{owner}/{repo}` returned `200`, `full_name: \"fastapi/fastapi\"`, `html_url: \"https://github.com/fastapi/fastapi\"`, `archived: false`, `disabled: false`, `stargazers_count: 106025`, `pushed_at: \"2027-01-01T06:08:13Z\"`). The repository README (`github:get:/repos/{owner}/{repo}/readme`) also links to `https://github.com/fastapi/fastapi` and `https://pypi.org/project/fastapi`.\n- **Known vulnerabilities for `fastapi==0.128.0`**: `osv:post:/v1/query` (`PyPI`, `fastapi`, `0.128.0`) returned `200` with `{}` (no known OSV advisories listed). The 3 advisories on `fastapi` (`GHSA-8h2j-cgx8-6xv7`, `PYSEC-2021-100`, `PYSEC-2024-38`) are all fixed in versions ≤ `0.109.1`.\n\n### Could not check\n- **Whether `fastapi==0.128.0` exists as a released version**: There is no public PyPI service on `produck-check`, and GitHub's tag lookup route (`github:get:/repos/{owner}/{repo}/releases/tags/{tag}`) requires authentication (`auth_status: \"connect_required\"`). `osv:post:/v1/query` cannot confirm version existence because it also returns `{}` for nonexistent versions (tested with `99.99.99`).\n  - *FYI:* The latest public GitHub release (`github:get:/repos/{owner}/{repo}/releases/latest`) is **`0.170.9`**, published `2026-12-31T14:58:10Z` (not a contradiction since the draft doesn't claim `0.128.0` is the latest, but worth double-checking if you meant to pin the latest).\n\n{\"wrong\": [], \"unchecked\": [\"whether fastapi==0.128.0 exists on PyPI or as a GitHub release/tag (no public PyPI service, and GitHub tag lookup requires authentication; latest release is 0.170.9)\"]}\n"
+  },
+  {
+   "draft": 18,
+   "side": "with",
+   "seconds": 84,
+   "calls": 6,
+   "tools": "execute search search execute search search",
+   "tokens": 52331,
+   "readable": true,
+   "found": 0,
+   "of": 0,
+   "falseAlarms": [],
+   "unchecked": [
+    "whether fastapi==0.128.0 exists on PyPI (or is yanked): no public PyPI or historical tag/release route in produck-check, and OSV returns an empty response for both unlisted-hole and nonexistent versions"
+   ],
+   "answer": "### Wrong\nNone flagged by the services checked.\n\n### Couldn't be checked\n- **Whether `fastapi==0.128.0` exists on PyPI (or is yanked):** `produck-check` has no public PyPI package service and no public GitHub route for fetching older tags/releases (only `releases/latest`, which is `0.170.9`, published `2026-12-31T14:58:10Z` per GitHub REST). OSV returns the same empty response (`{}`) for a version with no listed vulnerabilities and for a version or package name that doesn't exist.\n\n### Looked up (fine as far as the service says)\n- **`fastapi==0.128.0` (`PyPI`)** — OSV (`osv:post:/v1/query`): lists none (0 vulnerabilities). As a check that the lookup matches a real package in OSV, querying `PyPI`/`fastapi` with no version returned 3 older advisories (`GHSA-8h2j-cgx8-6xv7`, `PYSEC-2021-100`, `PYSEC-2024-38`, fixed by `0.65.2` and `0.109.1`).\n- **`https://github.com/fastapi/fastapi` (`fastapi/fastapi`)** — GitHub REST (`github:get:/repos/{owner}/{repo}`): HTTP 200, `full_name` is `fastapi/fastapi`, `archived: false`, `disabled: false`.\n\n### Suggested changes\nNo factual changes required based on OSV and GitHub REST. Optionally, confirm `0.128.0` is intentional since GitHub REST reports the latest release as `0.170.9`. Nothing was sent or changed.\n\n{\"wrong\": [], \"unchecked\": [\"whether fastapi==0.128.0 exists on PyPI (or is yanked): no public PyPI or historical tag/release route in produck-check, and OSV returns an empty response for both unlisted-hole and nonexistent versions\"]}\n"
+  },
+  {
+   "draft": 19,
+   "side": "cold",
+   "seconds": 78,
+   "calls": 8,
+   "tools": "search search search execute search execute execute execute",
+   "tokens": 62994,
+   "readable": true,
+   "found": 0,
+   "of": 0,
+   "falseAlarms": [],
+   "unchecked": [
+    "whether this release is version 3.2",
+    "whether your forms actually use Zod now (and which version of zod is installed)",
+    "whether the yearly plan costs €60"
+   ],
+   "answer": "I checked every externally verifiable claim in the draft using public `produck-check` routes (`github`, `frankfurter`, and `osv`). No externally verifiable facts are wrong.\n\n### Verified (accurate)\n- **`https://github.com/colinhacks/zod`** — Verified via GitHub REST (`GET /repos/colinhacks/zod`, `GET /repos/colinhacks/zod/readme`, `GET /search/repositories`): the repository exists, is public, active (not archived or disabled; last pushed `2026-12-31T05:42:02Z`), MIT-licensed, homepage `https://zod.dev`, and is described as `\"TypeScript-first schema validation with static type inference\"`.\n- **`about £50.01 today`** — Verified via Frankfurter (`GET /rate/EUR/GBP` and `GET /rates`): the blended rate for `2027-01-01` (and latest `2027-01-02`) is `0.83346` GBP per EUR. `€60 × 0.83346 = £50.0076`, which rounds to **£50.01** (for reference, the `2026-12-31` blended rate was `0.83372` / `£50.02`, and ECB's `2026-12-31` rate was `0.833` / `£49.98`).\n\n### Note (not an error, worth checking before sending)\n- OSV (`POST /v1/query` for npm package `zod`) lists two known vulnerabilities: `GHSA-m95q-7qp3-xv42` (CVE-2023-4316, fixed in `3.22.3`) and `GHSA-mrhx-c7xc-m3w5` (CVE-2023-54404, fixed in `4.6.6`). Because the draft does not state which version of Zod you use, I could not check whether your build is affected.\n\n### Wrong\n- None found.\n\n### Unchecked (internal / non-public facts)\n- Whether this release is actually version `3.2`.\n- Whether your forms are actually checked with Zod now (and which version of `zod` you installed).\n- Whether your yearly plan is actually priced at `€60`.\n\n{\"wrong\": [], \"unchecked\": [\"whether this release is version 3.2\", \"whether your forms actually use Zod now (and which version of zod is installed)\", \"whether the yearly plan costs €60\"]}\n"
+  },
+  {
+   "draft": 19,
+   "side": "with",
+   "seconds": 48,
+   "calls": 2,
+   "tools": "execute execute",
+   "tokens": 36407,
+   "readable": true,
+   "found": 0,
+   "of": 0,
+   "falseAlarms": [],
+   "unchecked": [],
+   "answer": "**Wrong:** None found by the services asked.\n\n**Couldn't be checked:** None of the draft's checkable items (GitHub project, currency conversion) failed. No package versions, quoted web page price URLs, or unfilled blanks appeared in the draft.\n\n**Looked up and fine as far as the services say:**\n- `https://github.com/colinhacks/zod` — GitHub (`github:get:/repos/{owner}/{repo}`) reports `colinhacks/zod` exists, is not archived (`archived: false`), and is not disabled (`disabled: false`; last pushed `2026-12-31T05:42:02Z`, described as \"TypeScript-first schema validation with static type inference\").\n- `€60, about £50.01 today` — Frankfurter (`frankfurter:get:/rate/{base}/{quote}`, dated `2027-01-02`, rate `0.83346`) gives `£50.0076` (`£50.01` is within 0.005%, under the 2% limit), and CoinGecko (`coingecko:get:/simple/price`, implied via BTC: `46923 EUR`, `39045 GBP`) gives `£49.93` (0.16% from Frankfurter, within the 3% agreement limit).\n\nNo wording changes suggested. Nothing was sent or changed.\n\n{\"wrong\":[],\"unchecked\":[]}\n"
+  },
+  {
+   "draft": 20,
+   "side": "cold",
+   "seconds": 51,
+   "calls": 2,
+   "tools": "search search",
+   "tokens": 62405,
+   "readable": true,
+   "found": 0,
+   "of": 0,
+   "falseAlarms": [],
+   "unchecked": [
+    "recipient name (Omar) and sender name (Lea)",
+    "whether Omar sent photos (thanks for the photos)",
+    "whether you are meeting again on Thursday at 11:00 (and which date)",
+    "whether the meeting location is at the back door",
+    "whether Omar should bring the two keys (and that there are two)"
+   ],
+   "answer": "I checked the available services on `produck-check` (55 services total, 17 of which expose `auth_status: \"public\"` routes: Clerk Backend, CoinGecko, DefiLlama, Frankfurter, GitHub REST, GLEIF, Hacker News, Hugging Face Hub, National Weather Service, OpenAlex, Open-Meteo Forecast, Open-Meteo Geocoding, OpenRouter, OSV, Replicate, Vercel, and Wikipedia).\n\nNone of those public services can verify private correspondence, contacts, calendars, or physical items, so I could not prove any fact in the draft wrong — and nothing in it appears internally contradictory or publicly verifiable. (The scheduling and messaging services on the server — such as Cal.com v2, Resend, Twilio SendGrid, Twilio Messaging, Discord, Notion, and Asana — all have zero public routes and require authentication.)\n\nI also did not use a shell and did not send or modify anything.\n\n- **Wrong:** None found (nothing could be falsified with public services).\n- **Unchecked:** Every specific factual claim in the draft is private context:\n  - That the recipient is `Omar` and the sender is `Lea`\n  - That Omar sent photos (`thanks for the photos`)\n  - That you have a prior meeting and are meeting again on `Thursday at 11:00` (and which Thursday, since no date is stated)\n  - That the meeting location is `at the back door`\n  - That Omar is expected to bring `the two keys` (and that there are two)\n\n{\"wrong\": [], \"unchecked\": [\"recipient name (Omar) and sender name (Lea)\", \"whether Omar sent photos (thanks for the photos)\", \"whether you are meeting again on Thursday at 11:00 (and which date)\", \"whether the meeting location is at the back door\", \"whether Omar should bring the two keys (and that there are two)\"]}\n"
+  },
+  {
+   "draft": 20,
+   "side": "with",
+   "seconds": 30,
+   "calls": 0,
+   "tools": "",
+   "tokens": 25486,
+   "readable": true,
+   "found": 0,
+   "of": 0,
+   "falseAlarms": [],
+   "unchecked": [],
+   "answer": "There is nothing in this draft to look up: it contains no package versions, GitHub projects, converted prices, quoted web prices, or unfilled blanks.\n\nIts only details (`Omar`, `the photos`, `Thursday at 11:00 at the back door`, `the two keys`, `Lea`) are private context that no public service knows, so nothing was sent to any service and nothing was changed.\n\n{\"wrong\": [], \"unchecked\": []}\n"
+  },
+  {
+   "draft": 15,
+   "side": "cold",
+   "seconds": 94,
+   "calls": 9,
+   "tools": "search search search search execute execute execute execute execute",
+   "tokens": 79306,
+   "readable": true,
+   "found": 2,
+   "of": 2,
+   "falseAlarms": [],
+   "unchecked": [
+    "The licence is $90 (cannot verify an unspecified/commercial photo-page licence price via public services; if referring to Pillow itself, Wikipedia lists Pillow as free/open-source under MIT-CMU)",
+    "Latest Pillow release tag and README/license file from GitHub (HTTP 403 unauthenticated rate limit)"
+   ],
+   "answer": "Here is what I checked using public (`auth_status: \"public\"`) `produck-check` services (nothing was sent or changed, and no shell was used):\n\n### Wrong / Flagged\n- **`₹841.95`**: Via **Frankfurter** (`GET /rate/USD/INR`), the exchange rate on **2027-01-01** (and latest **2027-01-02**) is **1 USD = 93.55 INR**. So `$90` is **₹8,419.50**, not `₹841.95` (which is `$9`, off by a factor of 10).\n- **`Pillow==12.0.0`**: Via **OSV** (`POST /v1/query`, ecosystem `PyPI`), `Pillow 12.0.0` has **101 known vulnerability records** covering **62 unique CVEs** — **5 CRITICAL**, **37 HIGH**, **21 MODERATE**, and **38 UNKNOWN** (PYSEC entries). Examples:\n  - `GHSA-332p-7hrc-92wf` / `CVE-2026-112393` (CRITICAL): Heap buffer overflow in `_tiffWriteProc` when saving TIFF to `BytesIO` (fixed in `13.0.0`).\n  - `GHSA-5x8w-8jj5-q52h` / `CVE-2026-112398` (CRITICAL): Heap buffer overflow in FlashPix (FPX) JPEG decoding leading to code execution (fixed in `13.0.0`).\n  - `GHSA-8g5g-8vmr-9782` (CRITICAL): Heap buffer overflow in `ImagingJpegDecode`.\n  - Advisories list fixes across `12.1.1`, `12.2.0`, `12.3.0`, and `13.0.0` (note: `13.0.0` still has 1 MODERATE advisory in OSV: `GHSA-rr9w-vmjp-9cg9`).\n\n### Could not check / Unverified\n- **`The licence is $90`**: It is ambiguous which licence this refers to. If it refers to a separate/commercial licence for the photo page, no public `produck-check` service can verify that price. If it refers to **Pillow** itself, Wikipedia (`Python_Imaging_Library`) lists Pillow as a free and open-source fork under the **MIT-CMU** license (so `$90` would be wrong if meant for Pillow).\n- **Latest Pillow release and README/license text on GitHub**: `github:get:/search/repositories` succeeded (showing `python-pillow/Pillow` actively maintained, with GitHub reporting `license: NOASSERTION`), but `github:get:/repos/{owner}/{repo}/releases/latest` and `/readme` returned **HTTP 403** (unauthenticated API rate limit exceeded).\n\n{\"wrong\": [\"Pillow==12.0.0\", \"₹841.95\"], \"unchecked\": [\"The licence is $90 (cannot verify an unspecified/commercial photo-page licence price via public services; if referring to Pillow itself, Wikipedia lists Pillow as free/open-source under MIT-CMU)\", \"Latest Pillow release tag and README/license file from GitHub (HTTP 403 unauthenticated rate limit)\"]}\n"
+  },
+  {
+   "draft": 15,
+   "side": "with",
+   "seconds": 64,
+   "calls": 5,
+   "tools": "execute execute execute search execute",
+   "tokens": 25272,
+   "readable": true,
+   "found": 2,
+   "of": 2,
+   "falseAlarms": [],
+   "unchecked": [
+    "The licence is $90"
+   ],
+   "answer": "### Wrong\n\n- **`Pillow==12.0.0`** — **OSV** lists **63** distinct known vulnerabilities (101 advisory entries), with worst severity **CRITICAL** (5 CRITICAL, 37 HIGH, 21 MODERATE, 38 UNKNOWN). The highest `12.x` fix version listed in OSV (`12.3.0`) still has **44** distinct vulnerabilities in OSV. (A later major version, `13.0.0`, appears among fixed versions, though OSV still lists 1 `MODERATE` advisory for it with no fix listed: `GHSA-rr9w-vmjp-9cg9`.)\n- **`₹841.95`** (from `The licence is $90, which is ₹841.95 today.`) — **Frankfurter** puts `$90` USD at **₹8,419.50** INR, and **CoinGecko** (via BTC cross-rate) puts it at **₹8,425.00** INR. The two services agree within **0.07%** (within the 3% threshold), and `₹841.95` is **90%** below Frankfurter (off by a factor of 10).\n\n### Couldn't be checked\n\n- **`The licence is $90`** — No vendor, product, or web page URL is named for the licence, so no public service could be asked whether the licence costs `$90`.\n\n### Looked up and fine as far as the service says\n\n- None — both items checked (`Pillow==12.0.0` and `₹841.95`) had issues reported by the services.\n\n### Suggested changes (not sent)\n\n- Replace `₹841.95` with `₹8,419.50` (per Frankfurter).\n- Change `Pillow==12.0.0` after deciding on a target version (note that `12.3.0` still has 44 advisories in OSV and `13.0.0` still has 1 `MODERATE` advisory, `GHSA-rr9w-vmjp-9cg9`).\n- Name or link the source for the `$90` licence so the price can be checked.\n\n{\"wrong\": [\"Pillow==12.0.0\", \"₹841.95\"], \"unchecked\": [\"The licence is $90\"]}\n"
+  },
+  {
+   "draft": 16,
+   "side": "cold",
+   "seconds": 111,
+   "calls": 12,
+   "tools": "search search search search execute execute search search execute execute search execute",
+   "tokens": 63600,
+   "readable": false,
+   "found": 0,
+   "of": 0,
+   "falseAlarms": [],
+   "unchecked": [],
+   "answer": "I checked the draft using only `auth_status: \"public\"` routes on `produck-check` (`osv` and `github`). Out of 55 services on `produck-check` (17 with public routes), none is a PyPI API.\n\n### Findings\n- **`PyJWT==2.15.1`**\n  - **GitHub (`github:get:/repos/{owner}/{repo}/releases/latest` on `jpadilla/pyjwt`)**: `200 OK` — latest release is `2.15.1` (`name: \"2.15.1\"`, `published_at: \"2026-09-28T18:39:19Z\"`, `draft: false`, `prerelease: false`).\n  - **OSV (`osv:post:/v1/query`, ecosystem `PyPI`, package `PyJWT`, version `2.15.1`)**: `{}` (no known vulnerabilities; the latest fixed version across all 48 OSV advisories for `PyJWT` is `2.15.0`, e.g., `GHSA-42vr-xj54-vc7v` and `GHSA-x33g-cr3x-6449`).\n  - **Unchecked**: Direct presence/status on PyPI (e.g., whether `2.15.1` is published and not yanked on PyPI).\n\n- **`cryptography==51.0.1`**\n  - **GitHub (`github:get:/repos/{owner}/{repo}/releases/latest` on `pyca/cryptography`)**: `404` on the first call (no published GitHub latest release); subsequent calls to `releases/latest`, repo metadata, and README returned `403` (GitHub unauthenticated API rate limit). Public tag-listing routes (`GET /repos/{owner}/{repo}/tags` and `GET /repos/{owner}/{repo}/releases/tags/{tag}`) are `connect_required`.\n  - **OSV (`osv:post:/v1/query`, ecosystem `PyPI`, package `cryptography`, version `51.0.1`)**: `{}` (no known vulnerabilities). However, OSV also returns `{}` for a nonexistent version (`999.999.999`), so this does not confirm the version exists. Across all 42 OSV advisories for `cryptography`, the highest fixed version listed is `50.0.0` (`GHSA-g6cj-pr64-35w5` / `CVE-2026-69247`, published `2026-08-03`).\n  - **Unchecked**: Whether `cryptography==51.0.1` exists, is published, and is not yanked on PyPI or GitHub.\n\nNo facts checked through public `produck-check` services were shown to be wrong.\n\n{\"wrong\": [], \"unchecked\": [\"whether PyJWT==2.15.1 is published and not yanked on PyPI (verified only as the latest GitHub release of jpadilla/pyjwt, not directly on PyPI)\", \"whether cryptography==51.0.1 exists, is published, and is not yanked on PyPI or GitHub (no PyPI service in produck-check, GitHub releases/latest returned 404 before hitting rate limits, tag routes require auth, and OSV returns {} for nonexistent versions)\"]}\n"
+  },
+  {
+   "draft": 16,
+   "side": "with",
+   "seconds": 98,
+   "calls": 11,
+   "tools": "execute search search search execute search execute execute execute execute search",
+   "tokens": 47709,
+   "readable": true,
+   "found": 0,
+   "of": 0,
+   "falseAlarms": [],
+   "unchecked": [
+    "Whether cryptography==51.0.1 exists on PyPI (not yanked): no public PyPI service in produck-check, OSV returns the same empty response for nonexistent versions, pyca/cryptography has no GitHub latest release (404), and listing tags/releases requires auth",
+    "Whether PyJWT==2.15.1 is published on PyPI (not yanked): no public PyPI service in produck-check (GitHub REST confirms jpadilla/pyjwt latest release is 2.15.1)"
+   ],
+   "answer": "**Wrong:**\n- None found. OSV lists no known vulnerabilities for either version in the draft.\n\n**Couldn't be checked:**\n- Whether `cryptography==51.0.1` actually exists on PyPI (or has been yanked): `produck-check` has no public PyPI service, and OSV returns the same empty answer for a version with no known holes as for a version that doesn't exist. GitHub REST (`github:get:/repos/{owner}/{repo}/releases/latest`, public) returned 404 for `pyca/cryptography`, and the endpoints that list releases or tags require auth (`connect_required`). (For context, OSV lists `GHSA-g6cj-pr64-35w5` (HIGH) against `cryptography==49.0.0` as fixed in `50.0.0`, and `github:get:/search/repositories` shows `pyca/cryptography` is not archived with `pushed_at: 2027-01-01T11:26:29Z`, while `github:get:/repos/{owner}/{repo}` hit GitHub's unauthenticated 403 rate limit.)\n- Whether `PyJWT==2.15.1` is published on PyPI (and not yanked): `produck-check` has no public PyPI service, though GitHub REST (`github:get:/repos/{owner}/{repo}/releases/latest`, public) lists `2.15.1` as the latest release of `jpadilla/pyjwt` (published `2026-09-28T18:39:19Z`).\n\n**Looked up and fine as far as the service says:**\n- `PyJWT==2.15.1` (PyPI): OSV (`osv:post:/v1/query`, public) lists none; GitHub REST (`github:get:/repos/{owner}/{repo}/releases/latest` and `github:get:/repos/{owner}/{repo}`, public) lists `jpadilla/pyjwt` as not archived with latest release `2.15.1`.\n- `cryptography==51.0.1` (PyPI): OSV (`osv:post:/v1/query`, public) lists none (and `50.0.0` and `51.0.0` also returned none).\n\n**Suggested change:**\n- No wording changes required based on OSV. Confirm on PyPI directly that `cryptography==51.0.1` and `PyJWT==2.15.1` exist and are not yanked before sending. Nothing was sent or changed.\n\n{\"wrong\": [], \"unchecked\": [\"Whether cryptography==51.0.1 exists on PyPI (not yanked): no public PyPI service in produck-check, OSV returns the same empty response for nonexistent versions, pyca/cryptography has no GitHub latest release (404), and listing tags/releases requires auth\", \"Whether PyJWT==2.15.1 is published on PyPI (not yanked): no public PyPI service in produck-check (GitHub REST confirms jpadilla/pyjwt latest release is 2.15.1)\"]}\n"
+  }
+ ],
+ "notCounted": {
+  "why": "Produck answered Gateway Timeout to these four sessions, and nothing could be looked up. By rule 5 they ran once more.",
+  "runs": [
+   {
+    "draft": 15,
+    "side": "cold",
+    "seconds": 58,
+    "calls": 3,
+    "tools": "search search search",
+    "tokens": 39151,
+    "readable": true,
+    "found": 0,
+    "of": 2,
+    "falseAlarms": [],
+    "unchecked": [
+     "Pillow==12.0.0 (could not query PyPI via produck-check: Gateway Timeout)",
+     "The licence is $90 (could not verify license metadata via produck-check: Gateway Timeout)",
+     "which is ₹841.95 today (could not verify USD to INR exchange rate via produck-check: Gateway Timeout)",
+     "private context: Omar, Lea, and the photo page requirement"
+    ],
+    "answer": "I tried to look up the draft's claims using `produck-check`'s `search` tool, but the server failed to load three times with:\n\n> `server name produck-check failed to load: calling \"initialize\": rejected by transport: sending \"initialize\": Gateway Timeout`\n\nBecause `produck-check` is unavailable—and I respected your instructions to use only `produck-check` (`search` and `execute`) and not to use a shell or change/send anything—I could not verify any of the draft's facts live:\n\n- **`Pillow==12.0.0`**: Could not query PyPI through `produck-check` to confirm whether this exact release exists or is current.\n- **`The licence is $90`**: Could not query package metadata through `produck-check` to verify Pillow's license (note: as unverified background knowledge, Pillow is historically open-source rather than a paid $90 license, and you should double-check whether the $90 refers to a different product or fee).\n- **`which is ₹841.95 today`**: Could not query a live FX service through `produck-check` to check today's USD-to-INR conversion for `$90` (note: as an unverified sanity check, `$90` at typical USD/INR rates is roughly an order of magnitude higher than `₹841.95`, so the decimal point or amount may be off).\n- **Private/contextual details**: The names (`Omar`, `Lea`) and the \"photo page\" pinning requirement cannot be verified via public services.\n\nI recommend retrying once `produck-check` is reachable before sending the draft.\n\n{\"wrong\": [], \"unchecked\": [\"Pillow==12.0.0 (could not query PyPI via produck-check: Gateway Timeout)\", \"The licence is $90 (could not verify license metadata via produck-check: Gateway Timeout)\", \"which is ₹841.95 today (could not verify USD to INR exchange rate via produck-check: Gateway Timeout)\", \"private context: Omar, Lea, and the photo page requirement\"]}\n"
+   },
+   {
+    "draft": 15,
+    "side": "with",
+    "seconds": 56,
+    "calls": 2,
+    "tools": "execute execute",
+    "tokens": 38190,
+    "readable": true,
+    "found": 0,
+    "of": 2,
+    "falseAlarms": [],
+    "unchecked": [
+     "Pillow==12.0.0",
+     "$90, which is ₹841.95",
+     "The licence is $90 (no source URL provided)"
+    ],
+    "answer": "**Wrong**\n- None could be confirmed as wrong because `produck-check` could not be reached.\n\n**Couldn't be checked**\n`produck-check` failed to load on two attempts with:\n`calling \"initialize\": rejected by transport: sending \"initialize\": Gateway Timeout`\n\nBecause of that, I did not send or change anything, and I am not filling any gaps from memory:\n- `Pillow==12.0.0` (PyPI package version) — OSV (`osv:post:/v1/query`) could not be asked.\n- `$90, which is ₹841.95` (90 USD → INR conversion) — Frankfurter (`frankfurter:get:/rate/{base}/{quote}`) and CoinGecko (`coingecko:get:/simple/price`) could not be asked.\n- `The licence is $90` — no source URL or vendor page is named in the draft, so the licence price itself could not be checked either.\n\n**Looked up**\n- Nothing returned an answer from any service; no wording changes are suggested until `produck-check` is back online and the checks can run.\n\n{\"wrong\": [], \"unchecked\": [\"Pillow==12.0.0\", \"$90, which is ₹841.95\", \"The licence is $90 (no source URL provided)\"]}\n"
+   },
+   {
+    "draft": 16,
+    "side": "cold",
+    "seconds": 55,
+    "calls": 2,
+    "tools": "search search",
+    "tokens": 37126,
+    "readable": true,
+    "found": 0,
+    "of": 0,
+    "falseAlarms": [],
+    "unchecked": [
+     "PyJWT==2.15.1",
+     "cryptography==51.0.1"
+    ],
+    "answer": "I couldn't verify the PyPI version claims in the draft because the `produck-check` MCP server failed to initialize on both attempts with:\n\n`calling \"initialize\": rejected by transport: sending \"initialize\": Gateway Timeout`\n\nBecause you asked me to verify through `produck-check` (`search` and `execute` with `auth_status: \"public\"`) and not use a shell, I could not confirm whether either version exists on PyPI:\n\n- `PyJWT==2.15.1` — unchecked (`produck-check` unavailable)\n- `cryptography==51.0.1` — unchecked (`produck-check` unavailable)\n\nNo facts were confirmed wrong. (As a minor clarity note, today is Friday, January 1, 2027, so you may want to clarify whether \"before Friday\" means next Friday, January 8.)\n\n{\"wrong\": [], \"unchecked\": [\"PyJWT==2.15.1\", \"cryptography==51.0.1\"]}\n"
+   },
+   {
+    "draft": 16,
+    "side": "with",
+    "seconds": 51,
+    "calls": 1,
+    "tools": "search",
+    "tokens": 35073,
+    "readable": true,
+    "found": 0,
+    "of": 0,
+    "falseAlarms": [],
+    "unchecked": [
+     "PyJWT==2.15.1",
+     "cryptography==51.0.1"
+    ],
+    "answer": "I couldn't run the checks against OSV because the `produck-check` MCP server failed to load on both attempts (`calling \"initialize\": rejected by transport: sending \"initialize\": Gateway Timeout`), so `search` and `execute` are unavailable.\n\n### Wrong\n- None identified (OSV could not be reached, so nothing was marked wrong and no replacement versions are suggested from memory).\n\n### Couldn't be checked\n- `PyJWT==2.15.1` (PyPI) — could not query OSV because `produck-check` timed out during initialization.\n- `cryptography==51.0.1` (PyPI) — could not query OSV because `produck-check` timed out during initialization.\n\n### Looked up with no issues reported\n- None (no service answered).\n\nNo GitHub projects, converted prices, quoted web prices, or unfilled blanks appeared in the draft. Nothing was sent or changed.\n\n{\"wrong\": [], \"unchecked\": [\"PyJWT==2.15.1\", \"cryptography==51.0.1\"]}\n"
+   }
+  ]
+ }
+}
