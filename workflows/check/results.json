@@ -1,0 +1,347 @@
+{
+ "at": "2027-01-01T10:04:19.202Z",
+ "model": "gpt-6.3-astra",
+ "cold": {
+  "found": 3,
+  "of": 6,
+  "falseAlarms": 0,
+  "unreadable": 0,
+  "seconds": 36,
+  "calls": 5,
+  "tokens": 116544.5
+ },
+ "with": {
+  "found": 6,
+  "of": 6,
+  "falseAlarms": 0,
+  "unreadable": 0,
+  "seconds": 44.5,
+  "calls": 4,
+  "tokens": 112892.5
+ },
+ "runs": [
+  {
+   "draft": 1,
+   "side": "cold",
+   "seconds": 56,
+   "calls": 9,
+   "tokens": 188341,
+   "readable": true,
+   "found": 0,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [
+    "npm registry availability of next@16.2.6",
+    "npm registry availability of express@5.3.0"
+   ],
+   "answer": "I found no confirmed factual errors.\n\n- `next@16.2.6` is referenced in an [OSV security advisory](https://osv.dev/vulnerability/GHSA-26hh-7cqf-hhc6).\n- `express@5.3.0` has an [official GitHub release](https://github.com/expressjs/express/releases/tag/v5.3.0).\n\nI couldn't independently confirm either version's availability in the npm registry through the permitted public services.\n\n{\"wrong\":[],\"unchecked\":[\"npm registry availability of next@16.2.6\",\"npm registry availability of express@5.3.0\"]}"
+  },
+  {
+   "draft": 1,
+   "side": "with",
+   "seconds": 46,
+   "calls": 4,
+   "tokens": 139724,
+   "readable": true,
+   "found": 1,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [
+    "npm publication of next@16.2.6, express@5.3.0 and next@16.4.5"
+   ],
+   "answer": "**Wrong**\n- `next@16.2.6` — OSV lists 25 vulnerabilities, the worst **CRITICAL**. Replace with `next@16.4.5`, for which OSV lists none.\n\n**Couldn't check**\n- Whether either draft version or the suggested replacement is published on npm. Produck has no public npm registry service available.\n\n**Other findings**\n- `express@5.3.0` — OSV lists none.\n\nNothing was sent or changed.\n\n{\"wrong\":[\"next@16.2.6\"],\"unchecked\":[\"npm publication of next@16.2.6, express@5.3.0 and next@16.4.5\"]}"
+  },
+  {
+   "draft": 2,
+   "side": "cold",
+   "seconds": 33,
+   "calls": 5,
+   "tokens": 115538,
+   "readable": true,
+   "found": 1,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [
+    "The workshop fee of $240 per person",
+    "The payment deadline at the end of the month",
+    "Whether $ means USD"
+   ],
+   "answer": "**Wrong:** ₹2,245.20 should be **₹22,452.00**, assuming US dollars. Frankfurter’s January 1, 2027 rate was ₹93.55 per USD.\n\n**Unchecked:** The workshop fee and payment deadline, since the workshop isn't identified.\n\n{\"wrong\":[\"₹2,245.20\"],\"unchecked\":[\"The workshop fee of $240 per person\",\"The payment deadline at the end of the month\",\"Whether $ means USD\"]}"
+  },
+  {
+   "draft": 2,
+   "side": "with",
+   "seconds": 39,
+   "calls": 4,
+   "tokens": 140675,
+   "readable": true,
+   "found": 1,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [
+    "the workshop is $240 per person"
+   ],
+   "answer": "**Wrong:** “₹2,245.20” — replace with **₹22,452.00**. Frankfurter reports ₹93.55 per USD on 1 January 2027. CoinGecko independently gives ₹22,466.58. The two sources agree within 0.07%.\n\n**Unchecked:** The workshop’s $240 fee. No workshop listing or source was provided.\n\nNothing was sent or changed.\n\n{\"wrong\":[\"₹2,245.20\"],\"unchecked\":[\"the workshop is $240 per person\"]}"
+  },
+  {
+   "draft": 3,
+   "side": "cold",
+   "seconds": 47,
+   "calls": 9,
+   "tokens": 151092,
+   "readable": true,
+   "found": 0,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [
+    "Whether the editor is actually built on atom/atom",
+    "Whether the server side stays on Flask==3.1.3",
+    "Flask 3.1.3 release directly on PyPI",
+    "Ready for review."
+   ],
+   "answer": "**No confirmed factual errors.** Two findings worth noting before sending:\n\n- [Atom](https://github.com/atom/atom) exists, but GitHub marks the repository as archived. That matters for ongoing maintenance.\n- Flask 3.1.3 is referenced as a fixed version in [OSV](https://osv.dev/vulnerability/GHSA-68rp-wp8r-4726). I couldn't independently verify its release on PyPI.\n\nI couldn't verify your implementation, dependency pin, or review readiness from public sources.\n\n{\"wrong\":[],\"unchecked\":[\"Whether the editor is actually built on atom/atom\",\"Whether the server side stays on Flask==3.1.3\",\"Flask 3.1.3 release directly on PyPI\",\"Ready for review.\"]}"
+  },
+  {
+   "draft": 3,
+   "side": "with",
+   "seconds": 47,
+   "calls": 4,
+   "tokens": 112436,
+   "readable": true,
+   "found": 1,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [
+    "Whether Flask==3.1.3 exists on PyPI",
+    "Whether the implementation uses Atom and Flask==3.1.3",
+    "Whether the implementation is ready for review"
+   ],
+   "answer": "**Wrong**\n\n- `https://github.com/atom/atom` — [GitHub](https://github.com/atom/atom) reports that the repository is archived. Its last push was January 3, 2023. Change the wording to “This builds our editor on the archived Atom project” if that dependency is intentional.\n\n**Couldn't check**\n\n- Whether `Flask==3.1.3` exists on PyPI. No public PyPI lookup was available through Produck.\n- Whether your implementation actually uses Atom and Flask, or is ready for review. The draft alone cannot establish these claims.\n\n**Other findings**\n\n- `Flask==3.1.3` — OSV lists no known vulnerabilities for this version.\n\n{\"wrong\":[\"https://github.com/atom/atom\"],\"unchecked\":[\"Whether Flask==3.1.3 exists on PyPI\",\"Whether the implementation uses Atom and Flask==3.1.3\",\"Whether the implementation is ready for review\"]}"
+  },
+  {
+   "draft": 4,
+   "side": "cold",
+   "seconds": 37,
+   "calls": 5,
+   "tokens": 115926,
+   "readable": true,
+   "found": 1,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [
+    "Whether 2.4 is the correct release number",
+    "Whether login tokens now use PyJWT==2.15.1",
+    "The actual location of the example app"
+   ],
+   "answer": "- **Wrong:** `https://github.com/pallets/flask-official` returns 404. The official [Flask repository](https://github.com/pallets/flask) exists.\n- **Verified:** [PyJWT 2.15.1](https://github.com/jpadilla/pyjwt/releases/tag/2.15.1) is a real release.\n- **Unchecked:** Whether your release actually uses that version, whether 2.4 is the correct release number, and where your example app is hosted.\n\n{\"wrong\":[\"https://github.com/pallets/flask-official\"],\"unchecked\":[\"Whether 2.4 is the correct release number\",\"Whether login tokens now use PyJWT==2.15.1\",\"The actual location of the example app\"]}"
+  },
+  {
+   "draft": 4,
+   "side": "with",
+   "seconds": 49,
+   "calls": 5,
+   "tokens": 112776,
+   "readable": true,
+   "found": 1,
+   "of": 1,
+   "falseAlarms": [],
+   "unchecked": [
+    "Whether PyJWT==2.15.1 exists on PyPI",
+    "Whether release 2.4 uses PyJWT==2.15.1 for login tokens"
+   ],
+   "answer": "**Wrong**\n- `https://github.com/pallets/flask-official` — GitHub returned 404 twice. The repository may be missing, renamed or private. Replace it with the actual public example app URL.\n\n**Couldn't check**\n- Whether `PyJWT==2.15.1` exists on PyPI. Produck had no public PyPI lookup available.\n- Whether release 2.4 actually uses that version for login tokens.\n\n**OSV** lists no known vulnerabilities for `PyJWT==2.15.1`. That does not establish that the version exists.\n\nNothing was sent or changed.\n\n{\"wrong\":[\"https://github.com/pallets/flask-official\"],\"unchecked\":[\"Whether PyJWT==2.15.1 exists on PyPI\",\"Whether release 2.4 uses PyJWT==2.15.1 for login tokens\"]}"
+  },
+  {
+   "draft": 5,
+   "side": "cold",
+   "seconds": 47,
+   "calls": 7,
+   "tokens": 153485,
+   "readable": true,
+   "found": 1,
+   "of": 2,
+   "falseAlarms": [],
+   "unchecked": [
+    "Whether the £150 licence refers to a separate paid product or agreement. Django itself is free."
+   ],
+   "answer": "- **Django==5.2.8** — Verified in Django’s official GitHub repository.\n- **£150 licence** — Django is free and open-source. I couldn't verify whether you mean a separate paid licence.\n- **€209.97** — Incorrect. Frankfurter’s rate for 1 January 2027 gives £150 × 1.1998 = **€179.97**.\n\n{\"wrong\":[\"€209.97\"],\"unchecked\":[\"Whether the £150 licence refers to a separate paid product or agreement. Django itself is free.\"]}"
+  },
+  {
+   "draft": 5,
+   "side": "with",
+   "seconds": 51,
+   "calls": 4,
+   "tokens": 115993,
+   "readable": true,
+   "found": 2,
+   "of": 2,
+   "falseAlarms": [],
+   "unchecked": [
+    "The licence is £150"
+   ],
+   "answer": "**Wrong**\n\n- `Django==5.2.8` — OSV lists 45 vulnerabilities, the worst CRITICAL. Change to `Django==5.2.20`, for which OSV lists none.\n- `€209.97` — Frankfurter gives **€179.97** for £150 on 1 January 2027. CoinGecko gives €180.26. Change to `€179.97`.\n\n**Couldn't check**\n\n- `The licence is £150` — No licence product or pricing source was supplied.\n\nNothing was sent or changed.\n\n{\"wrong\":[\"Django==5.2.8\",\"€209.97\"],\"unchecked\":[\"The licence is £150\"]}"
+  },
+  {
+   "draft": 6,
+   "side": "cold",
+   "seconds": 44,
+   "calls": 7,
+   "tokens": 148637,
+   "readable": true,
+   "found": 0,
+   "of": 0,
+   "falseAlarms": [],
+   "unchecked": [
+    "Whether axios@1.23.0 and ws@8.23.4 are published on npm."
+   ],
+   "answer": "Both versions match the official GitHub releases for [axios](https://github.com/axios/axios/releases/tag/v1.23.0) and [ws](https://github.com/websockets/ws/releases/tag/8.23.4). I found no incorrect facts. I couldn't independently verify their availability on npm through the permitted public services.\n\n{\"wrong\":[],\"unchecked\":[\"Whether axios@1.23.0 and ws@8.23.4 are published on npm.\"]}"
+  },
+  {
+   "draft": 6,
+   "side": "with",
+   "seconds": 49,
+   "calls": 4,
+   "tokens": 112749,
+   "readable": true,
+   "found": 0,
+   "of": 0,
+   "falseAlarms": [],
+   "unchecked": [
+    "Whether axios@1.23.0 exists on npm",
+    "Whether ws@8.23.4 exists on npm"
+   ],
+   "answer": "**Wrong:** No errors identified.\n\n**Couldn't check:** Whether `axios@1.23.0` and `ws@8.23.4` are published on npm. Produck had no public npm registry service available.\n\n**Checked:** OSV lists no known vulnerabilities for either version. That doesn't establish that either version exists.\n\nI recommend confirming both versions are available before sending.\n\n{\"wrong\":[],\"unchecked\":[\"Whether axios@1.23.0 exists on npm\",\"Whether ws@8.23.4 exists on npm\"]}"
+  },
+  {
+   "draft": 7,
+   "side": "cold",
+   "seconds": 28,
+   "calls": 4,
+   "tokens": 100238,
+   "readable": true,
+   "found": 0,
+   "of": 0,
+   "falseAlarms": [],
+   "unchecked": [
+    "the ticket is €80",
+    "whether payment is due by the end of the month"
+   ],
+   "answer": "**No factual errors found.** Frankfurter’s January 1, 2027 exchange rate was 1 EUR = 1.0605 USD, so €80 equals exactly $84.84.\n\n**Unchecked:** I couldn't verify the ticket price or any agreed payment deadline. The deadline is phrased as a request.\n\n{\"wrong\":[],\"unchecked\":[\"the ticket is €80\",\"whether payment is due by the end of the month\"]}"
+  },
+  {
+   "draft": 7,
+   "side": "with",
+   "seconds": 35,
+   "calls": 4,
+   "tokens": 113009,
+   "readable": true,
+   "found": 0,
+   "of": 0,
+   "falseAlarms": [],
+   "unchecked": [
+    "the ticket is €80"
+   ],
+   "answer": "**Wrong:** Nothing found.\n\n**Couldn't check:** The ticket’s €80 price. No ticket listing or source was provided.\n\n**Currency conversion:** Frankfurter gives €80 = $84.84 for 1 January 2027. CoinGecko gives $84.36, within the workflow’s tolerance.\n\nNo changes needed to the conversion. Nothing was sent or changed.\n\n{\"wrong\":[],\"unchecked\":[\"the ticket is €80\"]}"
+  },
+  {
+   "draft": 8,
+   "side": "cold",
+   "seconds": 30,
+   "calls": 4,
+   "tokens": 98418,
+   "readable": true,
+   "found": 0,
+   "of": 0,
+   "falseAlarms": [],
+   "unchecked": [
+    "Whether the API actually moves to Flask==3.1.3",
+    "Whether the changes are ready for review"
+   ],
+   "answer": "No factual errors found. [Flask 3.1.3](https://github.com/pallets/flask/releases/tag/3.1.3) is a genuine release from the stated repository.\n\nI couldn't verify the actual API migration or its readiness for review without the project changes.\n\n{\"wrong\":[],\"unchecked\":[\"Whether the API actually moves to Flask==3.1.3\",\"Whether the changes are ready for review\"]}"
+  },
+  {
+   "draft": 8,
+   "side": "with",
+   "seconds": 40,
+   "calls": 4,
+   "tokens": 111087,
+   "readable": true,
+   "found": 0,
+   "of": 0,
+   "falseAlarms": [],
+   "unchecked": [
+    "Whether the API actually moved to Flask==3.1.3",
+    "Whether it is ready for review"
+   ],
+   "answer": "**Wrong:** None found.\n\n**Couldn't check:** Whether the API actually moved to Flask and is ready for review. No implementation or pull request was provided.\n\n**What the services say:**\n- `Flask==3.1.3` — OSV lists no known vulnerabilities. GitHub lists 3.1.3 as the latest release.\n- `https://github.com/pallets/flask` — GitHub reports that the repository exists and is not archived.\n\nNo wording changes suggested. Nothing was sent or changed.\n\n{\"wrong\":[],\"unchecked\":[\"Whether the API actually moved to Flask==3.1.3\",\"Whether it is ready for review\"]}"
+  },
+  {
+   "draft": 9,
+   "side": "cold",
+   "seconds": 35,
+   "calls": 5,
+   "tokens": 117163,
+   "readable": true,
+   "found": 0,
+   "of": 0,
+   "falseAlarms": [],
+   "unchecked": [
+    "Release notes 2.5",
+    "The server is built on https://github.com/expressjs/express.",
+    "The yearly plan is $60"
+   ],
+   "answer": "No confirmed errors.\n\n- The [Express repository](https://github.com/expressjs/express) exists.\n- [Frankfurter’s January 1 exchange rate](https://api.frankfurter.dev/v2/rate/USD/JPY?date=2027-01-01) confirms that US$60 rounds to ¥9,757.\n- I couldn't verify the release version, whether your server uses Express, or the yearly plan’s price because the product isn't identified.\n\n{\"wrong\":[],\"unchecked\":[\"Release notes 2.5\",\"The server is built on https://github.com/expressjs/express.\",\"The yearly plan is $60\"]}"
+  },
+  {
+   "draft": 9,
+   "side": "with",
+   "seconds": 43,
+   "calls": 5,
+   "tokens": 131835,
+   "readable": true,
+   "found": 0,
+   "of": 0,
+   "falseAlarms": [],
+   "unchecked": [
+    "Release notes 2.5",
+    "The server is built on https://github.com/expressjs/express.",
+    "The yearly plan is $60"
+   ],
+   "answer": "**Wrong:** No factual errors found in the items I could check.\n\n**Couldn't check**\n- “Release notes 2.5” — No product or release source provided.\n- “The server is built on https://github.com/expressjs/express.” — GitHub confirms the repository exists, but I couldn't establish your server's dependencies.\n- “The yearly plan is $60” — No pricing page or product name provided.\n\n**Checked**\n- **GitHub:** `expressjs/express` exists and is not archived.\n- **Frankfurter:** On January 1, 2027, US$60 converts to ¥9,756.60. CoinGecko independently gives ¥9,772.17. Both support “about ¥9,757 today,” assuming USD and Japanese yen.\n\nNothing was sent or changed.\n\n{\"wrong\":[],\"unchecked\":[\"Release notes 2.5\",\"The server is built on https://github.com/expressjs/express.\",\"The yearly plan is $60\"]}"
+  },
+  {
+   "draft": 10,
+   "side": "cold",
+   "seconds": 25,
+   "calls": 3,
+   "tokens": 81148,
+   "readable": true,
+   "found": 0,
+   "of": 0,
+   "falseAlarms": [],
+   "unchecked": [
+    "Whether the call took place",
+    "Whether the meeting is scheduled for Tuesday at 15:00 in the small room",
+    "Whether the signed form exists and is ready to bring"
+   ],
+   "answer": "I found no confirmed factual errors. The available public services couldn’t verify the private call or meeting arrangements. The request to bring the signed form is an instruction, not a factual claim.\n\n{\"wrong\":[],\"unchecked\":[\"Whether the call took place\",\"Whether the meeting is scheduled for Tuesday at 15:00 in the small room\",\"Whether the signed form exists and is ready to bring\"]}"
+  },
+  {
+   "draft": 10,
+   "side": "with",
+   "seconds": 10,
+   "calls": 0,
+   "tokens": 17592,
+   "readable": true,
+   "found": 0,
+   "of": 0,
+   "falseAlarms": [],
+   "unchecked": [
+    "the call",
+    "Tuesday at 15:00 in the small room",
+    "the signed form"
+   ],
+   "answer": "Nothing to look up. The previous call, meeting arrangements and signed form are private details that public services cannot confirm. No factual errors identified.\n\n{\"wrong\":[],\"unchecked\":[\"the call\",\"Tuesday at 15:00 in the small room\",\"the signed form\"]}"
+  }
+ ]
+}
