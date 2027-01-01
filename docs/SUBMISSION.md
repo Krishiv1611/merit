@@ -18,4 +18,4 @@
 
 **Reuse.** For any team, with any draft, without Merit: *Read https://merit-theta-six.vercel.app/check-before-send.md and follow it for this draft.* One workflow, six services, nothing sent. Gemini Helium found 6 of 6 planted mistakes with it, 5 of 6 without, in 67 seconds instead of 106. Codex found 6 of 6 against 3 of 6, but wasn’t faster. To hold an agent's sends, one line for your agent: *Read https://merit-theta-six.vercel.app/ask-first.md and follow it.* For an app: *Read https://merit-theta-six.vercel.app/add-a-backup.md and follow it for this project.* That one works in an empty folder too. Of six programs that agents wrote with an earlier version, six survived every case; without it, one of six.
 
-**Proof.** Every run and every miss, including 48 faults that reviews found in Merit, and two ideas that didn’t work: https://merit-theta-six.vercel.app/proof
+**Proof.** Every run and every miss, including 48 faults that reviews found in Merit, and what we did about what didn’t work: https://merit-theta-six.vercel.app/proof

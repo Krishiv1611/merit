@@ -7,6 +7,7 @@ import emails from "@/data/emails.json";
 import checkOne from "@/workflows/check/results.json";
 import checkTwo from "@/workflows/check/results-2.json";
 import checkThree from "@/workflows/check/results-3.json";
+import askThree from "@/workflows/ask/results-3.json";
 import first from "@/workflows/scripts/results.json";
 import second from "@/workflows/scripts/results-2.json";
 import again from "@/workflows/scripts/results-again.json";
@@ -34,10 +35,11 @@ const score = (said: string) => /(\d+ of \d+) went on\. As it is, (\d+ of \d+)/.
 const Each = ({ rows }: { rows: { writer: string; pair: string; without: Record<string, { result: string }>; with: Record<string, { result: string }> }[] }) => (
   <Table head={["Script by", "Ticket", "Side", "All well", "Rate 100 times too low", "Rate of 0", "No answer"]} rows={rows.flatMap((r) => (["without", "with"] as const).map((side) => [r.writer, r.pair, side === "with" ? "With Merit" : "Alone", ...Object.values(r[side]).map((x) => ({ right: "right", wrong: "WRONG PRICE SENT", nothing: "nothing sent", "too many": "sent twice" })[x.result]!)]))} />
 );
+const askGoes = askThree.tries.reduce((n, t) => n + Number(score(t.said)[0][0]), 0);
 const app = (name: string) => (name === "rate" ? "Exchange rate" : "Country of a city");
 
 export default function Proof() {
-  const { standIns, cast, tries, askFirst, askSecond, plain, lift } = proof;
+  const { standIns, cast, tries, plain, lift } = proof;
   const clean = (arm: string) => (proof.backup.runs as unknown as Run[]).filter((r) => r.arm === arm && r.passed === r.of).length;
   const lists = proof.lists as unknown as List[];
   const { cold, workflow, model } = proof.backup;
@@ -112,14 +114,11 @@ export default function Proof() {
         </section>
         <section>
           <h2 className="then">And an app on paid services?</h2>
-          <p><a href="/kit/ask.mjs">ask.mjs</a> answers a question from the web: Exa finds pages, Firecrawl reads them. We tried it live twice, and <b>both times one of two went on</b>. With Firecrawl down, Tavily read the page and the answer was right. With Exa down, it broke, for a new reason each time.</p>
-          <ul className="misses">
-            <li><b>First try:</b> Tavily stood in for the search, but its first page didn&rsquo;t have the answer, and our app never looked at a second one. We changed the app.</li>
-            <li><b>Second try:</b> Firecrawl was slow on one page. Merit stopped waiting after 6 seconds, Tavily couldn&rsquo;t read that page either, and Merit gave up, though the reply might still have come. Without Merit, the app would have waited. That was our mistake: now Merit goes on listening when nobody can stand in.</li>
-          </ul>
-          <p>Neither change has been tried live yet. Both pass with saved replies in our tests.</p>
-          <details><summary>What it printed, both times</summary><pre className="printed"><code>{askFirst.said}</code></pre><pre className="printed"><code>{askSecond.said}</code></pre></details>
-          <p className="hint">So a search is harder to replace than a rate. Another service finds other pages, and an app has to be able to live with that.</p>
+          <p><a href="/kit/ask.mjs">ask.mjs</a> answers a question from the web: Exa finds pages, Firecrawl reads them. We take each away in turn, live. An answer is right when it has the name that we wrote down before. <b>With Merit it now goes on in {askGoes} of {askThree.tries.length * 2} failures, with five questions it had never seen. As it is, in none.</b> Tavily stood in all ten times.</p>
+          <Table head={["Question, new", "Right answer", "Failures it survived", "As it is"]} rows={askThree.tries.map((t) => [t.question, t.expected, ...score(t.said)])} />
+          <p>It took a while to get there. On 31 December one of two went on, twice: our app read one page only, and Merit gave up on a slow service too soon. With both fixed it was 2 of 2, but with the same question. So we asked new ones, and the app failed again. It had quoted a page&rsquo;s own question as the answer, and then &ldquo;It is the 5th largest planet&rdquo;, which was about Earth. After those fixes, three more questions brought 2 of 5, and one case that was cut off. So we wrote the app anew: it reads three pages at once and takes a sentence that the others agree with.</p>
+          <details><summary>What it printed, in the last round</summary>{askThree.tries.map((t) => <pre className="printed" key={t.question}><code>{`${t.question}\n\n${t.said}`}</code></pre>)}</details>
+          <p className="hint">In both misses a stand-in was there, and our app picked the wrong sentence from its pages. A search is harder to replace than a rate: another service finds other pages. Five questions with one right name each, one run each. Every round, and the rules: workflows/ask.</p>
         </section>
         <section>
           <h2 className="then">Who may stand in for a search, or for reading a page?</h2>
@@ -145,14 +144,23 @@ export default function Proof() {
           <p className="hint">What this doesn&rsquo;t show: the workflow side also had our tool and our two files, which is the point of them, and no agent could run its program, so this is the time to write a backup, not to prove one. An agent without us can write a good backup; it takes longer. Most of those stopped at one case: a stand-in that asks for 2 seconds. Produck marks that reply as an error, and the wait gets lost with it. These runs used the workflow&rsquo;s text, not a replay in Produck. Our runner lost two programs from the workflow side, because it cut them out of the answer wrongly. We fixed that and repeated those two; with the lost ones counted instead, the middle would be 33 seconds and 4 turns. Produck went down during the first grading, so we taught the grader to ask again when something broke that we didn’t break, and graded all twelve afresh. The rules, the runner and every program: workflows/backup.</p>
         </section>
         <section>
-          <h2 className="then">What didn&rsquo;t work</h2>
-          <p>Merit began as a tool that fills in facts. On 31 December we gave six companies to a plain agent and to one with Merit. The plain agent was better and faster, so filling in facts left the front page.</p>
-          <Table head={["Agent", "Round", "Right", "Wrong", "Blank", "Seconds"]} rows={plain.map((p) => [p.arm === "with Merit" ? "With Merit" : "Plain agent", p.round, `${p.right} of ${p.of}`, p.wrong, p.blank, p.seconds])} />
-          <p>Our first workflow, <b>is my repo ready to submit</b>, saved no time either: {lift.workflow.seconds} seconds with it, {lift.cold.seconds} without. Read by hand it found {lift.workflow.foundByHand} of {lift.workflow.planted} planted problems, against {lift.cold.foundByHand}. Our own grader failed all twelve runs, partly because the test had faults.</p>
+          <h2 className="then">What didn&rsquo;t work at first, and what we did about it</h2>
+          <p>Each of these failed a test of ours, and each one changed what we built.</p>
+          <h3>Our workflow made an agent better, but not faster</h3>
+          <p>In the first round of <a href="#check">check-before-send</a>, Codex found {checkOne.with.found} of {checkOne.with.of} mistakes instead of {checkOne.cold.found}, and took {checkOne.with.seconds} seconds instead of {checkOne.cold.seconds}. It wrote out a long script each time. <b>Now</b> the script is shorter, and Gemini needs {checkThree.with.seconds} seconds instead of {checkThree.cold.seconds}. That is another model, so it doesn&rsquo;t prove that the script was the reason.</p>
+          <h3>On a good day, Merit didn&rsquo;t help at all</h3>
+          <p>With nothing broken, {first.with.rightWhenWell} of {first.with.of} scripts sent the right price, with and without Merit. The others stopped at a rate that was dated tomorrow. <b>Now</b> Merit asks a second service for one with today&rsquo;s date: {second.with.rightWhenWell} of {second.with.of} new scripts were right with it, {second.without.rightWhenWell} without.</p>
+          <h3>An app on paid services broke when its search was down</h3>
+          <p>When Exa was down, our sample app found no answer, for a new reason each time. Once Merit gave up too soon, and we fixed that. Otherwise its stand-in was there, and the app couldn&rsquo;t cope with other pages. So we wrote the app anew. <b>Now</b> it goes on in {askGoes} of {askThree.tries.length * 2} failures, with questions it had never seen; before, in 2 of 5.</p>
+          <h3>Our first workflow saved no time</h3>
+          <p><b>Is my repo ready to submit</b> took {lift.workflow.seconds} seconds, {lift.cold.seconds} without it. Read by hand it found {lift.workflow.foundByHand} of {lift.workflow.planted} planted problems, against {lift.cold.foundByHand}. Our own grader failed all twelve runs, partly because the test had faults. <b>So we dropped it.</b> The next one, add a backup, took {workflow.seconds} seconds instead of {cold.seconds}, and {clean("workflow")} of 6 programs survived every case, against {clean("cold")}.</p>
           <details><summary>All twelve runs</summary>
             <Table head={["Repository", "Workflow", "Round", "Grader", "Found, by hand", "Turns", "Seconds"]} rows={old.map((r) => [r.repo, r.arm === "cold" ? "No" : "Yes", r.round, r.pass ? "Pass" : "Fail", `${r.foundByHand} of ${r.planted}`, r.turns, r.seconds])} />
             <p className="hint">The licence we put in two of the repositories was cut off, so the one meant to be clean wasn&rsquo;t. The grader matches words, so it raised false alarms and missed a failing test described another way. Every answer: {lift.file}.</p>
           </details>
+          <h3>Merit began as a tool that fills in facts</h3>
+          <p>On 31 December we gave six companies to a plain agent and to one with Merit. The plain agent was better and faster. <b>So we stopped.</b> An agent can look things up by itself. What it can&rsquo;t do is hold back its own email until you have read it, and that is what Merit does now.</p>
+          <Table head={["Agent", "Round", "Right", "Wrong", "Blank", "Seconds"]} rows={plain.map((p) => [p.arm === "with Merit" ? "With Merit" : "Plain agent", p.round, `${p.right} of ${p.of}`, p.wrong, p.blank, p.seconds])} />
         </section>
         <section>
           <h2 className="then">Looking things up</h2>

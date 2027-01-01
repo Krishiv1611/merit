@@ -26,3 +26,7 @@ Three new questions, in [run.mjs](run.mjs), by the same rules. Whatever comes ou
 It now reads three pages at once, and takes the sentence that fits the question and that the other pages agree with. We built it on saved pages for five of the questions above, where it was right in 9 of 10 cases. That proves nothing about new ones.
 
 **Round 3, written and committed before its run:** five questions that we haven't asked yet, in [run.mjs](run.mjs), by the same rules. Each runs once, and all of them are published in results-3.json. A question that Produck itself couldn't serve even with nothing broken is run once more.
+
+**What came out** ([results-3.json](results-3.json)): the river in Cairo 2 of 2, The Starry Night 1 of 2, the largest country in South America 2 of 2, the fastest animal on land 1 of 2, the capital of Canada 2 of 2. **8 of 10 with Merit, 0 of 10 as it is.** Tavily stood in all ten times. In both misses our app picked a sentence without the name.
+
+Five questions with one right name each, one run each: it shows that an app can live with a stand-in for a search, not how often.

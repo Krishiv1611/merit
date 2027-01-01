@@ -125,9 +125,9 @@ Every number, and everything that went wrong, is on the [proof page](https://mer
 - **Two real agents:** [Codex](data/mixed-call.json) and [Gemini Helium](data/agent-run-2.json), asked for today's rate and an email with the price, went through Merit. Each looked up the rate, had its email held, and told us that it waits. Nothing was sent. 88 tests try to get something out, double a yes, hide something in an email, or make the card say something untrue.
 - **A program that sends email:** as it is, it would have sent ₹45.84 instead of ₹4,584.44 while the service said 200 OK. With Merit it was the right email, both with a wrong rate and with none.
 - **Two unchanged programs,** JavaScript and Python: both broke every time as they are, and went on with Merit. In every way of failing: 14 of 14, against 0 of 14.
-- **An app on paid services,** [`ask.mjs`](public/kit/ask.mjs), searches with Exa and reads with Firecrawl. In two live tries, one of two failures went on each time: Tavily could replace Firecrawl. Replacing Exa broke twice, once because our app looked at one page only, and once because Merit gave up on a slow service too soon. Both are fixed, and neither fix has been tried live yet. A search is harder to replace than a rate, because another service finds other pages.
+- **An app on paid services,** [`ask.mjs`](public/kit/ask.mjs), searches with Exa and reads with Firecrawl. With five questions it had never seen, it went on in 8 of 10 failures with Merit, live, and in none without. Before we wrote the app anew, it was 2 of 5: Merit's stand-in was there, but the app picked the wrong sentence from its pages. [Every round](workflows/ask).
 - **Twelve agents** were asked for a backup that survives everything. With an earlier version of our workflow, 6 of 6 programs did. Without it, 1 of 6; the other five missed the same case, a stand-in that asks for 2 seconds. The middle run took 3.5 turns and 30 seconds, against 8.5 and 93.5.
-- **What didn't work.** Merit began as a tool that fills in facts, and a plain agent was better at it. Our first workflow saved no time. An agent whose service fails often finds another by itself, sometimes a paid one; an app can't.
+- **What didn't work at first.** Our workflow made Codex better, but not faster; the next round, with Gemini, was faster too. Merit didn't help on a day when nothing broke; now it does, 12 of 12 against 8. Our first workflow saved no time, and filling in facts was a job that a plain agent did better, so we dropped both. [What each one changed](https://merit-theta-six.vercel.app/proof).
 
 ## What the rest can't do
 
@@ -145,7 +145,7 @@ Needs Node 22 or newer and pnpm.
 pnpm install
 cp .env.example .env.local   # add your Produck key
 pnpm dev
-pnpm test                    # 509 tests, no key needed
+pnpm test                    # 511 tests, no key needed
 ```
 
 ## Thanks

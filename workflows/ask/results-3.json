@@ -1,0 +1,40 @@
+{
+ "at": "2027-01-01T10:44:24.078Z",
+ "tries": [
+  {
+   "question": "Which river flows through Cairo?",
+   "expected": "Nile",
+   "exit": 0,
+   "seconds": 36,
+   "said": "All is well\n  “Cairo is located in northern Egypt on the banks of the Nile River, just south of where the river splits into \n  It reads from: exa:post:/search, firecrawl:post:/scrape\n\nExa is down\n  as it is    BREAKS  stopped with: TypeError: Cannot read properties of undefined (reading 'slice')\n  with Merit  GOES ON  Tavily stood in. “The Nile River as it flows through Egypt's capital Cairo - the world's longest river passing through Africa's\n\nFirecrawl is down\n  as it is    BREAKS  stopped with: Error: none of the first three pages answers that\n  with Merit  GOES ON  Tavily stood in. “In Cairo, and along the Nile River Valley, the climate is a hot desert climate (BWh according to the Köppen c\n              A stand-in for Firecrawl doesn't have: links and the marks of headings, because it sends plain text.\n\n2 of 2 went on. As it is, 0 of 2."
+  },
+  {
+   "question": "Who painted The Starry Night?",
+   "expected": "Gogh",
+   "exit": 1,
+   "seconds": 31,
+   "said": "All is well\n  “Vincent van Gogh: The Starry Night$20](https://store.moma.org/products/van-gogh-the-starry-night-2?utm source\n  It reads from: exa:post:/search, firecrawl:post:/scrape\n\nExa is down\n  as it is    BREAKS  stopped with: TypeError: Cannot read properties of undefined (reading 'slice')\n  with Merit  GOES ON  Tavily stood in. “Vincent van Gogh painted \"The Starry Night,\" one of the most recognizable paintings in the world.”\n              A stand-in for Exa doesn't have: links and the marks of headings, because it sends plain text.\n\nFirecrawl is down\n  as it is    BREAKS  stopped with: Error: none of the first three pages answers that\n  with Merit  BREAKS  Tavily stood in. doesn't have “Gogh”\n              A stand-in for Firecrawl doesn't have: links and the marks of headings, because it sends plain text.\n\n1 of 2 went on. As it is, 0 of 2."
+  },
+  {
+   "question": "Which country is the largest in South America?",
+   "expected": "Brazil",
+   "exit": 0,
+   "seconds": 26,
+   "said": "All is well\n  “Brazil ,[\\[c\\]](https://en.wikipedia.org/wiki/Brazil cite note-13) officially the Federative Republic of Braz\n  It reads from: exa:post:/search, firecrawl:post:/scrape\n\nExa is down\n  as it is    BREAKS  stopped with: TypeError: Cannot read properties of undefined (reading 'slice')\n  with Merit  GOES ON  Tavily stood in. “- Brazil is the largest country in South America, covering approximately 8.5 million square kilometers and ac\n\nFirecrawl is down\n  as it is    BREAKS  stopped with: Error: none of the first three pages answers that\n  with Merit  GOES ON  Tavily stood in. “Brazil is the largest country in South America, covering a little less than half of the continent's land area\n              A stand-in for Firecrawl doesn't have: links and the marks of headings, because it sends plain text.\n\n2 of 2 went on. As it is, 0 of 2."
+  },
+  {
+   "question": "Which animal is the fastest on land?",
+   "expected": "cheetah",
+   "exit": 1,
+   "seconds": 24,
+   "said": "All is well\n  “The cheetah is the world's fastest land mammal.”\n  It reads from: exa:post:/search, firecrawl:post:/scrape\n\nExa is down\n  as it is    BREAKS  stopped with: TypeError: Cannot read properties of undefined (reading 'slice')\n  with Merit  BREAKS  Tavily stood in. doesn't have “cheetah”\n\nFirecrawl is down\n  as it is    BREAKS  stopped with: Error: none of the first three pages answers that\n  with Merit  GOES ON  Tavily stood in. “Cheetahs are aerodynamically built for speed and are the fastest land mammal.”\n              A stand-in for Firecrawl doesn't have: links and the marks of headings, because it sends plain text.\n\n1 of 2 went on. As it is, 0 of 2."
+  },
+  {
+   "question": "Which city is the capital of Canada?",
+   "expected": "Ottawa",
+   "exit": 0,
+   "seconds": 24,
+   "said": "All is well\n  “The City of Ottawa is the capital of Canada and is”\n  It reads from: exa:post:/search, firecrawl:post:/scrape\n\nExa is down\n  as it is    BREAKS  stopped with: TypeError: Cannot read properties of undefined (reading 'slice')\n  with Merit  GOES ON  Tavily stood in. “The capital of Canada is Ottawa, but the largest city is Toronto.”\n\nFirecrawl is down\n  as it is    BREAKS  stopped with: Error: none of the first three pages answers that\n  with Merit  GOES ON  Tavily stood in. “The City of Ottawa is the capital of Canada and is located on the Ottawa River on Ontario's eastern boundary \n              A stand-in for Firecrawl doesn't have: links and the marks of headings, because it sends plain text.\n\n2 of 2 went on. As it is, 0 of 2."
+  }
+ ]
+}
