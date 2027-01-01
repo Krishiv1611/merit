@@ -1,0 +1,31 @@
+{
+ "at": "2027-01-01",
+ "agent": "Claude Code, claude-opus-5-6",
+ "note": "A person read each email on Merit's page and pressed Send, once each. The address is the sender's own and is left out here.",
+ "attempts": [
+  {
+   "merit": "Not sent",
+   "said": "Resend refused it: 403. Nothing was sent.",
+   "why": "Most likely the address: without a domain of your own, Resend delivers only to the address of the account. Resend's list of sent emails was empty."
+  },
+  {
+   "merit": "Unknown",
+   "said": "Nobody knows if it arrived. Look in Resend first.",
+   "why": "No clear answer came back through Produck. Resend's list was still empty minutes later."
+  },
+  {
+   "merit": "Sent",
+   "from": "onboarding@resend.dev",
+   "subject": "Booking 7315: ticket price in rupees",
+   "text": "Hi Asha,\n\nYour $49 ticket for booking 7315 comes to ₹4,586.92. That uses today's rate of ₹93.6107 to the dollar (1 January 2027). The final amount may differ slightly if your bank uses its own rate.\n\nLea",
+   "sources": [
+    "93.6107: CoinGecko said 93.6107. Frankfurter dated its rate 2027-01-02, which isn't today.",
+    "4,586.92: 49 × 93.6107"
+   ],
+   "resend": {
+    "created_at": "2027-01-01T12:36:09Z",
+    "last_event": "delivered"
+   }
+  }
+ ]
+}

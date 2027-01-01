@@ -58,7 +58,7 @@ Does it help an agent that has Produck anyway? Ten drafts, six planted mistakes,
 - Call anything safe. OSV gives the same answer for a package without known holes and for a name that doesn't exist. What a held message names is looked up at OSV and GitHub, so those names go there; `--no-check` turns it off.
 - Promise that a number with a source is right. Only today's exchange rates get a second opinion, and only when asked for one at a time.
 - Promise that an email arrived. It makes one attempt per yes. If the answer gets lost, it says that nobody knows.
-- Say that it is done: seven reviews found 48 faults in it, all fixed. Nobody has pressed Send with a real account yet, and the tests have run on Windows and Linux, but not on a Mac.
+- Say that it is done: seven reviews found 48 faults in it, all fixed. Only one real email has gone out through it so far, and the tests have run on Windows and Linux, but not on a Mac.
 
 Everything that went wrong is on the [proof page](https://merit-theta-six.vercel.app/proof).
 
@@ -122,7 +122,9 @@ On the [second page](https://merit-theta-six.vercel.app/rehearse), a duck costs 
 
 Every number, and everything that went wrong, is on the [proof page](https://merit-theta-six.vercel.app/proof).
 
-- **Three real agents:** [Claude Code](data/agent-run-3.json), [Codex](data/mixed-call.json) and [Gemini Helium](data/agent-run-2.json), asked for today's rate and an email with the price, went through Merit. Each looked up the rate, had its email held, and told us that it waits. Nothing was sent. 89 tests try to get something out, double a yes, hide something in an email, or make the card say something untrue.
+- **Three real agents:** [Claude Code](data/agent-run-3.json), [Codex](data/mixed-call.json) and [Gemini Helium](data/agent-run-2.json), asked for today's rate and an email with the price, went through Merit. Each looked up the rate, had its email held, and told us that it waits. Nothing was sent.
+- **One real send:** Claude Code wrote an email, a person read it on Merit's page and pressed Send, and Resend lists it as delivered. Two attempts before that failed, and Merit said so each time: refused once, and once "nobody knows if it arrived". [All three](data/real-send.json).
+- **Tests:** 89 of them try to get something out, double a yes, hide something in an email, or make the card say something untrue.
 - **A program that sends email:** as it is, it would have sent ₹45.84 instead of ₹4,584.44 while the service said 200 OK. With Merit it was the right email, both with a wrong rate and with none.
 - **Two unchanged programs,** JavaScript and Python: both broke every time as they are, and went on with Merit. In every way of failing: 14 of 14, against 0 of 14.
 - **An app on paid services,** [`ask.mjs`](public/kit/ask.mjs), searches with Exa and reads with Firecrawl. With five questions it had never seen, it went on in 8 of 10 failures with Merit, live, and in none without. Before we wrote the app anew, it was 2 of 5: Merit's stand-in was there, but the app picked the wrong sentence from its pages. [Every round](workflows/ask).
