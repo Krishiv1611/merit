@@ -40,8 +40,12 @@ Calls, seconds and tokens are the middle of the sessions. By rule 6, round 3 sho
 
 After round 3 another review found two more faults in the script: it could name a fix that is a test release or older than the version in the draft, and it overlooked ratings that OSV writes as "medium" or in small letters. Both are repaired. The rounds ran before that, and weren't repeated.
 
+## Round 4, written before its first run
+
+The script was repaired after round 3, and nobody had measured the repaired one. So: round 3 once more, with the same model, the same ten drafts and the same six rules, and the script as it is now. It can show that the repair broke nothing. It isn't new evidence, because the drafts are the same. Each session runs once, and it is published whatever comes out: results-4.json.
+
 ## What it doesn't show
 
 Two models, twenty small drafts that we wrote ourselves, one run each. The mistakes are of the kind that the workflow was written for. And this is "with the workflow's text", not a replay of a workflow saved in Produck.
 
-`node --env-file=.env.local workflows/check/run.mjs`, with a 2 at the end for round 2, and with a 3 for round 3.
+`node --env-file=.env.local workflows/check/run.mjs`, with a 2 at the end for round 2, with a 3 for round 3, and with a 4 for round 4.

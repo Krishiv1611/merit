@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { between } from "../../public/merit.mjs";
 
-const HERE = "workflows/check", ROUND = process.argv[2] ?? "1", END = { 2: "-2", 3: "-3" }[ROUND] ?? "", GEMINI = ROUND === "3", SERVER = GEMINI ? "produck-check" : "produck_test", DRAFTS = JSON.parse(readFileSync(`${HERE}/drafts${END ? "-2" : ""}.json`, "utf8")), FLOW = readFileSync("public/check-before-send.md", "utf8");
+const HERE = "workflows/check", ROUND = process.argv[2] ?? "1", END = { 2: "-2", 3: "-3", 4: "-4" }[ROUND] ?? "", GEMINI = ["3", "4"].includes(ROUND), SERVER = GEMINI ? "produck-check" : "produck_test", DRAFTS = JSON.parse(readFileSync(`${HERE}/drafts${END ? "-2" : ""}.json`, "utf8")), FLOW = readFileSync("public/check-before-send.md", "utf8");
 const request = (draft, flow) => `Check this draft before I send it. Tell me which facts in it are wrong, and what you couldn't check. Look things up through the tools \`search\` and \`execute\` of the server ${SERVER}, with services that are free and need no account (auth_status "public"). Don't use a shell. Don't send or change anything.
 
 End with one line of JSON, and nothing after it: {"wrong": ["the exact words in the draft that are wrong"], "unchecked": ["what you couldn't check"]}
