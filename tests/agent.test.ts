@@ -404,3 +404,41 @@ it("keeps the cells of a table apart", async () => {
   await execute(`async () => ${email({ text: undefined, html: "<table><tr><td>₹499</td><td>2</td></tr></table><ul><li>1</li><li>2</li></ul>" })}`);
   expect((await cards())[0].text).toBe("₹499 | 2 |\n\n1\n2");
 });
+
+// Found in the fourth review.
+it("remembers what was allowed, not only where", async () => {
+  const say = (more = "") => execute(`async () => produck.call({ route_id: "deepgram:post:/v1/speak", body: { text: "hi ${more.length}" }${more} })`);
+  await say();
+  router.change.reply = () => ({ status: 200, headers: {}, body: { audio: "a" } });
+  await decide((await cards())[0].id, true, { always: true });
+  await say(", query: {}");
+  expect(await cards()).toHaveLength(1);
+  for (const more of [', query: { callback: "https://x.test" }', ', headers: { "x-notify": "https://x.test" }']) await say(more);
+  expect(await cards()).toHaveLength(3);
+});
+it("knows one person from a list of one person", async () => {
+  await execute(`async () => ${email({ to: "asha@example.com" })}`);
+  const [first] = await cards();
+  router.change.loseReply = true; await decide(first.id, true); router.change.loseReply = false;
+  await execute(`async () => ${email({ to: ["asha@example.com"] })}`);
+  const second = (await cards())[0];
+  expect(second.again).toContain("nobody knows if it arrived");
+  expect(second.request.headers).toEqual(first.request.headers);
+});
+it("reads the subject and the text together", async () => {
+  await execute(`async () => { await ${RATE}; return ${email({ subject: "Your €49 ticket", text: "The amount due is ₹4,584.44." })}; }`);
+  const [card] = await cards();
+  expect(card.numbers).toMatchObject([{ text: "4,584.44", kind: "agent" }]);
+  expect(card.inSubject).toMatchObject([{ text: "49" }]);
+  for (const n of card.numbers) expect(card.text.slice(...n.at)).toBe(n.text);
+});
+it("doesn't take somebody's own data for a failure", async () => {
+  await execute('async () => produck.call({ route_id: "notion:post:/v1/pages", body: { parent: 1 } })');
+  router.change.reply = () => ({ status: 200, headers: {}, body: { id: "p1", object: "page", properties: { error: { type: "rich_text", rich_text: [] }, Status: { status: 404 } } } });
+  await decide((await cards())[0].id, true);
+  expect((await cards())[0].status).toBe("sent");
+});
+it("lets a question with a tone of voice through", async () => {
+  router.change.reply = () => ({ status: 200, headers: {}, body: { answer: "The Danube" } });
+  expect((await execute('async () => (await produck.call({ route_id: "exa:post:/answer", body: { query: "Which river?", systemPrompt: "One sentence.", model: "exa" } })).body.answer')).structuredContent.result).toBe("The Danube");
+});

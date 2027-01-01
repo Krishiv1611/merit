@@ -6,14 +6,16 @@
 
 **What Merit does.** One file stands between your agent and Produck, on your computer. Lookups go through. Whatever would send, pay, change or delete something waits for your yes, shown as the message it is. Every number in it says where it comes from: which service said it and when, which sum it is, or that only your agent wrote it. After a yes, exactly that message is sent, in one attempt. Your agent never needs your key.
 
-**And when the service lies?** Every exchange rate gets a second opinion from another service on Produck, and tested stand-ins take over when one is down. `rehearse` runs your own app with nothing delivered, so that you can read what it would have sent on a bad day.
+**Does it help?** Codex and Gemini Helium wrote twelve scripts that look up a rate and email a price every night. With a broken exchange-rate service, 12 of 12 emailed the correct price with Merit in all three kinds of failure, against 0 of 12 without, with every send approved automatically. Seven of the twelve emailed a price a hundred times too low; with Merit none did. With nothing broken, 7 of 12 work on both sides. The rules were committed before the first run.
 
-**See it.** https://merit-theta-six.vercel.app shows you an email from an agent. Press the price before you decide. Below it is what a real Codex did, a rate that you can make lie, and a duck with a plug under every service. Then turn off your own Wi-Fi.
+**And an agent that is watching?** It notices. We gave Codex a wrong rate three times. It doubted each time, and emailed the customer anyway, each time.
+
+**See it.** https://merit-theta-six.vercel.app: a duck holds an email from an agent. Press the price before you decide. Below it is a real call from Codex, line by line: what went through, and what was held. `/rehearse` lets you run your own app with nothing delivered, make a rate lie, pull a plug under every service, and turn off your own Wi-Fi.
 
 **How it uses Produck.** `search` finds who could do a job, and an audition tries each on known answers. `execute` makes every call, and Merit wraps an app's code inside it, so it can hold back a single call, and let a stand-in answer in the same run and in the same shape. Used together: Open-Meteo Geocoding, Wikipedia, Frankfurter, CoinGecko, Exa, Tavily, Firecrawl, ElevenLabs, Deepgram, and Resend, which waits for a yes.
 
-**Reliability.** Eight ways of failing, each tested: down, too many requests, a failure inside a 200, half a reply, a missing answer, silence, Produck's own tool failing, and a wrong rate. If two services disagree and neither is impossible, your app gets an error, not a guess. A call that sends is never sent twice.
+**Reliability.** Eight ways of failing, each tested: down, too many requests, a failure inside a 200, half a reply, a missing answer, silence, Produck's own tool failing, and a wrong rate. If two services disagree and neither is impossible, your app gets an error, not a guess. Merit makes one attempt for each yes, and says so when nobody can know if it arrived.
 
 **Reuse.** One line for your agent: *Read https://merit-theta-six.vercel.app/ask-first.md and follow it.* For an app: *Read https://merit-theta-six.vercel.app/add-a-backup.md and follow it for this project.* That one works in an empty folder too. Of six programs that agents wrote with an earlier version, six survived every case; without it, one of six.
 
-**Proof.** Every run and every miss, including a hole in our own test and two ideas that didn't work: https://merit-theta-six.vercel.app/proof
+**Proof.** Every run and every miss, including 28 faults that reviews found in Merit, and two ideas that didn’t work: https://merit-theta-six.vercel.app/proof

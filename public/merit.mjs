@@ -122,7 +122,7 @@ export const SERVICES = {
 export const READS = [...Object.keys(SERVICES).filter((id) => id.includes(":post:")), "exa:post:/answer", "exa:post:/findSimilar", "osv:post:/v1/query", "osv:post:/v1/querybatch", "parallel:post:/v1/images/search"];
 
 /** What a read may ask for. Some reads can also press buttons or call an address, so a field that isn't in here makes it no read. */
-const ASKS = "query q url urls ids limit count max_results numResults num_results type category categories topic days time_range start_date end_date country search_depth extract_depth chunks_per_source include_answer include_raw_content include_images include_image_descriptions include_favicon include_domains exclude_domains include_usage auto_parameters exact_match format formats timeout text highlights summary livecrawl livecrawlTimeout maxAgeHours subpages subpageTarget extras links imageLinks contents context includeDomains excludeDomains startPublishedDate endPublishedDate startCrawlDate endCrawlDate includeText excludeText useAutoprompt userLocation moderation additionalQueries excludeSourceDomain onlyMainContent includeTags excludeTags waitFor mobile location languages maxAge minAge parsers blockAds removeBase64Images storeInCache proxy fastMode skipTlsVerification scrapeOptions sources tbs ignoreInvalidURLs prompt schema outputSchema stream maxCharacters numSentences highlightsPerUrl includeHtmlTags includeSections excludeSections verbosity package version name ecosystem purl commit queries page_token objective search_queries mode fullPage quality viewport width height maxPages".split(" ");
+const ASKS = "query q url urls ids limit count max_results numResults num_results type category categories topic days time_range start_date end_date country search_depth extract_depth chunks_per_source include_answer include_raw_content include_images include_image_descriptions include_favicon include_domains exclude_domains include_usage auto_parameters exact_match format formats timeout text highlights summary livecrawl livecrawlTimeout maxAgeHours subpages subpageTarget extras links imageLinks contents context includeDomains excludeDomains startPublishedDate endPublishedDate startCrawlDate endCrawlDate includeText excludeText useAutoprompt userLocation moderation additionalQueries excludeSourceDomain onlyMainContent includeTags excludeTags waitFor mobile location languages maxAge minAge parsers blockAds removeBase64Images storeInCache proxy fastMode skipTlsVerification scrapeOptions sources tbs ignoreInvalidURLs prompt schema outputSchema stream maxCharacters numSentences highlightsPerUrl includeHtmlTags includeSections excludeSections verbosity package version name ecosystem purl commit queries page_token objective search_queries mode systemPrompt system_prompt model summaryQuery perSentence fullPage quality viewport width height maxPages".split(" ");
 
 /** The ways a service lets you down. */
 export const FAULTS = {
@@ -245,7 +245,9 @@ async function inside(real, load, SERVICES, opt) {
   /** Does it only ask? Every GET, and the POSTs that we know, as long as we know each of their fields. */
   const asksOnly = (id, r) => {
     const plain = (v) => !v || typeof v !== "object" || (Array.isArray(v) ? v.every(plain) : Object.entries(v).every(([k, x]) => opt.asks.includes(k) && (/schema/i.test(k) || plain(x))));
-    return /^[^:]+:get:/.test(id) || opt.also.includes(id) || (opt.reads.includes(id) && plain(r.body));
+    // What the person allowed for good covers the fields that were there, and no others.
+    const within = (v, keys) => !v || typeof v !== "object" || (Array.isArray(v) ? v.every((x) => within(x, keys)) : Object.entries(v).every(([k, x]) => keys.includes(k) && within(x, keys)));
+    return /^[^:]+:get:/.test(id) || (opt.also[id] && within({ ...r, route_id: undefined }, opt.also[id])) || (opt.reads.includes(id) && plain(r.body) && plain(r.query));
   };
   const answer = async (r) => {
     const id = String(r?.route_id), me = SERVICES[id], service = id.split(":")[0];
@@ -333,7 +335,7 @@ export const sources = /*sources*/function (message, { facts = [], rates = [], l
 const text = (value) => (typeof value === "function" ? String(value) : value && typeof value === "object" ? `{${Object.entries(value).map(([k, v]) => `${JSON.stringify(k)}:${text(v)}`).join(",")}}` : JSON.stringify(value));
 const LONGEST = 32_000;
 /** The app's code with our call around Produck's. Null when it can't be done safely: then it goes on untouched. */
-export function wrap(code, { down = [], fault = "down", protect = true, paid = false, unproven = false, readsOnly = false, rehearse = false, ask = false, also = [], lies = [], timeoutMs = 6000, heard = {} } = {}) {
+export function wrap(code, { down = [], fault = "down", protect = true, paid = false, unproven = false, readsOnly = false, rehearse = false, ask = false, also = {}, lies = [], timeoutMs = 6000, heard = {} } = {}) {
   const own = String(code).trim().replace(/;+$/, "");
   // It has to be one whole expression: in round brackets and in square ones, so that it can't close ours.
   try { new Function(`return (${own}\n);`); new Function(`return [${own}\n];`); } catch { return null; }
@@ -937,12 +939,13 @@ function toCard(route, request) {
  * It guards against mistakes. An agent that has the key itself, or sends without Produck, isn't stopped.
  */
 export async function askFirst({ key, port = 0, upstream, paid = false, timeoutMs = 6000, waitMs = 45_000, onChange = () => {} } = {}) {
-  const secret = randomBytes(32).toString("base64url"), held = new Map(), known = { facts: [], rates: [], literals: [] }, always = new Set(), waiters = new Set(), session = randomBytes(3).toString("hex");
+  const secret = randomBytes(32).toString("base64url"), held = new Map(), known = { facts: [], rates: [], literals: [] }, always = new Map(), waiters = new Set(), session = randomBytes(3).toString("hex");
   /** The same message, in whatever order its fields come. A header may change what is done, or for whom; only the key for "don't send twice" doesn't. */
+  const people = (b) => (b && typeof b === "object" && !Array.isArray(b) ? { ...b, ...Object.fromEntries(["to", "cc", "bcc", "reply_to"].filter((k) => typeof b[k] === "string").map((k) => [k, [b[k]]])) } : b);
   const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
-  const same = (route, request, withKey) => JSON.stringify(sorted([route, { ...request, headers: Object.fromEntries(Object.entries(request.headers ?? {}).map(([k, v]) => [k.toLowerCase(), v]).filter(([k]) => withKey || k !== "idempotency-key")) }])), old = (x) => Date.now() - x.at > KEPT_MS;
+  const same = (route, request, withKey) => JSON.stringify(sorted([route, { ...request, body: people(request.body), headers: Object.fromEntries(Object.entries(request.headers ?? {}).map(([k, v]) => [k.toLowerCase(), v]).filter(([k]) => withKey || k !== "idempotency-key")) }])), old = (x) => Date.now() - x.at > KEPT_MS;
   const changed = (it) => { onChange(it); for (const look of waiters) look(); };
-  const state = { ask: true, protect: true, paid, timeoutMs, key, get also() { return [...always]; } };
+  const state = { ask: true, protect: true, paid, timeoutMs, key, get also() { return Object.fromEntries(always); } };
   const words = (it) => ({
     waiting: "Still waiting for the person. Nothing was sent. Carry on with something else and ask again later, or end your turn and say that it waits.",
     sending: "It is being sent right now. Ask again in a moment.",
@@ -965,8 +968,8 @@ export async function askFirst({ key, port = 0, upstream, paid = false, timeoutM
       // Resend delivers one email per key, however often a request arrives. So after a lost answer the key stays the same.
       const key = (x) => Object.entries(x?.request.headers ?? {}).find(([h]) => h.toLowerCase() === "idempotency-key")?.[1], lost = before?.status === "unknown", ago = before ? (minutes < 1 ? "just now" : `${minutes} minute${minutes === 1 ? "" : "s"} ago`) : "";
       if (route.toLowerCase() === "resend:post:/emails" && !Object.keys(request.headers ?? {}).some((h) => h.toLowerCase() === "idempotency-key")) request.headers = { ...request.headers, "Idempotency-Key": (lost && key(before)) || `merit-${randomUUID()}` };
-      const card = toCard(route, request), number = (s) => sources(s, { facts: known.facts, rates: known.rates, literals: known.literals.map((l) => l.value), now: at });
-      const it = { id: `held-${held.size + 1}-${session}`, route, request, same: same(route, request), order, status: "waiting", at, ...card, numbers: number(card.text), inSubject: number(card.subject), again: !before ? "" : !lost ? `You already sent ${order === before.order ? "exactly this" : "the same with another key"}, ${ago}.` : `You pressed Send for exactly this ${ago}, and nobody knows if it arrived. ${route.toLowerCase() === "resend:post:/emails" && key({ request }) === key(before) ? "It has the same key, so Resend won't deliver it twice." : "It may arrive twice."}` };
+      const card = toCard(route, request), cut = card.subject.length + 1, all = sources(`${card.subject}\n${card.text}`, { facts: known.facts, rates: known.rates, literals: known.literals.map((l) => l.value), now: at }), inSubject = all.filter((n) => n.at[1] < cut), numbers = all.filter((n) => n.at[0] >= cut).map((n) => ({ ...n, at: n.at.map((x) => x - cut) }));
+      const it = { id: `held-${held.size + 1}-${session}`, route, request, same: same(route, request), order, status: "waiting", at, ...card, numbers, inSubject, again: !before ? "" : !lost ? `You already sent ${order === before.order ? "exactly this" : "the same with another key"}, ${ago}.` : `You pressed Send for exactly this ${ago}, and nobody knows if it arrived. ${route.toLowerCase() === "resend:post:/emails" && key({ request }) === key(before) ? "It has the same key, so Resend won't deliver it twice." : "It may arrive twice."}` };
       held.set(it.id, it); ids.push(it.id); changed(it);
     }
     if (!ids.length) return;
@@ -1005,8 +1008,8 @@ export async function askFirst({ key, port = 0, upstream, paid = false, timeoutM
       const clear = Object.keys(b).every((k) => ["ok", "success", "error", "errors", "message", "code", "status", "detail", "request_id", "warning", "response_metadata"].includes(k)) && !/batch|bulk/i.test(it.route);
       if (answer.body_truncated || ((b.ok === false || b.success === false) && !clear)) return Object.assign(it, { status: "unknown", why: `${mystery} It answered: ${JSON.stringify(answer.body).slice(0, 300)}` });
       if (b.ok === false || b.success === false) return Object.assign(it, { status: "failed", why: `${it.service} said no: ${String(typeof (trouble ?? b.message) === "string" ? trouble ?? b.message : JSON.stringify(trouble ?? b.message ?? "without a reason")).slice(0, 300)}. Nothing was sent.` });
-      // One of many may have been refused, further down in the answer.
-      const refused = (v, depth = 0) => Boolean(v && typeof v === "object" && depth < 6 && Object.entries(v).some(([k, x]) => (/^status(_?code)?$/i.test(k) && Number(x) >= 400 && Number(x) < 600) || (depth && ((/^(ok|success)$/.test(k) && x === false) || (/^errors?$/.test(k) && x && (!Array.isArray(x) || x.length)))) || refused(x, depth + 1)));
+      // One of many may have been refused: then it says so in a list. Deeper down it is somebody's own data.
+      const refused = (v) => Object.values(v).some((list) => Array.isArray(list) && list.some((x) => x && typeof x === "object" && (x.ok === false || x.success === false || (Number(x.status ?? x.statusCode ?? x.status_code) >= 400 && Number(x.status ?? x.statusCode ?? x.status_code) < 600) || (x.error && typeof x.error !== "boolean" && !x.id))));
       if (trouble || refused(b)) return Object.assign(it, { status: "unknown", why: `${mystery} It answered: ${JSON.stringify(b).slice(0, 300)}` });
       Object.assign(it, { status: "sent", status_code: answer.status, answer: JSON.stringify(answer.body ?? null).slice(0, 2000) });
     } catch { Object.assign(it, { status: "unknown", why: mystery }); }
@@ -1016,7 +1019,7 @@ export async function askFirst({ key, port = 0, upstream, paid = false, timeoutM
     if (request.method === "GET" && path === "") { response.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-security-policy": POLICY, "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" }); return response.end(ASK_PAGE); }
     const given = Buffer.from(String(request.headers["x-merit"] ?? "")), right = Buffer.from(secret);
     if (given.length !== right.length || !timingSafeEqual(given, right) || (request.headers.origin && request.headers.origin !== wire.url)) return json(403, { error: "only the page that Merit opened" });
-    if (request.method === "GET" && path === "/__merit/state") return json(200, { held: [...held.values()].map(({ same: _, order: __, ...it }) => it).reverse(), always: [...always] });
+    if (request.method === "GET" && path === "/__merit/state") return json(200, { held: [...held.values()].map(({ same: _, order: __, ...it }) => it).reverse(), always: [...always.keys()] });
     if (request.method !== "POST" || path !== "/__merit/decide" || request.headers.origin !== wire.url) return json(403, {});
     let told = {};
     try { told = JSON.parse(body); } catch {}
@@ -1026,7 +1029,7 @@ export async function askFirst({ key, port = 0, upstream, paid = false, timeoutM
     if (!told.yes) { Object.assign(it, { status: "no", why: String(told.why ?? "").trim().slice(0, 500) }); changed(it); return json(200, { status: it.status }); }
     // From here on a second yes finds nothing to do.
     Object.assign(it, { status: "sending", why: undefined, connect: undefined }); changed(it);
-    if (told.always === true && it.computes) always.add(it.route);
+    if (told.always === true && it.computes) { const keys = (v) => (v && typeof v === "object" ? (Array.isArray(v) ? v.flatMap(keys) : Object.entries(v).flatMap(([k, x]) => [k, ...keys(x)])) : []); always.set(it.route, [...new Set(["route_id", "body", "query", "headers", "path_params", ...keys(it.request)])]); }
     void send(it).then(() => { it.at = Date.now(); changed(it); json(200, { status: it.status }); });
   };
   const wire = await between(state, { upstream, port });
