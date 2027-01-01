@@ -42,7 +42,6 @@ export function AskFirst() {
           <li><b>A source isn&rsquo;t a promise.</b> It tells you who said a number, or that nobody did. Only today’s exchange rates get a second opinion. For another day, or a whole list, Merit only holds back what can’t be right.</li>
           <li>After your yes, Merit makes one attempt. If the answer gets lost, it says that nobody knows, and doesn&rsquo;t try again.</li>
           <li>Each message waits for its own yes. You can&rsquo;t change the words, only say no and why.</li>
-          <li>Others hold an agent&rsquo;s tool calls too, such as ActionProxy, Cordon, mcp-gatekeeper and PrivacyFence. They judge a whole call. Merit looks inside one.</li>
         </ul>
       </details>
     </section>
