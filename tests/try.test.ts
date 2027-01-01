@@ -90,6 +90,13 @@ it("doesn't take the page's own question for an answer", async () => {
   await go(readFileSync("public/kit/ask.mjs", "utf8"), { paid: true, expect: "danube" });
   expect(said).toMatch(/All is well\n {2}“The river that flows through the city is the Danube/);
 }, 30_000);
+it("prefers what the other pages say too", async () => {
+  const { readFileSync } = await import("node:fs");
+  const page: Record<string, string> = { "https://1.test/": "Among the rivers that flow near Budapest, the Tisza is often forgotten.", "https://2.test/": "The river Danube flows through Budapest from north to south.", "https://3.test/": "In Budapest the Danube is the river that flows past the parliament." };
+  router.change.reply = (r) => (r.route_id === "exa:post:/search" ? { status: 200, headers: {}, body: { results: Object.keys(page).map((url) => ({ title: url, url })) } } : r.route_id === "firecrawl:post:/scrape" ? { status: 200, headers: {}, body: { success: true, data: { markdown: page[r.body.url], metadata: {} } } } : undefined);
+  await go(readFileSync("public/kit/ask.mjs", "utf8"), { paid: true, expect: "danube" });
+  expect(said).toMatch(/All is well\n {2}“The river Danube flows through Budapest/);
+}, 30_000);
 it("tries a web app that keeps running, through a page", async () => {
   const port = await new Promise<number>((done) => { const s = createServer().listen(0, () => { const p = (s.address() as any).port; s.close(() => done(p)); }); });
   const web = `import { createServer } from "node:http";\nconst rate = async () => { ${RATE} return reply.body.rate; };\ncreateServer(async (q, a) => { try { const r = await rate(); if (!r) throw 0; a.end("<h1>" + r + " rupees</h1>"); } catch { a.writeHead(500); a.end("oops"); } }).listen(${port});`;

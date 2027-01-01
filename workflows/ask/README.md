@@ -18,3 +18,11 @@
 ## One more, written and committed before its run, and then no more
 
 Three new questions, in [run.mjs](run.mjs), by the same rules. Whatever comes out is the last word: results-2.json.
+
+**What came out** ([results-2.json](results-2.json)): the largest desert **1 of 2**, Pride and Prejudice **1 of 2**, the lightest metal **0 of 2**, where the second case was cut off and proves nothing. So: 2 of 5. That is the last word on this way of answering. Merit's stand-ins found and read pages every time, except in the case that was cut off. Our app picked one sentence by counting the question's words, and that depends too much on which page comes first.
+
+## The app, written anew
+
+It now reads three pages at once, and takes the sentence that fits the question and that the other pages agree with. We built it on saved pages for five of the questions above, where it was right in 9 of 10 cases. That proves nothing about new ones.
+
+**Round 3, written and committed before its run:** five questions that we haven't asked yet, in [run.mjs](run.mjs), by the same rules. Each runs once, and all of them are published in results-3.json. A question that Produck itself couldn't serve even with nothing broken is run once more.
